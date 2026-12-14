@@ -1,0 +1,124 @@
+Kontaktfenster: native Integration fuer v0.12.28
+02.11.2026. Quellen, Tests und Belege dieser Runde; kein laufendes KH2 getestet.
+
+Umgesetzt sind drei zeitbegrenzte Modi fuer den aktuellen Spieler oder einen
+geprueften, lebenden Typ4-Gegner im aktuellen Lock-on. Gruppenfenster skalieren
+den frisch erzeugten nativen Wert30 mit Faktor0..4. Wiederholtreffer verkuerzen
+nur einen frisch erzeugten Timer auf25..100Prozent, mindestens1nativeZeiteinheit.
+Einzeltreffer entfernen ausschliesslich die ID einer frisch angelegten Timerzelle;
+das native Empfangsbit bleibt gesetzt. Es werden keine HP, Angriffsparameter,
+Gruppennummern, vorhandenen Timer oder historischen ID-Bits restauriert.
+
+Wichtige Praezisierung gegenueber dem eingefrorenen Forschungsentwurf:
+3CF600 erzeugt Timer auch bei Accept0. Deshalb erfasst Modus3 ebenfalls einen
+abgewiesenen Folgekontakt, wenn vorher dessen Empfangsbit gesetzt war und kein
+Timer dieser ID vorhanden war. Der neue erste freie Slot muss exakt dem
+Originalergebnis entsprechen; die restlichen84Bytes werden verglichen.
+Andernfalls wuerde der naechste abgewiesene Kontakt die Wiederholung erneut
+aktivieren. Vorhandene Timer bleiben immer unangetastet, auch bei ID-Reuse.
+Die Wirkung ist auf die aktive Session begrenzt: nach Stop darf das Original
+wieder neue Timer anlegen. Bereits akzeptierte Zeitwerte laufen nativ weiter.
+
+Native Grenze und Guardvertrag
+
+Der direkte CALL bei RVA3D23FC ruft3CF600, Return3D2401. RCX ist die bestehende
+84Byte-Hitliste, RDX der vorhandene ATTACK, R8 das Acceptbyte; RAX bleibt die
+vom Original gewaehlte atkp-Zeile. Jeder Aufruf erreicht das Original genau
+einmal. Eine Intervention benoetigt aktuelle Spielerrolle/Spielphase, Szene,
+Heartbeat, gepinnte Actor-Generationen, STATUS-Generation/Backlink, exakte
+Receiverliste und bei Gegnern unveraenderten Lock-on. Die beobachtete Verletzung
+dieser Bindung, der Hookintegritaet oder der Codepins beendet die Session sofort
+und dauerhaft, auch wenn der Zustand noch vor dem naechsten Tick zurueckkehrt.
+
+Dynamische IDs1..255 sind erforderlich, das globale Belegtbit muss gesetzt sein,
+ATTACK+8&0x400 muss0 sein. Die aktuelle begrenzte Angriffsliste muss genau diesen
+Pointer und genau einen Eintrag dieser ID enthalten. Die Hitliste muss in der
+vollstaendig begrenzten nativen Liste liegen. Kategorie5/6 bleibt ausgeschlossen.
+Basis- und Returnzeile gehoeren zum aktuell gebundenen originalformatigen
+00battle/atkp-Container; Basiskey und Returnkey stimmen ueberein. Das vorhergesagte
+vollstaendige Originalergebnis muss nach dem Callback noch exakt vorliegen.
+Erst dann wird ein4Byte-Fenster oder eine8Byte-ID/Timerzelle per CAS geaendert.
+Fremde Zwischenwerte bleiben stehen. Rekursion oder ein paralleler Callback
+invalidieren die aeussere Beobachtung konservativ.
+
+Router und Ownership
+
+Nur das erste E8-Byte wird atomar gegen CC getauscht. Die unveraenderte Callee
+und die vier Displacementbytes werden geprueft; kein kopierter Prolog und kein
+unwindloser Trampolinrumpf. Der residente Windows-Exceptionhandler emuliert CALL
+mit geprueftem Stackslot, exakt gepushter Returnadresse und unveraenderten
+Argumentregistern. Modul und Handler bleiben nach erster Installation gepinnt,
+damit bereits ausgeloeste Exceptions waehrend/nach Restore weiterlaufen.
+
+Erste Veroeffentlichung:0=nie erfolgreich,1=erster CAS noch offen,2=mindestens
+einmal erfolgreich. Andere Threads warten bei1 auf das atomare CAS-Ergebnis.
+Jeder normale/SEH-Ausgang loest1 auf. Ein verlorener erster CAS auf fremdes CC
+veroeffentlicht keine Route. Ein synchroner Pre-CAS-Trap auf dem Publisher selbst
+wird weitergereicht. Nach frueherem Erfolg bleibt2 fuer bereits ausgeloeste
+Exceptions erhalten. Zwischen produktivem CAS und Ergebnis stehen keine
+blockierenden API-Aufrufe. Gleichwertige fremde Writes am identischen Byte oder
+identische Schutzattribute sind nicht von eigenen Werten unterscheidbar; auch
+ein spaeter fremder Breakpoint an derselben jemals eigenen Stelle ist von einer
+verspaeteten eigenen Exception ohne globale Thread-Anhaltung nicht trennbar.
+
+Der Restore schreibt ausschliesslich ein noch eigenes CC mit originalen
+Operandbytes zurueck. Fremde Opcodes/Operandbytes und fremde Seitenschutzwerte
+werden nicht ueberschrieben. Fehler behalten eine inerte CleanupPending-Lease,
+bis Byte/Flush/eigene Protection aufgeloest sind. Stop gilt nur fuer passenden
+64Bit-Owner und Bridge. Fremde Besitzer, spaete Wiederholung des zuletzt
+beendeten Owners, Ablauf, Hostverlust, Reset und Szenenwechsel sind getestet.
+
+Protokoll
+
+Start1820/1821/1822: Wert, Receiver0/1, reserviert0, Dauer1..30Sekunden,
+OwnerLo/Hi, BridgeLo/Hi. Modus3 verlangt Wert0. Stop1823:OwnerLo/Hi,BridgeLo/Hi.
+Manual verwendet Owner0/Bridge0. Ein unveraenderter Start desselben Owners ist
+idempotent und verlaengert die Dauer nicht. Eine einzelne Session ist aktiv.
+Snapshot824State0/1/2;825Mode;826Receiver;827Restsekunden;828/829Owner;
+830/831Bridge;832Gruppenfaktor;833Wiederholprozent;834geaendert;835uebersprungen;
+836Endgrund;837ObjektID;838/839Generation;840ReadyMask.
+Readybits0..2 gelten fuer Spieler,3..5 fuer Gegner. Ein Hinweis ist eine
+Obergrenze, kein Startversprechen; volle Guards gelten bei Start. Leerzustand
+hat Mode/Owner/Restzeit/Generation0. CleanupPending behaelt Owner/Generation.
+Endgruende0keiner,1Ablauf,2Kontext,3Fremdhook,4Stop,5Reset,6Hostverlust,7Fehler.
+
+Performance und Grenzen
+
+Idle-Snapshots lesen nur aktuelle Szene, einfachen Typ/STATUS/Lockzustand,
+Observerstatus und das CALL-Byte. Keine Listen-, Tabellen- oder Codepinscans,
+keine Mutation der Actorbeobachtung. Neue Ziele werden sofort neu beurteilt.
+Nur Start/aktive relevante Kontakte machen begrenzte Listenpruefungen und volle
+Code-/Kontextpruefungen. Die aktive Tick-Codepruefung ist auf100ms begrenzt.
+Resolve validiert bereits Observerintegritaet, Alive-Watch und Live-Mitgliedschaft;
+das doppelte ObserveCurrent wurde entfernt, weil Controlled die Spielerrolle
+bereits prueft. Bei identischer Receiver-/Spielergeneration gibt es nur1Resolve.
+Es wurde keine KH2-Frametime gemessen. Der aktive Exception-/Guardaufwand ist
+hoeher als ein direkter nativer CALL und bleibt eine ausdrueckliche Livegrenze.
+
+Verifikation
+
+19 Original-Pinbereiche mit2562Bytes gegen SHA256
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+Das sind eingefrorene Inventarausdehnungen, keine Behauptung vollstaendig
+geschlossener transitiver Bodies. Vorige Forschung:17Dossiers/865Koepfe,
+65400Modellchecks; diese Quellen bleiben unveraendert und werden referenziert.
+
+ContactWindowTests:410Checks,0Fehler; echte Bridge-Dispatchpfade1820..1823,
+alle Modi/Receiver, selected Follow-up-Row, abgewiesene Folgekontakte, Timer0,
+volle Slots, alte Timer, ID-Grenzen/Reuse, Fremd-CAS, Rekursion/SEH,
+Observer-/Kontextverlust vor und nach Original, Nicht-Reaktivierung, Owner/
+Bridge/CleanupPending, Uhrueberlauf und keine Idle-Listenscans.
+ContactWindowRouterTests:256Checks,0Fehler; echte Windows-Exceptions in einem
+privaten Testbild, verlorener erster CAS, parallele erste Veroeffentlichung,
+SEH davor/danach, Restore-/Flush-/Protectionfehler, fremde Operanden, verspaetete
+Exceptions und80000reale parallele CALLs bei100Install-/Restorewechseln.
+Produktionspfad TrainerBridge.cpp und Tests kompilierten mit /W4 ohne Warnungen.
+Die Fixture fuehrt keinen KH2-Code aus und beruehrt kein Spiel oder Savegame.
+
+Reproduktion ab Repositorywurzel:
+py -3 docs/research/next-implementation-20261102/scripts/generate_contact_pins.py
+tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite ContactWindowTests,ContactWindowRouterTests -OutputDirectory artifacts/rea-next-implementation-20261102/scripts/test-bin -LogDirectory artifacts/rea-next-implementation-20261102/scripts/test-logs
+py -3 docs/research/next-implementation-20261102/scripts/verify_contact_implementation.py
+
+Pinsgenerator schreibt ausschliesslich den neuen Header und dessen Manifest;
+der abschliessende Verifier liest Original/Quellen/Logs und schreibt verification.json.

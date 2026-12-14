@@ -1,0 +1,76 @@
+Unabhängige Integrationsprüfung – 2026-11-02
+
+Umfang
+Lesende Prüfung von ContactWindowSnapshot, ContactWindowEffectLease/-Context,
+EffectEngine/EffectContext-Cleanup, NativeRequestSnapshot/-Effect, den neuen
+Contact-/Gummi-Rewards und ihrer manuellen FeatureVm-Bedienung. Ergänzend wurden
+GummiMechanicsFeatures und die gemeinsam verwendete native Gummi-Zulassung
+geprüft. Keine Produktdateien durch den Reviewer verändert, keine Spiel-,
+Twitch-, UI- oder Speicherstandaufrufe. Vorhandene Testfälle wurden gelesen;
+Ausführung und Gesamtbuild verantworten die jeweiligen Implementierer/Root.
+
+Konkrete Befunde und Korrekturen
+1. Eine Ausnahme nach Gummi Next(Accepted) ließ die Receipt dauerhaft auf
+   Accepted stehen. Die UI und Twitch warteten dadurch bis zum Bridgewechsel.
+   Behoben und gegengelesen: __finally terminalisiert nur eine neu begonnene,
+   weiterhin Accepted-Receipt zu Changed. Fehler und mögliche native Teilwirkung
+   bleiben erhalten; kein Rollback und kein erneuter Versand derselben Nonce.
+   Neue Fixtures lösen Fehler vor CAS und nach Drain-Phasenänderung aus und
+   prüfen Terminalzustand, Weitergabe, Nichtwiederholung und nächste Anfrage.
+
+2. RequiresScene=true im neuen Gummi-Katalog widersprach der unabhängigen
+   nativen Gummi-Zulassung. SceneDataReady verlangt Feldressourcen; sowohl
+   FeatureVm als auch EffectEngine prüfen es zusätzlich, selbst wenn
+   RequiresPlayerControl=false ist. Ein gültiger Gummi-Kontext mit
+   SceneReady=false wurde damit gesperrt.
+   Root hat alle zwölf neuen Gummi-mechanics-Zeilen auf RequiresScene=false
+   gesetzt; Reward-/UI-Fixtures verwenden ausdrücklich SceneReady=false und
+   keinen Sora. Die vollständige native Gummi-Kontextprüfung bleibt bestehen.
+
+3. Die bestehende gemeinsame Funktion gummi::ModuleListed akzeptierte einen
+   nichtnull gepackten next-Wert, der zu null decodiert, als normales Listenende.
+   Gegenbeispiel: ModuleRva+20=0x80000000 bei null Segmentbasis0 nach einem
+   gültigen Modulknoten. Damit war die vollständige Listenprüfung nur scheinbar
+   erfolgreich. Die kleine Guardkorrektur ist inzwischen im aktuellen Code
+   vorhanden und gegengelesen. Echte Decoderregression und abschließende Tests
+   liegen bei Combat/Root.
+
+Weitere geprüfte Verträge
+- Gummi-Bestätigung verlangt eine frische Publication, richtige Bridge,
+  exakte Nonce, passenden Anfrage-Kind und Completed. Accepted oder eine
+  erfolgreiche Transportantwort allein erfüllen keinen Reward. Unklare ACKs
+  werden nicht erneut versandt. Ein später fremder Ergebnisdatensatz wird
+  nicht als Erfolg der alten Anfrage behandelt.
+- Gummi benötigt keinen Feldspieler: RequiresPlayerControl=false umgeht die
+  Sora-/Roxas-/Mickey-Prüfung. Native Module-, Lebenszeit-, Missions-, Schiffs-,
+  Pausen- und Heartbeat-Wächter sind weiterhin für jede Aktion maßgeblich.
+- Der 500-ms-Gummi-Cache ist nur ein Verfügbarkeitshinweis. Actions prüfen den
+  vollständigen Kontext erneut. Der Tick enthält keine Scans. Medal-CAS
+  ersetzt alle vier zusammengehörigen Wörter nur bei unverändertem Vorgänger;
+  die Drain-Bestätigung prüft die native Phase4→5 und unveränderte Nebenfelder.
+- Contact-Acquire korreliert Owner/Bridge, Modus, Empfänger und Parameter;
+  nach Bestätigung wird die Actor-Generation gebunden. Fremder Owner, neue
+  Bridge oder fremde Generation werden nicht beendet. Unklare Starts behalten
+  ihre Cleanup-Verantwortung. Cleanup kann während Ladephasen weiterlaufen.
+- Manuelle Contact-Stop-Bedienung gilt nur für Owner0; Twitch beendet seine
+  eigenen Sitzungen. Der native Stop ist für fremde Owner idempotent ohne
+  Mutation. Alle sechs neuen Rewards nutzen passende Modus-/Empfängerbits.
+
+Vorherige native Contact-Gegenprüfung
+Die bereits gemeldeten Fälle „Kontextverlust vor erneutem Tick wird übersehen“
+und „erster fehlgeschlagener CAS beansprucht fremdes INT3“ sind im aktuellen
+Code adressiert: relevante Before/After-Pfade beenden die Lease bei verlorenem
+Kontext, und der Router unterscheidet nie installiert/offene Erstpublikation/
+tatsächlich publiziert. Relevanzfilter verhindert die teure Bound-Prüfung für
+fremde Empfänger. Kein weiterer konkreter Original-once-/Stack-/Ownershipfehler
+wurde in der begrenzten Gegenprüfung gefunden.
+
+Prüfgrenzen
+Lesende Gegenprüfung und synthetische Belege sind keine Live-FPS-Messung und
+kein Nachweis jeder Spielsituation. Contact-Erfolg bedeutet bestätigtes
+Scharfschalten für neue geeignete Kontakte, nicht bereits erfolgte Treffer.
+Drain-Erfolg bestätigt die native Freigabephase, nicht sichtbare Geschosse
+oder einen garantierten Treffer. Bereits akzeptierte native Timer laufen nach
+Contact-Ende normal aus. Gummi-Medaländerungen sind Zähleränderungen ohne
+Pickup-Erzeugung, Pickup-Punkte oder Pickup-Audio. Es gibt keine allgemeine
+Rollback-Garantie für eine Ausnahme nach nativer Teilwirkung.

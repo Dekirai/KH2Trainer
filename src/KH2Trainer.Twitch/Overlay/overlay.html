@@ -32,6 +32,8 @@
   .queued { opacity: .85; padding-top: calc(6px * var(--scale)); padding-bottom: calc(6px * var(--scale)); }
   .queued .icon { width: calc(30px * var(--scale)); height: calc(30px * var(--scale)); font-size: calc(14px * var(--scale)); }
   .toast { background: rgba(30, 36, 48, .92); }
+  .toast.full-text { max-width: 100%; }
+  .toast.full-text .title { white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
   [hidden] { display: none !important; }
   @keyframes enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 </style>
@@ -69,7 +71,7 @@
     if (detail) { node.append(' · '); node.append(element('span', 'detail', detail)); }
   }
   function toastCard(event) {
-    const node = card(event, 'toast');
+    const node = card(event, event.wrapText ? 'toast full-text' : 'toast');
     const body = element('div', 'body');
     body.append(element('div', 'title', event.text));
     node.append(body);

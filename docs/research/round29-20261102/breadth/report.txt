@@ -1,0 +1,205 @@
+KH2 Trainer – Breitenanalyse und native Laufzeitregeln, Runde 29
+2026-11-02
+
+Ergebnis und Abgrenzung
+----------------------
+Gegen den eingefrorenen Ausgangskatalog mit 535 Einträgen und 119 Rewards wurden
+Gummi-Fähigkeiten, Begleiter-/Waffensteuerung und Missionsregeln geprüft. Neu
+umgesetzt sind drei ausdrückliche Aktionen: normale Teeny-Schiff-Formation
+wechseln, nativen automatischen Reparaturbetrag einstellen und den gemeinsamen
+Missionsfaktor für normalen Drive-Zuwachs und normale Party-Zulassung ändern.
+Bestehende HP-Heilung, erzwungene Drive-Formen, Gummi-Medaillen/Drainfreigabe und
+Mission-Watch-Anzeigen werden nicht erneut als neue Mechaniken gezählt.
+
+Die Funktionen verwenden keine dauerhaften neuen Hooks, keine nachträgliche
+Rückschreibung und keine automatisch wiederholte Profileinstellung. Sie gelten
+bis zur entsprechenden nativen Neuinitialisierung oder einer weiteren Änderung.
+Ein zeitlicher Twitch-Buff wird hier ausdrücklich nicht behauptet. Completed
+bestätigt die synchrone Änderung im passenden Kontext, nicht einen späteren
+Kampf-, Heilungs- oder Missionserfolg.
+
+Originalbindung
+---------------
+Retail-Datei: E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-\KINGDOM HEARTS II FINAL MIX.exe
+SHA256: 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Private REA-Analyseansicht:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+
+Die neue Prüfung bindet 50 Pinspannen mit 6.137 Bytes exakt an Retail. Sie
+dekodiert 1.743 aufgezeichnete Instruktionsköpfe aus 42 Listings erneut an den
+Originaladressen und vergleicht Mnemonics einschließlich benannter x86-Aliasse.
+Davon sind 40 neue REA-Dossiers; PLAYER-Initialisierung 1FC8F0 und Update 1FD1E0
+werden aus docs/research/bdx-bank3-extended-20261008/evidence.json wiederverwendet.
+Deren gespeicherte Originalbytes, Instruktionsbytes und Größen wurden ebenfalls
+gegen Retail geprüft. Die Formationsfolge und zwei Vtable-Bindungen wurden aus
+den Originaldaten bzw. dem RIP-relativen Originalbefehl gelesen.
+
+REA procedure.body.available=false: IDA MCP liefert keine vollständigen
+Funktionskörpergrenzen. Der Nachweis gilt für die genannten Listingköpfe und
+exakten Pinspannen; er behauptet weder vollständige Funktionssemantik noch eine
+erschöpfende Suche. Inventargrößen für Pins sind keine semantischen Bodygrenzen.
+
+1. Native automatische Gummi-Reparatur
+------------------------------------
+PLAYER_STATE+76 ist ein Integer-Betrag. 225DA0 addiert einen Integer, 225E40
+prüft den positiven Betrag, 2260D0 liefert ihn zurück. Der Konstruktor 225C30
+initialisiert Betrag und Statusfeld +80. Die normale Schiffsinitialisierung
+aggregiert passende ausgerüstete Fähigkeiten; die neue Funktion ändert keine
+gespeicherten Schiffsteile oder Fähigkeitsdaten.
+
+Der echte Verbraucher 1FD1E0 führt in PLAYER-Phase 2 bei positivem Betrag den
+Timer PLAYER+1524 mit effektiven nativen Ticks herunter. Bei Ablauf wandelt er
+den Integer-Betrag zu float um und ruft 2265E0: HP wird auf min(HP+Betrag,MaxHP)
+gesetzt, STATE+80 auf 1. Danach lädt er den Timer aus Systemparameterzeile+88.
+1FC8F0 setzt den Timer anfänglich auf 0 und bindet PLAYER+1376 an die erste
+ID-0-Zeile aus 1FBD10. Die globale Tabelle liegt hinter AEF508; Zeilenstride 128.
+
+Implementierung 1881 setzt einen gewünschten Integer 0..999, zusätzlich maximal
+aktuelle MaxHP, über den originalen additiven Setter und eine frisch berechnete
+Differenz. Null deaktiviert den regelmäßigen nativen Reparaturzweig. Der Timer
+und die Periode bleiben unverändert: keine sofortige Heilung, kein Timerreset.
+Nachprüfung verlangt den Zielbetrag, gleiche Lebensdauer/Parameterzeile und
+unveränderten Timer sowie unveränderte Periode. Readout 885 zeigt native Ticks,
+keine behaupteten Echtzeitsekunden. Ein schon passender Zielwert wird abgelehnt.
+
+Zulassung bindet aktive Gummi-Mission, lebendes Schiff, State/Module/Heap und
+korrekte Parameterzeile. Tabellenzahl ist auf 512 begrenzt; eine spätere doppelte
+ID-0-Zeile wird nicht als native erste Auswahl akzeptiert. Endliche Timer- und
+Periodenwerte sowie der genaue Schreibbereich werden geprüft.
+
+2. Normale Teeny-Schiff-Formation mit originalen Waffenfolgen
+----------------------------------------------------------
+1FE590 kehrt nur zurück, wenn PLAYER+1672 UND +1680 fehlen. Die native
+Formationsfähigkeit liegt in STATE+84 Bit 2. Im normalen Modus benutzt der
+Eingabepfad den Index PLAYER+2952 und die Originalfolge 72A898={0,1,2,5}.
+Spezialmodi unter PLAYER+5132 Bit 0x100 verwenden eine andere Folge {6,7};
+diese werden von der neuen Aktion ausdrücklich nicht zugelassen.
+
+1880 erhöht oder vermindert den normalen Index zyklisch und ruft 22C640 am
+eingebetteten Objekt PLAYER+1688 auf. Der native Setter aktualisiert Modus,
+Positions-/Ausrichtungswerte und bei Raumwechseln die vier Vektoren über
+22CC00/22CD40. Eingaben sind an die originale Weltmatrix 729740+28, die
+Player-Matrix +104 und den Kamera-Referenzwinkel AEA1A0+144 gebunden.
+Vorher müssen die Matrizen endlich und hinreichend invertierbar sein.
+
+Ein ODER zwei Begleiter sind ausdrücklich unterstützt: 22C640 prüft seine
+Zeiger +152 und +160 unabhängig und ruft 22B8C0 nur für vorhandene Begleiter.
+230960 bindet diese Felder; 200630 bindet zugleich PLAYER+1672/+1680. 1FCF00
+erzeugt/bindet die passenden Begleiter. 22B500 liefert die Descriptor-/Vtable-,
+Slot- und eingebettete GUMISHIP-Bindung. Es wird kein neuer Begleiter erzeugt.
+
+Die Änderung ist nicht nur eine kosmetische Positionsauswahl: 22B8C0 führt über
+1FB790 durch die Schiffsteile. Für Teiltyp 1 traversiert 203030 die Gun-Liste
+und ändert Bit 0x200 nur für IDs 64..67 und 73..75. Für Teiltyp 3 führt 22A990
+die entsprechende Änderung für alle Gun-Einträge durch. 1F2510/1F2520 löschen
+bzw. setzen genau dieses Bit, wobei andere Bits erhalten bleiben. Hier wird
+dies neutral als Waffenmodus bezeichnet; Bit 0x200 wird nicht mit dem separat
+bekannten Disable-Bit 2 gleichgesetzt. Die Gun-Owner-Bindung +56 stammt aus
+1F2380 und den tatsächlichen Erzeugern 2030B0/22A9F0, nicht aus Offsetraten.
+
+Teiltyp 13 würde einen zusätzlich ungebundenen virtuellen Callback aufrufen
+und wird deshalb abgewiesen. Part-/Gun-Ketten sind gemeinsam eindeutig und
+auf 128 Teile bzw. 256 Guns begrenzt. Doppelte Mitglieder, Zyklen, fremde Gun-
+Owner sowie nichtnull gepackte Links, die NULL decodieren, werden abgewiesen.
+Die Begleiter müssen lebend, im richtigen Slot und an denselben Hauptstate
+gebunden sein. Native Index/Modus/Raum sowie Lebensdauer werden nachgeprüft.
+Native Input-Audio-/Folgefunktion 1F6350 wird nicht separat ausgelöst.
+
+3. Kombinierter Missions-Drivefaktor
+----------------------------------
+Der aktive Missionstyp liegt im vorhandenen festen Storage 2A0F8B0. Sein float
++1704 wird vom Konstruktor mit 1.0 initialisiert; Missionsdescriptor-Opcode 11
+setzt denselben Wert. 3A3990 liefert ihn bei aktueller Mission, sonst 1.0.
+
+Zwei konkrete Wirkungen sind belegt. 3A9CF0 skaliert im normalen Statusmodus
+(STATUS+431==1) den Drive-Zuwachs mit diesem Faktor, konvertiert zu Integer und
+übergibt an 3C0AD0. Dort werden Drive-Teilstand, Balken und Maximum verarbeitet.
+Außerdem überspringen 4005E0/400740 bei Faktor >1.0 ihre normalen Partyprüfungen.
+Das ist eine gekoppelte native Regel; sie wird nicht als reiner Zuwachsregler
+oder als Drain-/Formdauerregler bezeichnet. Der bestehende erzwungene Drive-
+Trigger bleibt eine andere Funktion.
+
+1882 akzeptiert 0.25..4 in einer aktiven Feldmission mit lebendem Spieler.
+Storage, Descriptor, Mission-ID/Phase/Flags, Feldkontext, Image-Zuordnung und
+der ausgerichtete 4-Byte-Schreibbereich werden geprüft. Die Änderung erfolgt
+als lokaler CAS gegen den zuvor beobachteten Float. Direkt davor wird der
+Missionskontext erneut gelesen; ein beobachteter Missionswechsel beendet die
+Anfrage vor CAS. Nachher müssen derselbe Kontext und der Zielwert vorliegen.
+
+Der isolierte Gegenfall SceneCas ändert zwischen Aufnahme und CAS die Mission-
+ID: Ergebnis SceneEnded, Faktor bleibt 1, Zahl tatsächlicher Schreibversuche
+unverändert. Ein fremd geänderter Faktor bleibt erhalten und führt zu Changed.
+Dies ist keine atomare Mehrfeldsperre gegen unkooperative fremde Speicherwriter;
+normal wird die gesamte Aktion auf dem tatsächlichen Spielthread ausgeführt.
+
+Anfrage- und Beobachtungsvertrag
+------------------------------
+880/1880: direction -1/+1, nonce. 881/1881: Integer-Betrag, nonce.
+882/1882: Faktor, nonce. Argumente 2..7 müssen 0 sein. NativeRequestKind 9.
+883: ReadyMask Bits 1/2/4. 884: Betrag. 885: Periode in nativen Ticks.
+886: Formationsindex 1..4. 887: Formationszahl 4. 888: Missionsfaktor.
+889: Serial. 890: Outcome. 891: Kind 1 Formation/2 Repair/3 Mission.
+892: Nonce. 893/894: Vorher/Nachher in denselben Einheiten wie die Beobachtung.
+895/896: unsigned Bridge-Low/High. 897..909 bleiben reserviert.
+Outcome 0 Never/1 Accepted/2 Completed/3 Changed/4 SceneEnded/5 Timeout/6 Rejected.
+Diese synchronen Aktionen verwenden hauptsächlich Completed/Changed/SceneEnded.
+
+Ein neuer Request braucht aktuelle Host-Lebenszeichen, den echten Spielthread
+und die richtige Bridge-Identität. Manual-Nonce 0 kann wiederholt werden. Die
+zuletzt verwendete nichtnull Nonce wird bei gleicher Bridge nicht erneut
+ausgeführt; nur ein bereits bestätigtes gleiches Kind erhält noch eine
+Bestätigung. Die Native-Quittung ist ein letztes Register, kein unbegrenztes
+historisches Nonce-Journal; der Host sendet unbestätigte Requests nicht erneut.
+Der äußere __finally-Block terminalisiert jede neue, noch Accepted gebliebene
+Anfrage nach Fehler zu Changed. Fehler propagieren, keine erfundene Rücknahme.
+
+Snapshot-Validierung wird höchstens alle 500ms oder bei geändertem billigem
+Kontextschlüssel vollständig ausgeführt. Beide Gummi-Beobachtungen teilen dabei
+einen BuildContext. Wichtige Owner-/Phase-/Mission-/Statuswechsel invalidieren
+sofort; tiefere Teile-/Matrixänderungen können den Hinweis bis zum nächsten
+Refresh veralten lassen. Jede wirkliche Aktion prüft frisch vollständig.
+Keine Scans im leeren Tick. Unverfügbare Formation wird nicht als Index 0
+erfunden. Gummi braucht keinen geladenen Feld-Sora und kein field SceneReady.
+
+Bewusst nicht als fertig ausgegeben
+---------------------------------
+Drain-Aktivierung 2317E0/Phase 1->2 ist bekannt, aber der normale Inputconsumer
+1FE860 kann ohne gehaltene gewünschte Eingabe schon wieder zur Freigabe führen.
+Ein nützlicher autonomer Drain-Haltemodus braucht einen eigenen belegten
+Eingabevertrag; der winzige Startsetter allein wird nicht als fertige neue
+Fähigkeit eingebaut. Die v28-Drainfreigabe existiert bereits.
+
+Gun-Kadenz in 1F0F00 verwendet Intervall/Countdown +128/+132 und weitere
+Schussverzögerungswerte +136/+140 sowie einen virtuellen Schusscallback. Der
+globale Pool enthält unterschiedliche Eigentümer und Typen. Es wurde kein
+pauschaler Kadenzschreiber für diesen ungeschlossenen Pool ergänzt. Hier sind
+nur die oben einzeln gebundenen originalen Formationsfolgen zugelassen.
+
+Prüfung und Reproduktion
+------------------------
+RuntimeRulesTests: 1.472 Checks, 0 Fehler. Vollständiger Produktionscompile /W4
+ohne Warnungen. Die Fixture inkludiert die wirkliche TrainerBridge.cpp und
+führt 1880/1881/1882 über TrainerFrame aus. Sie prüft Original-Pins, passende
+Quittungen, Nonce-Wiederholung, SEH, Kontextwechsel, Grenzen, Ownerketten und
+Cachekosten. Je 1.000 unveränderte Snapshot-/Tickdurchläufe verursachen keine
+erneuten vollständigen Kontext-/Teilelistenscans und keine Originalaufrufe.
+
+In einer privaten synthetischen Imagebelegung werden die kopierten originalen
+225DA0-Anweisungen und normale Formationszweige 0->1/1->2 samt Gun-Bitfolgen
+ausgeführt. Ein-Begleiter-Belegungen in jedem Slot sind positiv getestet.
+Gun-Grenzen 63/64/67/68/72/73/75/76 sowie Typ 3 sind geprüft. Die Raumkonversions-
+Übergänge über Modus 5 nutzen einen ausdrücklich gekennzeichneten Test-Seam;
+der Test behauptet keine vollständige Ausführung dieser Trigonometrie-/Matrix-
+Unterkette. Im Produkt werden die Originalfunktionen mit geprüften Eingaben
+verwendet; kein Test-Seam ist im Produktionsbuild aktiv.
+
+Originalprüfung reproduzieren, vom Repository aus:
+py -3 -B artifacts/rea-round29-20261102/breadth/verify.py --native-log artifacts/rea-round29-20261102/native/native-RuntimeRulesTests.txt
+Native Suite: tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite RuntimeRulesTests
+Die genaue Build-/Fixture-Ausgabe steht im genannten Log; JSON enthält dessen
+Hash sowie die Header-/Testquellhashes. findings.json enthält die Einzelverträge.
+
+Kein Live-Spiel gestartet, keine Injektion, kein Save/Asset verändert und kein
+echter Twitch-Reward eingelöst. Isolierte Prüfungen belegen keine gemessene
+FPS-Änderung und keine vollständige Live-Stabilität. Alte Forschungsordner und
+frühere Pakete wurden nicht verändert.

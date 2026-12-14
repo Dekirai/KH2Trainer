@@ -1,0 +1,53 @@
+<UserControl x:Class="KH2Trainer.WorldLevelView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
+ <StackPanel Margin="8,4,8,8">
+  <DockPanel Margin="0,0,0,6">
+   <ComboBox DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" SelectedIndex="{Binding Language,Mode=TwoWay}" AutomationProperties.Name="Language">
+    <ComboBoxItem>Deutsch</ComboBoxItem><ComboBoxItem>English</ComboBoxItem>
+   </ComboBox>
+   <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+  </DockPanel>
+  <TextBlock Text="{Binding Advice}" Margin="0,2,0,8" TextWrapping="Wrap"/>
+  <StackPanel>
+   <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+    <DataTrigger Binding="{Binding Live}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+   </Style.Triggers></Style></StackPanel.Style>
+   <CheckBox Margin="0,0,0,7" IsChecked="{Binding KnownOnly,Mode=TwoWay}" AutomationProperties.Name="World evidence">
+    <TextBlock Text="{Binding FilterLabel}" TextWrapping="Wrap"/>
+   </CheckBox>
+   <Grid Margin="0,0,0,3" TextElement.FontWeight="SemiBold">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="75"/><ColumnDefinition Width="70"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding WorldLabel}"/>
+    <TextBlock Grid.Column="1" Text="{Binding LevelLabel}" TextAlignment="Center"/>
+    <TextBlock Grid.Column="2" Text="{Binding XpLabel}" TextAlignment="Center"/>
+    <TextBlock Grid.Column="3" Text="{Binding EvidenceLabel}" TextAlignment="Center"/>
+   </Grid>
+   <ItemsControl ItemsSource="{Binding Rows}">
+    <ItemsControl.ItemTemplate><DataTemplate>
+     <Grid Margin="0,2" ToolTip="{Binding Example}">
+      <Grid.Style><Style TargetType="Grid"><Style.Triggers>
+       <DataTrigger Binding="{Binding Current}" Value="True"><Setter Property="TextElement.FontWeight" Value="SemiBold"/></DataTrigger>
+      </Style.Triggers></Style></Grid.Style>
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="75"/><ColumnDefinition Width="70"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="{Binding World}" TextWrapping="Wrap"/>
+      <TextBlock Grid.Column="1" Text="{Binding Battle}" TextAlignment="Center"/>
+      <TextBlock Grid.Column="2" Text="{Binding BaseXp}" TextAlignment="Center"/>
+      <TextBlock Grid.Column="3" Text="{Binding Evidence}" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+     </Grid>
+    </DataTemplate></ItemsControl.ItemTemplate>
+   </ItemsControl>
+  </StackPanel>
+  <WrapPanel Margin="0,8,0,5">
+   <TextBlock Text="{Binding ReferenceLabel}" VerticalAlignment="Center"/>
+   <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Reference,Mode=TwoWay}" Width="76" Margin="8,0,12,0" AutomationProperties.Name="Level lookup"/>
+   <TextBlock Text="{Binding ReferenceText}" VerticalAlignment="Center"/>
+  </WrapPanel>
+  <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+ </StackPanel>
+</UserControl>

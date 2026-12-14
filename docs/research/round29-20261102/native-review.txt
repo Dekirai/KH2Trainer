@@ -1,0 +1,99 @@
+Unabhängiger Native-Review: RuntimeRules
+2026-11-02, Agent implement_camera_world. Keine Produktdatei verändert.
+
+Geprüfte Quellen: GummiRulesFeatures.inl und MissionDriveRulesFeatures.inl,
+einschließlich der vollständigen Formation-Funktionen. Gegenlesen vorhandener
+GummiFeatures/GummiMechanicsFeatures sowie MissionFeatures für Eintritts- und
+Lebensdauerverträge. Originalbelege aus der laufenden Runde:22C640,22CC00,
+22CD40,22B8C0,225DA0. Andere indirekte Pfade wurden nicht erneut erforscht.
+
+Kein konkreter Defekt im gelesenen Stand gefunden.
+
+Formation: Die Modi0/1/2/5 stimmen mit dem nativen Setter und den Konversionen
+überein. Die Bindung Formation→Player→Companions, deren Descriptor/Slot/State
+und die endlichen invertierbaren Matrizen werden vor dem Aufruf geprüft.
+Die Part/Gun-Listen sind begrenzt, gemeinsam eindeutig und lehnen nichtnull
+gepackte Links ab, deren DecoderNULL ergibt. Gun→Part wird geprüft. Typ13
+mit zusätzlichem ungebundenem Callback ist ausdrücklich ausgeschlossen.
+Native Resultate werden nach dem Aufruf auf gleiche Lebensdauer und erwarteten
+Modus geprüft. Es wird kein verzögerter Rückschreibauftrag angelegt.
+
+Automatische Reparatur: Der native225DA0 addiert die übergebene Differenz.
+Der Guard bindet die erste gültige ID0-Systemparameterzeile, prüft das Ziel
+gegen MaxHP und verifiziert, dass Perioden- und Timerwerte gleich bleiben.
+Das stellt einen Laufzeitparameter ein und ist keine Behauptung einer sofort
+ausgeführten Reparatur. Ein unverändertes Ziel wird vor Admission abgewiesen.
+
+Mission Drive: Lebenszustand/aktive Mission, genaue Storagezelle und MEM_IMAGE-
+Zuordnung werden geprüft; die Änderung erfolgt perCAS und nach SameView-
+Nachprüfung. Der Einfluss auf normale Drive-Gewinne und Party-Zulassung wird
+im Ergebnistext genannt. Keine Profilwiederholung und kein zeitversetztes
+Restore werden angelegt.
+
+Request-Lebensdauer: Die32-Bit-Nonce ist mit Bridge und Kind korreliert.
+Ein Replay derselben Nonce führt keine weitere Native-Mutation aus. Das
+äußere__finally macht eine neu angenommene, nach Ausnahme noch Accepted
+gebliebene Anfrage zuChanged. Nur erfolgreich nachgeprüfte Wirkungen werden
+Completed. Snapshot-Caches verwenden billige Schlüssel und500ms; teure
+Gummi-Prüfungen teilen einen BuildContext pro Refresh. Szenebereitschaft
+von Sora wird für Gummi nicht durch Identity vorausgesetzt.
+
+Prüfgrenzen dieses Reviews
+Dies ist Quell-/Originalevidenzreview, keine eigene Kompilierprüfung, kein
+ausgeführter Original-Setter und kein Live-Spiel-/Twitchtest. Der zu diesem
+Reviewzeitpunkt noch ausstehende Pins-/Fixtureabschluss liegt beim Native-
+Implementierer. Der Gesamtbuild und seine Zahlen werden getrennt dokumentiert.
+Nach Erscheinen der neuen RuntimeRulesTests folgt ein gezielter Blick auf
+Gegenfallabdeckung; diese Notiz behauptet deren Ausführung nicht vorab.
+
+Nachtrag: produktive Kompilierbarkeit
+TrainerBridge.cpp wurde danach einschließlich aller vier aktuellen Rules-Header
+mitMSVC /std:c++17 /O2 /W4 /MT /EHsc ohne Testdefines nur kompiliert. Exit0,
+keine Warnungen. Isolierte Ausgabe: artifacts/rea-round29-20261102/native-review-bin.
+compile.log und compile-source-hashes.json binden den geprüften Stand.
+Kein Linken/Laden/Injizieren der DLL, kein Spielprozess wurde gestartet.
+
+Cache-Nachprüfung: Formationowner/-companions/-space sowie aktueller Modus
+liegen inzwischen im billigen Schlüssel; Mission prüft zusätzlich HP>0,
+STATUS-Backlink und Actor-STATUSbindung/Retirementbit. Ein geänderter Schlüssel
+führt vor Rückgabe zur Neuberechnung. Nicht enthaltene tiefe Part-/Matrix-
+Änderungen können die Anzeige höchstens bis zum500ms-Refresh veralten lassen;
+jeder tatsächliche Befehl prüft sie unabhängig frisch. Daraus wurde kein
+Fehler der Mutationszulassung oder falscher Completed-Receipt abgeleitet.
+
+Abschließender unabhängiger Fixture-Gegenfallreview
+Der eingefrorene RuntimeRulesTests.cpp-Stand wurde gegen die finalen vier
+Header/Pins gelesen. Das vorhandene Ausführungslog
+artifacts/rea-round29-20261102/native/native-RuntimeRulesTests.txt dokumentiert
+1472 Checks,0 Fehler und den warnungsfreien produktiven Compile. Dieser
+Nachtrag bestätigt die Gegenfallabdeckung; die Tests wurden dafür nicht
+unnötig erneut gestartet.
+
+Abgedeckt sind echte Einzelbegleiter in beiden Slots, keine/aliasierte
+Begleiter, Gun-ID-Grenzwerte, falsche Besitzer, zyklische/geteilte Listen,
+nichtnull gepackte Links mit NULL-Decode sowie128/256-Grenzen einschließlich
+nutzbarer exakter Maximalgröße. Warmer Snapshotcache umgeht den frischen
+Actionguard bei anschließend fehlerhaftem tiefen Link nicht. Änderungen an
+Formationowner, Companionbindung, Koordinatenraum, Missionsphase, HP und
+STATUS-Backlink invalidieren die entsprechenden Readinesswerte sofort.
+
+Native Reparatur und Formation0→1→2 werden tatsächlich aus kopierten
+Originalbytes ausgeführt. Die Konversions-/Wrapfälle nutzen ausdrücklich
+FormationStub; sie beweisen Routing/Receipt, nicht die Ausführung der
+nativen Matrixkonversion. Dieser begrenzte Ersatz wird nicht als zusätzlicher
+Original- oder Sichttest gezählt. NoFormation, NoRepair und TimerRepair
+verhindern eine irrtümliche Bestätigung allein nach Aufrufrückkehr.
+
+SEH vor und nach wirklicher Zustandsmutation bleibt terminal unbestätigt;
+dieselbe Nonce darf den Vorgang nicht wiederholen. SerialUINT_MAX→1 und
+NonceUINT_MAX sind exakt bis zum Snapshot geprüft. Im Testaufbau wurde ein
+Missionsidentitätswechsel unmittelbar vor demCAS sichtbar. Der zuständige
+Implementierer hat eine weitere Read/SameView-Prüfung vor dem Schreibzugriff
+ergänzt. Die finale SceneCas-Assertion verlangt SceneEnded, keinen zusätzlichen
+CAS-Schreibversuch und den unveränderten Faktor der neuen Mission. Das ist
+keine atomare Sperre gegen beliebige fremde Threads; der Code bezeichnet
+seinen Spielthreadvertrag ausdrücklich.
+
+Keine weitere konkrete ungeschlossene Fixture- oder Produktfehlfunktion
+in diesem engen Review gefunden. Keine Produkt-/Testdatei durch diesen
+Reviewer geändert. Kein Live-Spiel-/Twitchaufruf. Review abgeschlossen.

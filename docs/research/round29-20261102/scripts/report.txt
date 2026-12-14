@@ -1,0 +1,120 @@
+M_EX950: natürliche Angriffseffekte und unabhängige Skript-Worker
+Stand: 2026-11-02, Runde 29. Keine Live-Ausführung oder Produktänderung.
+
+Ergebnis
+Die Factory-Standardvariante überspringt nur die drei besonderen PostFX-
+Allokationen des Event-1-Zweigs. Sie besitzt weiter die normalen Angriffswege.
+Für eine zusätzliche Verstärkung reicht dieser Unterschied nicht: Würfel und
+Karten verwenden asynchrone Effekt-Worker, deren NULL-Eingang tatsächlich zu
+unguardierten nativen Speicherzugriffen führt. Die ordentlichen frühen
+Rückkehrpfade und der spätere unabhängige VM-Scheduler sind jetzt geschlossen.
+Ein Ressourcenfehler darf deshalb nicht durch einen erfundenen/NULL-Effekt
+kaschiert werden. Die konkrete spätere Freigabegrenze ist unten beschrieben.
+
+Neue Originalbelege
+14 neue REA-Dossiers sowie vier wiederverwendete Dossiers, zusammen 1.128
+dekodierte Original-Instruktionsköpfe; außerdem neun frühere Funktionen mit
+erneut verglichenen Originalbytes. 15 ausgewählte exakte Maschinenoperanden
+prüfen Zielkopie, NULL-Lesen und den Scheduler. REA meldet keine vollständigen
+Body-Grenzen: vollständige transitive Funktionsbeweise werden nicht behauptet.
+SHA256 Retail-EXE:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+
+1. Die 20-Byte-Zielkopie ist keine Actor-Referenzzählung
+Native 2:23, Adapter 4319D0, gibt kodiert Actor+3064 zurück. Bei ungeeignetem
+Zielzustand kann er vorher die normale Zielwahl 3BE2B0 anstoßen. Er gibt nicht
+den Actoranfang zurück. Dies präzisiert den ausdrücklich synthetischen
+actorlink-Stub des eingefrorenen früheren Event-16-Modells; alte Dateien
+bleiben unverändert.
+Native 1:131, 4303F0 -> 3BDA80, kopiert 16+4 Byte aus dieser TARGET-Struktur
+in einen separaten Pool. Der Freizähler 2A17170 wird ohne Untergrenzenprüfung
+dekrementiert; die Indexliste beginnt bei 2A163F0+2880. Die räumliche Aufteilung
+entspricht 144 Slots zu 20 Byte plus 144 Freilistenindizes. Das ist eine aus
+den Operanden abgeleitete Kapazitätsgrenze, kein neuer Pool-Init-Nachweis.
+Native 1:132, 430420 -> 3BDBA0, gibt diesen Index ohne Bereichs-/Doppelprüfung
+zurück. Native 1:140 prüft diese Zielstruktur, keinen allgemeinen Actor-Alivezustand.
+Die vom Kind-VM gehaltene Actor+1464-Referenz ist davon getrennt: Sie stammt
+aus 3E1240 und wird durch die vorhandenen VM-End-/Destruktorpfade abgewickelt.
+
+2. Zwei konkret modellierte NULL-Effekt-Gegenfälle
+Motion-Pointtyp 1 in 40DD70 kann Event 16 mit Effektwert 0 weiterreichen:
+PAX-Kontext fehlt oder die Effektanlage liefert 0; der Event-Aufruf selbst
+verlangt keinen von 0 verschiedenen Effekt. Event 16 verteilt ID 18 auf den
+Würfel-Worker ab PC 3107 und ID 13 auf den Karten-Worker ab PC 4313.
+Die frühe Hilfsroutine prüft den Effekt zwar, die folgenden Zugriffe aber nicht:
+- Würfel: PC 3115, Native 0:50 -> 41E220 -> 2BE780 liest QWORD[Effekt+48].
+- Karten: PC 4355, Native 0:49 -> 41E1F0 -> 2BE790 liest BYTE[Effekt+14].
+Mit Effekt 0 erfolgen diese Zugriffe vor der Skript-Freigabe der Zielkopie
+und des Arbeitsblocks. Dies sind statisch hergeleitete, in einem begrenzten
+BDX-Modell reproduzierte Fehlerpfade, keine ausgelösten Spielabstürze.
+Vier Fälle (NULL oder bestehender abgelaufener Effekt für beide Worker),
+151 Schritte, 86 verschiedene Original-BDX-Köpfe. Die beiden gültigen frühen
+Endpfade geben genau eine Zielkopie und genau einen Arbeitsblock zurück.
+Das Modell behauptet weder vollständige Projektilgeometrie noch vollständige
+Aufräumgarantien bei erzwungener VM-Beendigung.
+
+3. Wirkliche asynchrone Lebensdauer
+3C5EC0 legt zunächst die 112-Byte-Kind-VM über 3E1970 an, dann den 16-Byte-
+Wrapper über 152430. 3C4E90 verbindet ihn mit 2A23A70/2A23A78:
+Wrapper+0 kodierte VM, +4 kodiertes weiteres Argument (hier 0), +8 Budgetwert,
++12 kodierter nächster Wrapper. Die Konstruktion führt den Worker nicht aus.
+3C55F0 ist der spätere Scheduler. Bei globalem Flag 2A11400&0x20 überspringt
+er den gesamten Durchlauf. Sonst sichert er zuerst den Next-Link, ruft
+3E1C80(VM,0) auf und nur bei Ergebnis 1 folgen 3E1410, 3E1510, Unlink und
+152570(Wrapper). Eine feste Dauer in Echtzeit ist daraus nicht ableitbar.
+Die einzelnen und vollständigen Listen-Abbruchpfade 3C4F50/3C5030/3C5440
+sind zusätzlich erfasst. VM-Abbau und Script-eigenes Cleanup sind verschiedene
+Ebenen und dürfen nicht als beliebig wiederholbare Freigaben behandelt werden.
+Die alte OOM-Lücke von 3E1970 bleibt: Nach erfolgloser VM-Allokation folgt ein
+Schreibzugriff auf +56. Auch Wrapper-OOM nach bereits erzeugter VM ist hier
+nicht als vollständig aufgeräumt belegt.
+
+4. Tatsächlich gebundene natürliche Effekte
+Fünf Asset-Dateien wurden gegen eingefrorene Original-PKG-Zeugen gebunden und
+erneut gehasht. Der Parser erfasst 13 nichtleere Motion-Einträge mit relevanten
+Effekt-/Attack-Ereignissen; 18 ausgewählte natürliche Punkte in Normal-/FLY-
+MSET und fünf direkte Effektaufrufe der Worker werden zur PAX-Zeile verfolgt.
+Normales M_EX950.mset:
+  Motion 44, Frame 0: IDs 3/4/5 (Appearance; 4/4/5 Emitter)
+  Motion 201, Frame 60: IDs 7/8/9 (Pinsel; je 1 Emitter)
+  Motion 202, Frame 0: ID 10 (10 Emitter), Frame 130: ID 18 (4 Emitter)
+  Motion 203, Frame 90: ID 13 (20 Emitter)
+Die Pinselzeilen 7/8/9 tragen Flag 0x10000 und benötigen jeweils die optionale
+64-Byte-Matrix. Nur Würfel/Karten zu schützen würde die Pinselvariante auslassen.
+Worker-Native 1:21 an PCs 3160/3235 verwendet ID 11, PCs 4420/4483/4498 die
+IDs 14/15/16. Deren Programme besitzen 6/8/4/5 Emitter. Adapter 42D440 ->
+3B6630 verwendet Actor+128 als PAX-Kontext, reicht der Effektanlage aber als
+Owner-Argument 0 weiter; der Motionpfad reicht dagegen den tatsächlichen
+Actor weiter. Beide Bindungsformen dürfen nicht gleichgesetzt werden.
+Der gemeinsam erstellte PAX-Parser der World-Studie findet in allen hier
+erfassten Programmen NULL-Initializer (+32). Das schließt spätere Partikel-
+Updates, Rendering und spätere Allokationen ausdrücklich nicht. Insbesondere
+belegt die World-Studie weitere ungeprüfte Poolpfade in der späteren Birth-Kette.
+
+Konkreter nächster Integrationsvertrag
+Eine eng begrenzte M_EX950-Verstärkung müsste vor dem gesamten Motion-Point-1-
+Eintritt sowohl Effektanlage als auch Event-16-Weitergabe gemeinsam zulassen:
+exakte Actor-/VM-Generation und originale aktuelle Skript-/MSET-/PAX-Bindung,
+geprüfte Poolkonsistenz und freie Kapazität unter nachgewiesener Serialisierung
+für EFFECT, 120-Byte-Worker, optionale Matrix, TARGET-Kopie, VM, Arbeitsblock
+und Listenwrapper. Bei fehlender Zulassung darf kein Event 16 mit NULL erzeugt
+werden. Ein späteres Abbruch-/Retirement-Verfahren müsste die unabhängigen
+Worker und normalen Actorreferenzgates respektieren, ohne Finalizer zu umgehen.
+Auch spätere Particle-Birth-Pfade benötigen Schutz oder belastbare Zulassung;
+eine Startmomentaufnahme allein ist kein Reservierungsbeweis.
+
+Ein alternativer nutzbarer Variantenwähler sollte ausschließlich die natürliche
+mode_battle-Entscheidung (BDX 1:9 an PCs 9999/10016/10024) auf schon registrierte
+btl_* Aktionen umstellen. Ein lokales Argument ist dem Erfinden einer neuen
+VM vorzuziehen; Hook-/VM-PC-Bindung und die genannten Ressourcenbedingungen
+sind dafür noch nicht erfüllt. Dies ist ein konkreter zukünftiger Vertrag,
+keine implementierte Funktion oder dauerhaft deaktivierter Platzhalter.
+
+Reproduktion ab Repositorywurzel
+py -3 -B artifacts/rea-round29-20261102/scripts/inspect_950_resources.py
+py -3 -B artifacts/rea-round29-20261102/scripts/model_950_worker_edges.py
+py -3 -B artifacts/rea-round29-20261102/scripts/verify.py
+Die Dateien schreiben ausschließlich die neuen round29/scripts-Artefakte.
+Die Quellbelege der früheren Runden bleiben unverändert. Keine neue native
+Spielausführung, kein Speicherzugriff auf einen laufenden Prozess, kein
+Spielstand-, Paket-, Twitch- oder Produktdatei-Schreibzugriff durch diese Studie.

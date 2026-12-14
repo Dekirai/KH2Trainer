@@ -4,6 +4,85 @@ A training and inspection tool for **KINGDOM HEARTS II FINAL MIX** (Steam build 
 A WPF desktop application talks to a small native bridge that runs on the game thread. The
 bridge applies trainer features and publishes live values through shared memory.
 
+Version **0.12.43** adds **Sora → Shortcuts**. Compare the saved and active field commands, assign learned spells and equipped consumables, or change two slots. Manual edits persist when you save. Temporary challenges swap or block shortcut inputs. Twitch adds Shortcut Check, Shortcut Swap and Shortcut Lock. [Controls, rewards and limits](docs/release-v0.12.43.md)
+
+Version **0.12.42** adds **Sora → Magic**. Preview spell costs, choose which learned spells may trigger MP Charge and adjust Sora's MP or remaining recharge once. Four Twitch rewards add MP Gift, Half MP, Charge Boost and Spell Check. Saving in the game keeps manual rule changes. [Controls, rewards and limits](docs/release-v0.12.42.md)
+
+Version **0.12.41** adds **Movement ranks and jump preview** to Sora → Movement. Compare stored ranks with the game's current choices, see why a base jump edit might have no effect, and explore all five original movement rows. **Movement Ranks**, **Jump Check** and **Growth Goal** are read-only Twitch rewards. [Usage and limitations](docs/release-v0.12.41.md)
+
+Version **0.12.40** adds a searchable ability planner, a single-copy support action and an accessory comparison. The Twitch rewards **AP Check** and **AP Accessory** show information on stream. **Support Draw** is opt-in and spends AP on one already learned passive. [Controls, save effects and limitations](docs/release-v0.12.40.md)
+
+Version **0.12.39** adds a party level planner and an element scan. Compare the next level of each member in the world's saved party, or check a locked enemy's six active damage factors. The **Party Level Up** and **Element Scan** Twitch rewards show the results on stream. Both are read-only. [Controls, examples and limitations](docs/release-v0.12.39.md)
+
+Version **0.12.38** adds an EXP forecast for a manually locked target, a battle-level comparison for 13 worlds, and two one-level actions for normal Drive forms and summons. The four Twitch rewards are **EXP Check**, **Training World**, **Drive Level +1** and **Summon Level +1**. The two level gifts require opt-in and affect saved progress. [Usage and limitations](docs/release-v0.12.38.md)
+
+Version **0.12.37** adds Sora's level abilities on all three paths, training progress for five Drive forms and summons, and one-time rewards for 62 battle missions. **Next Level Ability**, **Drive Training** and **Battle Bonus Preview** show the next attainable rewards on stream. [Controls and original-data checks](docs/release-v0.12.37.md)
+
+Version **0.12.36** adds a room-by-room checklist for 160 material chests and all 16 recipe document sources in the synthesis planner. The source finder shows party-adjusted item rolls and explains three Roxas prologue exceptions. Viewers can redeem **Chest Sweep** or **Recipe Trail**. [Controls and rewards](docs/release-v0.12.36.md)
+
+Version **0.12.35** adds a bilingual source finder for all 60 synthesis materials and six rare equipment drops. Look up an ingredient from the synthesis planner or filter by enemies, chests, shops, minigames and recipes. **Material Hunt** and **Rare Gear Hunt** give viewers a source in the current world. [Item sources and Twitch rewards](docs/release-v0.12.35.md)
+
+Version **0.12.34** adds all 40 scored journal challenges, Mushroom XIII material tiers, and a bilingual item search for 21 merchants. Viewers can redeem **Jiminy’s Challenge** and **Shopping Tip** for a localized overlay hint. [Controls and original-data checks](docs/release-v0.12.34.md)
+
+Version **0.12.33** adds the Puzzle Compass, Treasure Map and a 30-recipe Moogle synthesis planner. Progression shows collected pieces, completed pictures, chest counts and workshop ingredient shortages. Twitch viewers can reveal a missing piece or chest on the overlay. [Journal and synthesis controls](docs/release-v0.12.33.md)
+
+Version **0.12.32** shows the two separate party checks for natural Antiform and Mickey, the first Final Form roll, and the names of the eleven original rescue boss missions. The three new Twitch rewards are **Antiform Break**, **A Step Toward Final Form** and **Moogle Equipment Crate**. Each also has a manual control. Restart KH2 before connecting. [Controls, boss list and validation](docs/release-v0.12.32.md)
+
+Version **0.12.31** adds Anti Points and the active mission’s Antiform multiplier,
+Jafar’s Agrabah flight readouts, targeted enemy stasis, Xemnas laser tuning
+and neighboring dragon-flight sections. Ten new Twitch rewards include
+**Antiform Wager**, **Mickey’s Second Chance**, **Mission Counter Joker** and
+**Gummi Flight Bonus**. The catalog contains **612 entries and 138 rewards**.
+Restart KH2 before connecting. See [the controls and test scope](docs/release-v0.12.31.md).
+
+Version **0.12.30** adds normal mission-gauge pause, existing-orb pull,
+installed Gummi Drain hold and native barrel-roll requests. It adds
+**7 manual actions and 4 Twitch rewards**, for **576 catalog entries and
+128 rewards**. See [new controls and validation scope](docs/release-v0.12.30.md).
+Restart KH2 before connecting to load the new bridge.
+
+Version **0.12.29** adds Teeny Ship formation changes, periodic Gummi repair
+settings and the active mission's combined Drive-gain/party rule. It adds
+**3 manual actions and 5 Twitch rewards**, for **548 catalog entries and
+124 rewards**. See [new controls and validation scope](docs/release-v0.12.29.md).
+Restart KH2 before connecting to load the new bridge.
+
+Version **0.12.28** adds hit-window rules, Gummi medal progress/penalties and
+Drain release, plus two additional reinforcement types. It adds **7 manual
+actions and 9 Twitch rewards**, for **535 catalog entries and 119 rewards**.
+See [new controls and validation scope](docs/release-v0.12.28.md). Restart KH2
+before connecting to load the new bridge.
+
+Version **0.12.27** integrates the newly researched hit reactions, registered
+contact-action repeats, brush/dice/card attack profiles and mission-bound
+Halloween Town gift drops. It adds **11 manual actions and 10 Twitch rewards**;
+the catalog now contains **509 entries and 110 rewards**. The new controls stay
+within the existing dark interface. Restart KH2 before connecting this version.
+See [new mechanics and validation scope](docs/release-v0.12.27.md).
+
+Version **0.12.26** expands camera motion, combat requests, mission combos,
+Gummi reactions, native screen pulses and rotation, sound playback, temporary enemy
+reinforcements and target practice with
+manual controls and Twitch rewards. Queued actions have their own result identifiers;
+uncertain requests are not repeated automatically. Restart KH2 before connecting,
+because this release expands the native communication layout.
+See [new features and validation scope](docs/release-v0.12.26.md).
+The catalog now has **456 entries and 100 Twitch rewards**, including 24 new
+rewards in this version.
+
+Version **0.12.25** added **Attack Lock**, **Magic Lock** and **Item Lock** as
+manual challenges and timed Twitch rewards, plus **Gummi Air Support** as a
+one-time viewer reward. Challenges cover normal base-Sora commands and their
+shortcuts; a manual Drive Form pauses the challenge timer until Sora returns.
+That release contained 391 feature entries and 76 rewards. See
+[features and validation scope](docs/release-v0.12.25.md).
+
+Version **0.12.24** separates the lethal-hit protection readouts from the audio
+request counters. Both now retain their own values in the same snapshot. This
+version includes the mission-clock rewards and diagnostics added since the older
+package: 388 features and 72 rewards, compared with 370 and 65 in 0.12.23.
+See [changes and validation scope](docs/release-v0.12.24.md).
+
 Version **0.12.23** adds six passive readouts under **Advanced > Actor references**:
 the native reference count and two removal flags for Sora and the current target.
 They reuse the existing snapshot validation and list traversal. See
@@ -60,7 +139,7 @@ tests/
   KH2Trainer.Bridge.Tests/     Native guard tests against synthetic memory, run-tests.ps1
 ```
 
-`src/KH2Trainer/Data/features.json` is the source of truth for all 370 features: their
+`src/KH2Trainer/Data/features.json` is the source of truth for the current features: their
 command and value slots, ranges and implementation evidence. The bridge sources and this
 catalog must change together.
 
@@ -146,7 +225,7 @@ analysis working folders and compiled test outputs stay outside the package. Opt
 
 | Suite | Run it with |
 | --- | --- |
-| Native bridge guards (41 suites) | `.\tests\KH2Trainer.Bridge.Tests\run-tests.ps1` (optionally `-Suite LootGuardTests`) |
+| Native bridge guards (62 suites) | `.\tests\KH2Trainer.Bridge.Tests\run-tests.ps1` (optionally `-Suite LootGuardTests`) |
 | Core library and catalog | `dotnet run --project tests\KH2Trainer.Core.Tests -- src\KH2Trainer\Data\features.json` |
 | Twitch rewards | `dotnet run --project tests\KH2Trainer.Twitch.Tests -- src\KH2Trainer\Data\features.json` |
 | Offscreen UI | `dotnet run --project tests\KH2Trainer.UiTests -- --fixture artifacts\ui` |
@@ -169,27 +248,16 @@ makes them permanent. The generated user guide describes every feature.
 
 Profiles, backups and preferences are stored in `%LOCALAPPDATA%\KH2Trainer`.
 
-### Inspect game scripts offline
+### Offline analysis library
 
-In **Asset Explorer**, open a `.bdx` file or a type-3 entry inside a BAR container.
-The **Script** tab shows its events, stored instructions, branch and call targets,
-and native calls. Choose an event to jump to its entry, or search for an operation,
-PC or native call such as `2:95`. For an unnamed script payload, select it and use
-**Inspect BDX**. Inspection works while disconnected and reads the selected file.
+The Core library retains bounded parsers for BDX scripts, BAR motion entries and
+collision/contact definitions. These support offline research and private test
+fixtures. The Asset Explorer is absent from the trainer's navigation; its remaining
+source files do not expose these parsers as a normal user-facing page.
 
-The decoder follows declared event entries with bounded reads. Diagnostics identify
-invalid targets, overlapping instructions and inspection limits. Calls and yields
-have conditional continuations; dynamic returns and native callback effects require
-runtime state. Undecoded bytes may contain data or other code. This view helps locate
-script behavior and compare potential mod targets; it does not execute or modify scripts.
+The parsers describe stored data. They do not execute scripts or establish the
+behavior or lifetime of resources in the running game.
 
-Event rows name the native calling convention where the research identifies one (Event 0 init
-with its Actor, Event 1 after init, Event 10 native messages such as timer expiry 74, Event 27
-contact hits); this describes how the game calls an event, not proof that a handler runs.
-Address operands that point at stored text show it as "stored bytes as text", and the search finds
-it. A BAR **Motion** entry (type 9) opens a read-only root-motion summary with a frame slider, and
-a type 23 entry lists its collision/contact definitions with their stored default groups. Both are
-offline projections of the file, not a check of what the running game does.
 To add a catalog category to a section, edit `src/KH2Trainer/ViewModels/Navigation.cs`. A category
 missing there still appears, in a "More" section.
 
@@ -260,7 +328,7 @@ same file in your reward dashboard (**Reward dashboard** button) to use it on Tw
 | Annoying | Time Stop, Freeze Frame, Pause!, Lights Out, Flashbang, Déjà Vu, Who Said That?, No Subtitles |
 
 Reward texts can be English or German. Twitch allows 50 custom rewards per channel, so not all
-66 can be on at once.
+72 source-catalog rewards can be on at once.
 
 The mission rewards work only while a mission clock runs (timed missions, minigames and timed
 fights) and are refunded otherwise. **Overtime** restarts a running countdown with 30 more seconds,

@@ -400,16 +400,35 @@ void ModeOwnership() {
     Check(!Owned(args).code&&!combat::guard.enabled&&Pins(generation)==0&&Shows(0,0,0),"owned release accepts the mode word and releases its lease");
     TrainerResult r{};const double none[8]{};
     Check(CombatHandle(Context(),combat::GuardModeSlot,none,r)&&r.code==1&&!combat::guard.enabled,"published guard mode is read-only");
-    Check(!CombatHandle(Context(),481,none,r)&&!CombatHandle(Context(),484,none,r),"neighboring slots stay unclaimed");
+    for(unsigned slot:{481u,482u,483u,484u,501u})
+        Check(!CombatHandle(Context(),slot,none,r),"audio request and unallocated neighboring slots stay unclaimed by combat");
     ZeroMemory(state.supportedCapabilities,sizeof(state.supportedCapabilities));CombatCapabilities();
     for(unsigned slot:{106u,combat::LethalGuardSlot,combat::GuardModeSlot})
         Check(((state.supportedCapabilities[slot/64]>>(slot%64))&1)!=0,"guard toggles and mode advertise capabilities");
-    // Actual command dispatch for the manual lethal toggle.
+    // Actual command dispatch and publication with audio diagnostics active.
+    // These counters used to overwrite the guard at slots482/483.
+    Check(combat::LethalGuardSlot==499 && combat::GuardModeSlot==500,"guard wire slots are distinct from audio request diagnostics");
+    for(const auto& code:audio_request_signatures::Writers)
+        memcpy(reinterpret_cast<void*>(g_base+code.rva),code.bytes,code.size);
+    At<int32_t>(audio_requests::FreeRva)=17;At<int32_t>(audio_requests::IntervalRva)=24;At<BYTE>(audio_requests::InhibitRva)=0;
     const double on[8]{1};memcpy(state.arguments,on,sizeof(on));
-    state.commandId=1482;state.commandIssuedAt=GetTickCount();state.hostHeartbeat=GetTickCount();++state.requestSequence;TrainerFrame();
+    state.commandId=1499;state.commandIssuedAt=GetTickCount();state.hostHeartbeat=GetTickCount();++state.requestSequence;TrainerFrame();
     Check(state.responseSequence==state.requestSequence&&!state.resultCode&&combat::guard.mode==combat::GuardLethalOnly&&
         state.values[combat::LethalGuardSlot]==1&&state.values[combat::GuardModeSlot]==2&&state.values[106]==0,
         "actual TrainerFrame routes the lethal toggle and publishes a coherent mode");
+    const auto valid=[](unsigned slot){return bool(state.validValues[slot/64]&(uint64_t(1)<<(slot%64)));};
+    Check(valid(482)&&valid(483)&&valid(484)&&valid(499)&&valid(500)&&
+        state.values[482]==17&&state.values[483]==24&&state.values[484]==0&&state.values[499]==1&&state.values[500]==2,
+        "one real frame independently publishes audio counters and an active lethal guard");
+    At<int32_t>(audio_requests::FreeRva)=16;At<int32_t>(audio_requests::IntervalRva)=25;At<BYTE>(audio_requests::InhibitRva)=1;
+    g_snapshotSchedule={};TrainerFrame();
+    Check(valid(482)&&valid(483)&&valid(484)&&state.values[482]==16&&state.values[483]==25&&state.values[484]==7&&
+        valid(499)&&valid(500)&&state.values[499]==1&&state.values[500]==2,
+        "changing every audio admission limit leaves the active guard's publication intact");
+    At<BYTE>(audio_request_signatures::Writers[0].rva)^=1;g_snapshotSchedule={};TrainerFrame();
+    Check(!valid(482)&&!valid(483)&&!valid(484)&&valid(499)&&valid(500)&&state.values[499]==1&&state.values[500]==2,
+        "unavailable audio observations do not remove or impersonate the active guard");
+    At<BYTE>(audio_request_signatures::Writers[0].rva)^=1;
     state.hostHeartbeat=GetTickCount()-6001;TrainerFrame();
     Check(!combat::guard.enabled&&Pins(generation)==0,"expired host drops a lethal-only lease");
 }
@@ -619,8 +638,8 @@ void ReduceTargetHp() {
     Setup();CombatCapabilities();
     uint64_t expectedSupport[8]{};
     for(unsigned slot=98;slot<=110;++slot)if(slot!=109)expectedSupport[slot/64]|=uint64_t(1)<<(slot%64);
-    for(unsigned slot:{472u,473u,474u,486u,496u,497u,498u})expectedSupport[slot/64]|=uint64_t(1)<<(slot%64);
-    Check(!memcmp(state.supportedCapabilities,expectedSupport,sizeof(expectedSupport)),"exact combat capability roster includes486 and contact diagnostics496..498");
+    for(unsigned slot:{472u,473u,474u,486u,496u,497u,498u,499u,500u})expectedSupport[slot/64]|=uint64_t(1)<<(slot%64);
+    Check(!memcmp(state.supportedCapabilities,expectedSupport,sizeof(expectedSupport)),"exact combat capability roster includes486, contact diagnostics496..498 and guard499..500");
 }
 // Joint regression: actual gameplay, movement, role and Actor-lifetime code in a
 // private image. Native callback forwarding uses the existing fixture doubles.

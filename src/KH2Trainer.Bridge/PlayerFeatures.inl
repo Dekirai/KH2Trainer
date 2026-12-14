@@ -237,6 +237,9 @@ void PlayerTick(const TrainerContext& c) {
         PlayerGaugeValid(c))
         PlayerField<float>(c.status, 436) = PlayerField<float>(c.status, 440);
 }
+#ifdef KH2_TRAINING_GIFT_TESTS
+void TestGrantExp(uintptr_t actor, int amount);
+#endif
 bool PlayerHandle(const TrainerContext& c, unsigned slot, const double args[8], TrainerResult& result) {
     if (slot >= 48) return false;
     const bool implemented = slot == 0 || (slot >= 4 && slot <= 7) ||
@@ -393,7 +396,11 @@ bool PlayerHandle(const TrainerContext& c, unsigned slot, const double args[8], 
             for (unsigned level = 1; level <= 7; ++level) if (!PlayerHasLevelRow(level)) {
                 result = {15, L"The summon level table is incomplete."}; return true;
             }
+#ifdef KH2_TRAINING_GIFT_TESTS
+            TestGrantExp(0, static_cast<int>(args[0]));
+#else
             reinterpret_cast<void (__fastcall*)(int)>(c.base + 0x40D530)(static_cast<int>(args[0]));
+#endif
         } else {
             const uintptr_t form = PlayerFormSave(c);
             const int id = PlayerField<int>(c.player, 3552);
@@ -406,8 +413,12 @@ bool PlayerHandle(const TrainerContext& c, unsigned slot, const double args[8], 
             for (unsigned level = 1; level <= 7; ++level) if (!PlayerHasLevelRow(id * 16 + level)) {
                 result = {15, L"The form level table is incomplete."}; return true;
             }
+#ifdef KH2_TRAINING_GIFT_TESTS
+            TestGrantExp(c.player, static_cast<int>(args[0]));
+#else
             reinterpret_cast<void (__fastcall*)(void*, int)>(c.base + 0x3E8380)(
                 reinterpret_cast<void*>(c.player), static_cast<int>(args[0]));
+#endif
         }
         result = {0, L"Experience processed by the game, including its level cap and rewards."}; return true;
     } else if (slot == 44) {
@@ -420,8 +431,24 @@ bool PlayerHandle(const TrainerContext& c, unsigned slot, const double args[8], 
     result = {0, L"Player command completed."};
     return true;
 }
+// Only thresholds and grant columns matter. Stat-only mods may change the other bytes.
+struct LevelRouteRow { int32_t threshold; uint16_t ability[3]; };
+constexpr LevelRouteRow soraRoutes[]{
+#include "LevelRows.inl"
+};
+static_assert(sizeof(soraRoutes) / sizeof(*soraRoutes) == 99);
+bool OriginalSoraRoutes(const TrainerContext& c) {
+    const BYTE* row = nullptr;
+    if (!progression::LevelRow(c, 1, 1, row) || *reinterpret_cast<const int*>(row - 4) != 99) return false;
+    for (const auto& expected : soraRoutes) {
+        if (*reinterpret_cast<const int32_t*>(row) != expected.threshold ||
+            memcmp(row + 8, expected.ability, sizeof(expected.ability))) return false;
+        row += 16;
+    }
+    return true;
+}
 void PlayerCapabilities() {
-    for (unsigned slot = 0; slot <= 46; ++slot) SupportCapability(slot);
+    for (unsigned slot = 0; slot <= 47; ++slot) SupportCapability(slot);
 }
 void PlayerSnapshot(const TrainerContext& c) {
     for (unsigned i = 0; i < 5; ++i) SnapshotValue(18 + i, g_playerEffects[i] ? 1 : 0);
@@ -451,7 +478,15 @@ void PlayerSnapshot(const TrainerContext& c) {
     if (save) {
         static constexpr unsigned offsets[]{9, 10, 11, 8};
         for (unsigned i = 0; i < 4; ++i) SnapshotValue(36 + i, PlayerField<BYTE>(save, offsets[i]));
-        SnapshotValue(40, PlayerField<BYTE>(save, 15));
+        const BYTE level = PlayerField<BYTE>(save, 15);
+        SnapshotValue(40, level);
+        const BYTE route = PlayerField<BYTE>(save, 14);
+        if (route < 3 && level >= 1 && level <= 99 && c.sceneReady &&
+            PlayerField<int>(c.status, 608) == 1 && save == progression::Character(c, 1) &&
+            PlayerField<uintptr_t>(c.player, 1472) == c.status &&
+            DecodePacked(PlayerField<uint32_t>(c.status, 616)) == c.player &&
+            progression::SaveReady(c) && OriginalSoraRoutes(c))
+            SnapshotValue(47, route);
     }
     const uintptr_t form = PlayerFormSave(c);
     if (form) {

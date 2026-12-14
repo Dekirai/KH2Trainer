@@ -1,0 +1,207 @@
+KH2: zwei offene Angriffparameter bis zu ihren Verbrauchern geschlossen
+2026-11-02. Neue statische Forschung; Produkt, Pakete und Spiel unverändert.
+
+Feld signedWORD+12 ist klassenabhängig an Trefferbewegungen beteiligt. Feld
+signedDWORD+24 ist ein relativer Aktionsname, den ein konkreter Kontaktpfad an
+den Aktionscontroller des Angreifers übergibt. Die zweite Aussage gilt NICHT
+pauschal für jeden Hit und NICHT für die nach Empfängerzähler gewählte Hitzeile.
+Das sind neue Verbraucherbelege für die offenen Felder der vorigen Studie,
+keine weitere bloße Aufzählung der2.713 Tabellenzeilen.
+
+1. signedWORD+12: Bewegung, Defaults und unterschiedliche Trefferklassen
+
+3CED30 klassifiziert das ursprüngliche Reaktionsbyte Hit+39. Werte1/12 ergeben
+Klasse1;3/6/8/10/13/16/18 Klasse3;4/7/9/11/15/17 Klasse4. Andere Bytewerte
+bleiben unverändert. Die originale Indextabelle und vier Sprungziele wurden
+für alle256 Eingabebytes unabhängig geprüft. Das ist vom normalen Dispatcher
+zu unterscheiden:3D2FE0 klassifiziert das wirksame Hit+38 über3CE980. Eine
+native oder geskriptete Reaktionsumschreibung kann deshalb Auswahl und
+Parameterauswertung unterschiedlich beeinflussen.
+
+Paargetter3CEA00:
+  Standardwerte sind die Floats bei global2AE5760+36 und+40.
+  Nur bei ursprünglicher Klasse4, vorhandenem Parameter und mindestens einem
+  nichtnull WORD12/14 ersetzt er beide durch die vorzeichenbehafteten Werte.
+  0/0 bedeutet hier Defaults. 0/5 bedeutet ausdrücklich0 und5.
+  32767 ist in diesem Paarpfad KEIN Default-Sentinel.
+
+Der reale Enemyweg ist originalgebunden: Descriptorvtable1405D2D68 Slot+200
+enthält419D80. Dessen11 Byte verschieben die Argumente und springen3D2FE0 an.
+Der schon belegte normale Hitpfad410D60 ruft diesen Descriptor-Slot auf.
+3D2FE0 prüft zunächst Hit+24 Bit0 und40A8E0(Actor+1612); Objektklasse23 wird
+separat an4036F0 delegiert. Es ist kein universell bedingungsloser Motionaufruf.
+
+Im normalen Klasse4-Zweig geht der erste Paarwert nach Actor+36 mit negativem
+Vorzeichen. Der zweite skaliert die horizontal normalisierte Trefferrichtung,
+die nach Actor+32 geschrieben wird. Die Originalinstruktion bei3D32E4 lädt
+diesen Float ausdrücklich inXMM1 für den Vektorskalierer13FCC0; der Decompiler
+lässt diesen Parameter in manchen Signaturen weg. Zusätzlich werden Motion16
+oder18 nach relativer Richtung gewählt, Bewegungsflags verändert und unter
+Actor+1736 Bit0x80 auch3F8310(Actor,1) aufgerufen. Die Werte sind Startkomponenten
+der nativen Bewegung, keine direkt zugesagte Distanz oder Sprunghöhe.
+
+Konkretes Originalbeispiel: Zeile1554/Key0:1078 hat Paar3/4 und Reaktionscode4.
+In diesem Zweig entsteht eine vertikale Komponente-3 und horizontale Skalierung4.
+Zeile50/Key0:40 hat5/-1: auch negative zweite Komponenten werden nicht pauschal
+auf0 geklemmt. Diese Aussagen setzen den tatsächlich erreichten Zweig und die
+nativen Zulassungen voraus; keine Figur wurde im Spiel bewegt.
+
+Skalargetter3CEAB0:
+  - Ursprüngliche Klasse3 beginnt mit global+52, andere gewöhnliche Klassen
+    mit global+48. Ein vorhandenes signedWORD12 ersetzt den Default, außer
+    wenn der Rohwert32767 ist. Hier IST32767 ein Sentinel.
+  - Klasse4 berechnet die Länge des oben beschriebenen Paars und multipliziert
+    sie mit global+44. Der alte bytegeprüfte Helper140F50 benutzt nurx/y/z,
+    nicht die homogene vierte Vektorkomponente.
+  - Klasse5 besitzt einen eigenen radialen Pfad: Er berechnet den horizontalen
+    Abstand zwischen Angriffposition und Ziel, wählt einen Wert zwischen
+    signedWORD12 und14 und liefert gewählter Wert minus Abstand. Der native
+    Zufallszustand wird mit69069 modulo2^32 fortgeschrieben. Entscheidend:
+    MOV EAX,EBX nullerweitert vor CVTSI2SS XMM0,RAX. Es handelt sich um einen
+    unsigned32-Zufallswert, obwohl der Pseudocode stellenweise signed suggeriert.
+    Der Faktor ist original2^-32. Float32-Rundung kann beim oberen UINT32-Ende
+    genau1 ergeben; ein strikt exklusiver oberer Float-Endpunkt wäre ungenau.
+  - Ist das aktuelle Hit+38 gleich12 oder13, halbiert der Getter sein Ergebnis.
+
+Dieser radiale Helperzweig ist statisch belegt, aber nicht als allgemeiner
+Klasse5-Enemyablauf auszugeben:3D2FE0 dispatcht seinen aktuellen Klasse5-Fall
+stattdessen an40FBF0. Andere Helpercaller beziehungsweise BDX-Verwendung sind
+gesonderte Kontexte. Kein zusätzlicher pauschaler "Sog"-Schalter ist freigegeben.
+
+Die wirksamen Dispatcherklassen1/3/14 reichen das skalare Ergebnis perXMM2 an
+3D4960 weiter; ein Zustandszweig vonKlasse3 verwendet3D4800. Der normale
+3D4960-Pfad war bereits erschlossen: negatives Argument dreht die Richtung um,
+der positive Betrag wird um STATUS+456 erhöht und mit0.1 skaliert. Neu ist
+die direkte Quelle dieses Arguments aus den echten Angriffparametern. Rohwert0
+muss wegen STATUS+456 also nicht bewegungslos sein. Originalzeilen29/30/31
+(Key0:23) liefern im passenden Klasse3-Pfad-50,+25,-25; das ergänzt die zuvor
+belegten alternierenden Schadenskoeffizienten um eine tatsächliche Richtungsfolge.
+
+BDX2:32/431FA0 bietet zusätzlich einen Rohgetter: Scriptoperand→Hit→decodierter
+Hit+32-Parameter→signedWORD12→Float-Rückgabewert. Der Originaldeskriptor und
+FLTTypmarker sind geprüft. Dieser Getter berücksichtigt weder Defaults noch
+aktuelle Reaktionsklasse. Eine Anzeige muss Rohwert und wirksamen Wert trennen.
+
+2. signedDWORD+24: tatsächliche benannte Aktion im Angriffskontakt
+
+3EB2D0 ist ein kleiner erfasster Lookupbereich: Offset0 ergibt
+NULL, sonst wird der signierte DWORD+24 zur Adresse der Parameterzeile addiert.
+Der Name ist damit relativ zur ZEILE, nicht zur Feldadresse oder zum Tabellen-
+anfang. Die beiden beobachteten direkten Caller sind410700 und411060.
+
+Beide verwenden ATTACK+48 als Parameterpointer. Sie lesen NICHT Hit+32 und
+benutzen hier nicht die vom Empfängerzähler ausgewählte Folgezeile. Eine globale
+Umdeutung der vorigen Mehrfachtreffer-Auswahl auf diese Aktionsnamen wäre falsch.
+
+Der konkrete Enemykontakt ist jetzt geschlossen:
+  3D2140 bearbeitet zwei vorhandene Angriffobjekte. Nur wenn ATTACK+8 Bit0x100
+  NICHT gesetzt ist, decodiert es ATTACK+16 als Actor, dessen Descriptor und
+  ruft bei3D2212 Slot+208 auf. In der bekannten Enemyvtable1405D2D68 enthält
+  dieser Slot419D90. Der17-Byte-Thunk führt mit passenden Argumenten zu411060.
+  Damit ist der Empfänger der Aktion der Owner des ersten Angriffobjekts.
+
+Es wird keine vollständige geometrische Kontaktzulassung vor3D2140 behauptet.
+Der Funktionskörper registriert außerdem Treffergruppen, verändert Attackflags,
+speichert den anderen Owner und kann einen weiteren Scriptcallback auslösen.
+Direkte Aufrufe als vermeintlich nebenwirkungsfreier Aktionswähler wären falsch.
+
+411060 schreibt zunächst Zuordnungsfelder Actor+3384/3392. Bei vorhandener VM
+werden ein Aktionscallback und Event19 mit beiden Angriffobjekten aufgerufen.
+Danach wird der aktuell gelesene Angriff geprüft:
+  - bereits ATTACK+8 Bit0x40 gesetzt: Namenspfad überspringen;
+  - ParameterBYTE19 gleich2: Namenspfad ebenfalls überspringen;
+  - ParameterBYTE21 ungleich0:3D4650 mit diesem Code und signedWORD22 aufrufen,
+    anschließend3CA440. Diese bereits belegte Nebenstrecke verändert Motion
+    und gegebenenfalls Bewegung; sie ist kein Bestandteil des Stringlookups.
+  - ParameterDWORD24 ungleich0:3EB2D0 und dann3CAE60(Actor+912,Name).
+  - anschließend Bit0x40 am erneut gelesenen Angriff setzen.
+
+Die früher erfassten3CAE60/3CA700/3CAD00 schließen den Stringverbrauch:
+Controllerflag+300 Bit0 sperrt die Anforderung. Ansonsten durchsucht3CA700 bis
+zu128 registrierte32-Byte-Aktionsrecords und vergleicht deren decodierte Namen
+mitstrcmp. Bei einem Treffer führt der Wrapper den vorhandenen Cleanup aus und
+übergibt den Record an3CAD00. Dieser verlangt eine nicht beendete Parent-VM,
+erzeugt die Child-VM mit dem Recordeintrag und aktualisiert Aktionszustand/Flags.
+Das ist keine beliebige BDX-Sprungadresse und kein Garant einer fertig ausgeführten
+Aktion. Die gültige Actor-/VM-/Recordbindung bleibt Voraussetzung.
+
+Ein wesentlicher Diagnosepunkt: Das Kontakt-Bit0x40 wird auch gesetzt, wenn der
+Controller gesperrt war oder kein Name gefunden wurde. Ebenso kann die Parent-VM
+den tatsächlichen Start verhindern. "Kontakt abgearbeitet" ist deshalb kein
+Nachweis "Aktion gestartet". Ein Reward darf daraus allein keine Erfolgsmeldung
+ableiten. Die vorangehenden Callbacks können außerdem den Kontext verändern;
+das begrenzte Zustandsmodell setzt keine Reentranzfreiheit voraus.
+
+Die Originaldaten liefern230 Zeilen mit nichtnull Offset24 und28 verschiedene
+aufgelöste Namen. mode_revenge erscheint108-mal, ref_blow zweimal. Beispiele:
+  Zeile13/Key0:12→mode_revenge, BYTE19=0, BYTE21=140, signedWORD22=-1.
+  Zeilen93/94, Keys0:77/0:78→ref_blow, BYTE19=0 undBYTE21=0.
+  Zeile113/Key0:98 enthältmode_revenge, wird aber wegenBYTE19=2 übersprungen.
+Insgesamt17 der230 Zeilen erfüllen diese lokale Sperre. Diese Zahlen sind
+Tabellenreferenzen, keine230 garantierten Gegneraktionen; Alternatezeilen sind
+mitgezählt. Ein konkreter Gegner braucht weiterhin die passende Registrierung.
+
+Ein weiterer Originalbefund verhindert einen falschen Stringvalidator:
+Zeile2052/Key0:1517 zeigt auf"ref", das innerhalb des gespeicherten"self_ref"
+beginnt. Der native Getter akzeptiert diesen Suffix. Deshalb ergeben27
+kanonische NUL-Stringstarts28 verwendete Namen. Alle230 Ziele liegen im
+gebundenen Stringanhang und enden innerhalb des atkp-Eintrags mitNUL.
+
+3. Was sich daraus machen ließe
+
+- Trefferbewegung getrennt diagnostizieren: Rohpaar, Default/Sentinel,
+  ursprüngliche und wirksame Klasse, vertikale Startkomponente und skalare
+  Rückstoßstärke. Das erklärt Fälle, in denen32767 oder0 irreführend aussehen.
+- Später begrenzte Änderungen echter Trefferbewegungen: vertikalen und
+  horizontalen Anteil separat ändern oder bestimmte Richtungsfolgen modifizieren.
+  Dies wäre gezielter als der vorhandene allgemeine Einmalimpuls Push/Pull.
+- Eine Kontaktreaktionsanzeige: welcher Angreifer welchen registrierten Namen
+  anfordern wollte, ob die lokale Sperre/Einmalmarkierung griff und ob überhaupt
+  ein passender Aktionsrecord existierte.
+- Nach zusätzlicher Laufzeitprüfung ausgewählte Reaktionsaktionen für geeignete
+  Gegner/Rewards verwenden. mode_revenge ist ein Aktionsname; das ist nicht
+  identisch mit dem bestehenden Zurücksetzen des Revenge-Zahlenwerts.
+
+Noch offen: konkrete sichtbare Angriff-/Gegnernamen für die Tabellenkeys,
+vollständige Ressourcen- und Szenenzulassung, spätere Kollisionsbewegung,
+callbackbedingte Zustandswechsel, sichere Unterbrechung und generationgebundene
+Rücknahme. Die gemeinsame Tabelle und die nativen Pool-/Controllerzustände
+werden nicht als frei beschreibbare Trainer-API ausgegeben.
+
+Prüfung und Reproduktion
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+REA-View SHA256:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+00battle SHA256:
+1968de0b23e8883a133982c755ac2a6c97fa9514a92f287f537d1eb0d8d3b200
+
+Eigener Prüfer:20 Dossiers, davon12 neu und8 wiederverwendet;1.388 gemeldete
+Original-Instruktionsköpfe unabhängig decodiert. Dazu der11-Byte-Enemy-Thunk
+mit3 Instruktionen,14 direkte Transferkanten, zwei Descriptor-Slots sowie die
+beiden alten Vektorhelper mit20/39 bytegleichen Originalbytes. Die3D2FE0-Liste
+endet bei3D34C8; bis zur Inventargrenze3D3500 liegen exakt14 originale DWORD-
+Sprungziele (56 Byte). Diese sind als Daten geprüft und nicht als zusätzliche
+Instruktionen gezählt. Alle Ziele liegen auf erfassten Instruktionsköpfen.
+
+Die Models prüfen35 Paarfälle,12 gezielte Float-/Sentinel-/UINT32-Randfälle,
+64 lokale Aktionsentscheidungen und sämtliche230 relativen Namensreferenzen.
+Globale Floatdefaults in den Modellen sind ausdrücklich synthetische Testwerte,
+keine behaupteten Retailwerte. Keine native Funktion und keine Spielaktion wurde
+ausgeführt. Die initialen Byte-/Alias-Scans liefern begrenzte Kandidaten und
+beanspruchen keine vollständige Datenflussanalyse. REA meldet vollständige
+Funktionsbereiche weiterhin als unavailable; nachgewiesen sind die konkret
+geprüften Listing-, Tabellen- und Dateibereiche, keine transitive Vollanalyse.
+
+Reproduktion aus dem Repository:
+  py -3 artifacts/rea-mechanics-20261102/combat/find_parameter_readers.py
+  py -3 artifacts/rea-mechanics-20261102/combat/inspect_field_consumers.py
+  py -3 artifacts/rea-mechanics-20261102/combat/verify_consumers.py
+  py -3 artifacts/rea-mechanics-20261102/combat/build_findings.py
+
+verification.json speichert Originaldecodierungen, Capturehashes und Evidence-IDs.
+field-consumer-models.json speichert die neuen Originalfelder und Modellfälle.
+findings.json in diesem Dokumentordner enthält die kompakte Zuordnung der
+Belege und Grenzen. Alte Belege, Trainer, Releasepakete und Assets blieben
+unverändert. Keine Live-UI, Spielinjektion, Saveänderung oder Twitch-Aktion.

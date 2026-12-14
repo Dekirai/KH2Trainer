@@ -1,0 +1,141 @@
+M_EX950-Angriffsprofile – native Umsetzung für v0.12.27
+02.11.2026. Offline implementiert und geprüft; kein KH2-/Twitch-Livetest.
+
+Umgesetzt
+
+Drei gleichzeitig nutzbare Profile ändern die bereits geladenen originalen
+Angriffsparameter für Pinsel, Würfel und Karten. Haupt-/Folgekoeffizienten sind
+jeweils 0..400, der Wiederholungsabstand 25..400 Prozent des Originalwerts.
+Manuell gilt eine Laufzeit von 0..120 Sekunden (0 bis Stop/Kontextende); fremd
+besessene Twitch-Sessions benötigen 1..120 Sekunden. Die Hostintegration nutzt
+getrennte Owner- und Bridgekennungen. Es werden keine neuen Attack-/VM-Objekte
+erzeugt, Aktionsnamen erzwungen oder Spielstände verändert.
+
+Profil   WORD/BYTE       Originalzeilen   Originalkoeffizienten   Abstand
+Pinsel   674/0           1058,1059        25,0                    8
+Würfel   629/0           960,961          100,50                  16
+         630/0           962             200 unverändert         8
+Karten   628/0           958,959          25,0                    4
+
+Die beiden Pinsel-/Kartenzeilen alternieren abhängig vom empfängerbezogenen
+Gruppenzähler. Beim Würfel gilt die 50er Folgezeile ab dessen Schwelle1.
+Haupt-/Folgestärke bedeutet daher weder feste HP noch einen garantierten
+nummerierten Trefferablauf. Andere Angriffe können den Gruppenzähler beeinflussen.
+Der bedingte Würfel-Key630 behält seinen Koeffizienten200; nur sein Abstand wird
+mit skaliert. Der Karten-Probe-Key675 ist vollständig ausgeschlossen.
+Die Prozentrechnung rundet auf native ganze Einheiten, mit Minimum1; Sekunden
+oder eine exakt entsprechend beschleunigte Animation werden nicht behauptet.
+
+Originalbindung
+
+Die eingefrorene mechanics-discovery-20261102-Studie bindet atk_brush/Motion201
+an674 und die zusätzlichen Worker von atk_dice/Motion202 beziehungsweise
+atk_card/Motion203 an629/630 und628/675. Für Pinsel wird der BYTE-Schlüssel aus
+STATUS+600 gelesen. Dieses Profil verändert ausdrücklich nur674/0: Ein später
+abweichender Subkey wird weder überschrieben noch als weiterhin beeinflusst
+behauptet. Alle drei Profile wirken auf gemeinsam benutzte Tabellenzeilen;
+Exklusivität für einen einzelnen Gegner oder ausschließlich M_EX950 ist nicht
+bewiesen. Ein Gegner muss die entsprechende ursprüngliche Aktion tatsächlich
+verwenden, damit die veränderte Zeile überhaupt konsumiert wird.
+
+Der Ladebeleg canonical3F4C30 (Dossier0x1403F5479) zeigt00battle.bin→3E6010→
+BARglobal2AE5E58, anschließend erstes type2/atkp→3EB010→Tableglobal2AE57B0.
+3E6010 verwendet die image-residente Systemarena; der Allokationskopf enthält
+auf64 gerundete Größe, Magic23234141 und Typ1. Der aktuelle Parser prüft diese
+Struktur, Bildgrenzen, gepackte BAR-Selbstreferenz, die erste passende Directory-
+Zeile, Payloadgrenzen, Version6 und genau2713 Zeilen. Ein fehlerhafter erster
+Treffer wird nicht durch einen späteren Duplicateintrag ersetzt.
+
+Beim ausdrücklichen Start werden einmalig alle2713 führenden Schlüssel auf die
+belegte Reihenfolge und die sieben festgelegten Originalpositionen geprüft.
+Alle44 nicht veränderten Bytes jeder dieser Zeilen müssen dem Original entsprechen.
+Koeffizient WORD+6 und Abstand WORD+38 dürfen beim Start einer freien Familie nur
+ihre Originalwerte besitzen. Fremde Ausgangswerte werden nicht übernommen.
+Fünf Codebereiche (Lookup, Vergleich, Binding, Folgezeilenwahl, Systemlader) mit
+342 Originalbytes sind zusätzlich gepinnt. Das sind Inventarbereiche; es wird
+keine vollständige transitive Closure sämtlicher Verbraucher behauptet.
+
+Besitz, Rücknahme und Leistung
+
+Die Metadaten existieren vor dem ersten Schreibzugriff. Ein geändertes WORD wird
+erst nach erfolgreichem CompareExchange16 als selbst geschrieben markiert.
+Ein Teilfehler nimmt ausschließlich bereits erfolgreich geschriebene Felder
+zurück. Unverändert gewählte Originalwerte werden niemals als eigene Änderung
+beansprucht. Drei Familien besitzen disjunkte Zellen und können nebeneinander
+laufen. Derselbe Owner mit identischem Auftrag bestätigt idempotent, verlängert
+aber die Zeit nicht. Ein fremder Owner oder manueller Stop kann eine Twitch-
+Session nicht ersetzen/beenden. Der zuletzt abgeschlossene Owner je Familie
+bleibt als Tombstone für verspätete Wiederholung erhalten; dies ist kein
+unbegrenztes Journal aller je verwendeten Owner. Der Host darf einen unsicher
+beantworteten nativen Auftrag nicht mit neuer Kennung automatisch wiederholen.
+
+Raumdaten (10 Bytes), Spieler-/STATUS-Adresse, Heap und Scheduler werden für
+aktive Profile bei jedem Update verglichen. Ein beobachteter Kontextwechsel
+fordert Rücknahme auch vor dem nächsten100-ms-Poll an. Zusätzlich lösen Stop,
+Reset, Heartbeatverlust, fehlende Spielkontrolle, Ablauf oder Strukturabweichung
+die Rücknahme aus. Tabellen-/Codeprüfungen laufen aktiv höchstens alle100ms;
+idle Tick führt keine Tabellenarbeit aus. Vollständige Schlüsselprüfungen finden
+nur bei Start statt. Snapshot liest begrenzte Header und die ausgewählten Zeilen.
+
+Rücknahme bindet die aktuelle Tabelle erneut und vergleicht Header/Adressen mit
+dem gespeicherten Beleg. Ein anderer gültiger Container wird niemals über einen
+alten Pointer beschrieben. Fehlende/ungültige Bindung, nicht beschreibbare Zelle,
+veränderte unveränderliche Zeilenbytes oder ein vorübergehend erfolgloses CAS mit
+weiterhin eigenem Wert behalten den Zustand2 (Rücknahme ausstehend).
+Ein nachweislich anderer Feldwert wird fremdem Besitz überlassen; andere eigene
+Zellen können trotzdem zurückgenommen werden. Der Host muss Zustand2 weiterhin
+als besessen behandeln, nicht als fertigen Stop.
+
+Es gibt bewusst keine absolute ABA-/Fremdwriter-Garantie: Gleichadresse,
+identische Header und identische erneut geschriebene Werte sind ohne zusätzlichen
+Writerhook nicht voneinander unterscheidbar. Ein gleichwertiger fremder Writer
+kann deshalb als eigener Wert erscheinen. Ein original neu geladener Container
+mit gleichen Headern wird dagegen ohne Rückschreiben der ersetzten Zellen
+freigegeben, weil dessen Originalwerte nicht mehr den eigenen geänderten Werten
+entsprechen. Die image-residente Arena vermeidet gewöhnliche Heap-Free-Pointer;
+sie beweist keine beliebige externe Neuinitialisierung zwischen zwei Beobachtungen.
+Kurze Kontextwechsel, die zwischen zwei Spielupdates vollständig zurückkehren,
+sind ebenfalls keine beobachtete Generation.
+
+Vertrag
+
+Startslots720/722/724 (Commands1720/1722/1724):
+  [main,follow,intervalPercent,seconds,ownerLo,ownerHi,bridgeLo,bridgeHi]
+Stopslots721/723/725 (Commands1721/1723/1725):
+  [ownerLo,ownerHi,bridgeLo,bridgeHi,0,0,0,0]
+Manuell sind Owner und Bridge0. Twitch verwendet Owner!=0 und aktuelle Bridge.
+Snapshots726/733/740, jeweils7 Werte:
+  state,ownerLo,ownerHi,remainingSeconds,main,follow,intervalPercent
+state0 leer,1 aktiv,2 Rücknahme ausstehend. Leere Blöcke sind vollständig0.
+747/748 BridgeLoHi;749 ReadyMask (Bit0 Pinsel,1 Würfel,2 Karten).
+Die Maske ist ein begrenzter Bereitschaftshinweis; die vollständige Startzulassung
+wird weiterhin vor jeder Mutation geprüft. Belegte oder ausstehende Familien
+werden nicht als frei angezeigt.
+
+Prüfung und Reproduktion
+
+MechanicsAttackTests:3121 Prüfungen,0 Fehler, inklusive Produktionskompilierung.
+Geprüft sind Originalpin-Bytefehler, alle unveränderlichen Zeilenbytes, fehlerhafte
+BAR-/Allokations-/Zeilenstruktur, disjunkte Parallelprofile, Owner/Bridge/TTL,
+14 Kontextänderungen, Clockwrap, fremde Zellen, immutable-row Restorepending,
+echter Windows-Schreibschutz, fehlende/ersetzte Bindung, gleicher Pointer/Header
+mit Originalreload, Teilcommit und CAS-Rennen sowie idle Scanvermeidung.
+Eine unabhängige Prüfung liest das Original-PE und den bereits retail-verifizierten
+00battle-Extrakt erneut; sie vergleicht342 Codebytes,336 Zeilenbytes sowie die
+Originalreihenfolge aller2713 Schlüssel. verification.json ist erfolgreich.
+
+Repro aus dem Repository:
+  py -3 -B docs/research/mechanics-implementation-20261102/scripts/generate_pins.py
+  & tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite MechanicsAttackTests -OutputDirectory docs/research/mechanics-implementation-20261102/scripts/test-bin -LogDirectory docs/research/mechanics-implementation-20261102/scripts/test-logs
+  py -3 -B docs/research/mechanics-implementation-20261102/scripts/verify.py
+
+generate_pins.py schreibt nur den neuen Pinsheader und dessen neue Provenienz.
+verify.py schreibt nur den neuen Prüfbeleg. Die Retail-Packageprüfung wird als
+eingefrorener Originalnachweis wiederverwendet, nicht als neu ausgeführt ausgegeben.
+Kein nativer KH2-Code wurde im Spiel ausgeführt. Das sichtbare Verhalten und die
+tatsächliche Trefferdynamik bleiben bis zu einem autorisierten Livetest unbestätigt.
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+00battle SHA256:
+1968de0b23e8883a133982c755ac2a6c97fa9514a92f287f537d1eb0d8d3b200

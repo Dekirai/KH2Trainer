@@ -19,6 +19,7 @@ internal sealed partial class FakeGame : IGameControl
         byCommand = catalog.Where(f => f.CommandId > 0).ToDictionary(f => f.CommandId);
         map = new FeatureMap(catalog);
         // A plausible scene: Sora in base form with partial HP/MP and some drive.
+        Set("gift.ready", 1); Set("gift.carried", 3);
         Set("player.hp", 60); Set("player.hp.max", 120); Set("player.mp", 50); Set("player.mp.max", 100);
         Set("player.drive.bars", 2); Set("player.drive.max", 5); Set("player.form.id", 0); Set("munny", 1000);
         Set("time.multiplier", 1); Set("camera.fov", 70); Set("camera.fov_enabled", 0); Set("camera.free", 0); Set("camera.roll", 0);
@@ -30,6 +31,12 @@ internal sealed partial class FakeGame : IGameControl
         Set("display.color_state", 0);
         Set("targeting.break_distance", 2000.5); Set("targeting.default_break_distance", 2000.5);
         Set("combat.fullmp", 0); Set("combat.formtimer", 0); Set("drive.result", 0); Set("drive.requested", 0); Set("drive.phase", 0);
+        Set("inventory.moogle_crate_mask", 15);
+        Set("journal.treasure_hint", 65536 + 280); // Bamboo Grove, Dark Shard.
+        Set("shops.guide", 4); // Visited Jessie’s accessory shop.
+        Set("journal.minigame_hint", 15); // Mail Delivery, with no previous record.
+        Set("journal.puzzle_hint", 1); // First original puzzle placement.
+        InitializeExpansion();
     }
 
     public bool IsConnected { get; set; } = true;
@@ -51,6 +58,22 @@ internal sealed partial class FakeGame : IGameControl
         set => gameplay = value;
     }
     public HashSet<int> Unsupported { get; } = [];
+    public PartyGrowth? PartyProgress { get; set; }
+    public SoraProgress? LevelProgress { get; set; }
+    public MovementGrowth? Growth { get; set; }
+    public MovementTraining? GrowthGoal { get; set; }
+    public MagicPlanner? Magic { get; set; }
+    public EnemyExperience? EnemyForecast { get; set; }
+    public AccessoryAp? AccessoryGuide { get; set; }
+    public ElementScan? Elements { get; set; }
+    public AbilityLoadout? PublishedAbilities { get; set; }
+    public AbilityLoadout? Abilities { get; set; }
+    public TrainingGift? PublishedGift { get; set; }
+    public TrainingGift? CurrentGift { get; set; }
+    public TrainingState? Training { get; set; }
+    public WorldLevelField? WorldLevels { get; set; }
+    public BattleBonusField BattleBonusField { get; set; }
+    public MaterialField MaterialField { get; set; } = KH2Trainer.Core.MaterialField.Offline;
     public Dictionary<int, double> Values { get; } = [];
     public Dictionary<int, int> Stock { get; } = [];
     public List<(string Feature, double[] Arguments)> Commands { get; } = [];
@@ -92,6 +115,28 @@ internal sealed partial class FakeGame : IGameControl
 
     public async Task ExecuteAsync(int command, IReadOnlyList<double> arguments, string label)
     {
+        if (IsExpansionCommand(command))
+        {
+            var expandedArguments = arguments.ToArray();
+            var expansionFeature = byCommand.TryGetValue(command, out var definition) ? definition.Id : throw new InvalidOperationException($"Unknown command {command}.");
+            Commands.Add((expansionFeature, expandedArguments));
+            await ExecuteExpansionAsync(command, expansionFeature, expandedArguments);
+            return;
+        }
+        if (command == 1674)
+        {
+            var shortcutArguments = arguments.ToArray();
+            Commands.Add(("shortcuts.owned", shortcutArguments));
+            await ExecuteShortcutAsync(shortcutArguments);
+            return;
+        }
+        if (command == 1502)
+        {
+            var challengeArguments = arguments.ToArray();
+            Commands.Add(("combat.command_challenge_owned", challengeArguments));
+            await ExecuteCommandChallengeAsync(challengeArguments);
+            return;
+        }
         if (command == 1488)
         {
             var lockArguments = arguments.ToArray();
@@ -116,6 +161,27 @@ internal sealed partial class FakeGame : IGameControl
 
     private static void Validate(FeatureDefinition feature, double[] args)
     {
+        if (feature.Id == "magic.pulse")
+        {
+            if (feature.CommandId != 1666 || args.Length != 2 || !args.All(double.IsInteger) ||
+                args[0] is < 1 or >= (1L << 52) || args[1] is < 0 or > 2)
+                throw new ArgumentException("Expected a positive pulse token and an action from zero to two.");
+            return;
+        }
+        if (feature.Id == AbilityLoadout.Action)
+        {
+            if (args.Length != 3 || !args.All(double.IsInteger) || args[0] <= 0 ||
+                args[1] is < 0 or >= AbilityLoadout.Capacity || !AbilityCatalog.ById((int)args[2]).Support)
+                throw new ArgumentException("Expected a single-use ticket, learned copy index and support ID.");
+            return;
+        }
+        if (feature.Id is TrainingGift.DriveFeature or TrainingGift.SummonFeature)
+        {
+            if (args.Length != 3 || !args.All(double.IsInteger) || args[0] <= 0 ||
+                (feature.Id == TrainingGift.SummonFeature ? args[1] != 0 : args[1] is < 1 or > 5) ||
+                args[2] is < 1 or > 6) throw new ArgumentException("Expected a single-use level ticket.");
+            return;
+        }
         if (feature.Arguments.Count > 0)
         {
             if (args.Length != feature.Arguments.Count) throw new ArgumentException($"{feature.Id}: expected {feature.Arguments.Count} arguments, got {args.Length}.");
@@ -146,6 +212,23 @@ internal sealed partial class FakeGame : IGameControl
             case "mission.timer.countdown": Set("mission.timer.seconds", args[0]); Set("mission.timer.direction", 1); Set("mission.timer.phase", 2); break;
             case "mission.timer.freeze": PublishClockPause(); break;
             case "mission.score.set": Set("mission.score", args[0]); break;
+            case "drive.clear_anti_tier":
+                if (Get("drive.anti_points") is not (>= 5 and <= int.MaxValue) || Get("player.form.id") != 0)
+                    throw new InvalidOperationException("The ordinary Anti Points tier is already at its minimum.");
+                Set("drive.anti_points", 0);
+                break;
+            case "drive.final_boost":
+                if (Get("drive.final_boost") is not > 0 || Get("player.form.id") != 0)
+                    throw new InvalidOperationException("The Final Form threshold cannot be improved.");
+                Set("drive.final_attempts", Get("drive.final_attempts")!.Value + 1);
+                Set("drive.final_threshold", Get("drive.final_threshold")!.Value + Get("drive.final_boost")!.Value);
+                Set("drive.final_boost", Math.Min(75, 3 * Get("drive.final_threshold")!.Value) - Get("drive.final_threshold")!.Value);
+                break;
+            case "drive.raise_anti_tier":
+                if (Get("drive.anti_points") is not (>= 0 and < 10) || Get("player.form.id") != 0)
+                    throw new InvalidOperationException("The saved counter cannot be raised.");
+                Set("drive.anti_points", 10);
+                break;
             case "drive.trigger" when DriveSteps > 0:
                 Set("drive.requested", args[0]); Set("drive.result", 1);
                 Set("drive.phase", Get("player.form.id") is > 0 ? 3 : 2); // An active form reverts first.

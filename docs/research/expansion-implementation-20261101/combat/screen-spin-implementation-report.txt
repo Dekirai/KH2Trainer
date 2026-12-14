@@ -1,0 +1,123 @@
+KH2 screen compositor rotation: bounded implementation closure
+Date: 2026-11-02
+Target: KINGDOM HEARTS II FINAL MIX.exe
+Original SHA256: 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+All addresses below are RVAs from imagebase140000000.
+
+Implemented behavior
+The trainer can request a timed rotation of the native screen-image quad during
+normal controllable gameplay. It uses the existing renderer and draw task.
+It does not label unproven fields as blur, vignette, or generic postprocessing.
+It does not retain ownership of the shared native effect globals across frames.
+Ordinary story/Drive effects take priority and end the private trainer lease.
+
+Evidence provenance
+Fresh REA dossiers are in artifacts/rea-implementation-20261101/scripts/functions
+and scripts/xrefs, retained from the root-owned native-view analysis session.
+Requested interior-address filenames may contain canonical neighboring starts:
+15F040 ->15F030,154F59 ->154F50,2DA718 ->2DA6A0,3F7748 ->3F7710,
+3F77A5 ->3F7770,3F780A ->3F77D0,3F7905 ->3F7900,003644 ->003640.
+Other exact dossiers include16D2B0,16D600,16D180,1606D0,16DB30,16DB70,
+16DB90,16DBA0,16DBB0,16DBF0,160A40,160CC0,160CD0,3B6F20,
+15F0D0,15F160,15F170,15F1A0,15F1D0,15F1E0,15F250,16CC60,
+3F7830,3F7850,3F7880,40D000. Global writer references: ABC660/ABC66C/ABC690.
+build_spin_pins.py verifies the original SHA and derives19 full-body code pins
+(3864 bytes total) plus the actual Ft4 vtable5B1C98 from original instructions.
+screen-spin-pin-manifest.json records the exact byte ranges. These are original
+binary/captured disassembly evidence, not live runtime observations.
+
+Closed data path
+003640 constructs the static ABC690 quad through16D2B0. Its base1606D0
+initializes dimensions512x416,depth1,RGBA80808080. The Ft4 constructor installs
+vtable5B1C98 and fixed packet tags, and clears angle+272 and origin+276/+280.
+16DB30/16DBF0 read/write that angle.16D600 rotates the four quad vertices using
+the angle.16CC60 submits the native packet. Quad+96/+112 are packed GPU state,
+not heap pointers; their original native setters remain in the render path.
+
+154F50 registers15F030 as a native flags0 task at priority75000. Its first
+update initializes the resource and task+24; subsequent updates call15F250.
+15F250 consumes activeABC66C/modeABC66D, rateABC660, durationABC664, ageABC668.
+Nonzero rate plus age==duration preserves a supplied angle; zero rate resets
+the angle. Current-frame mode0 uses normal native texture/UV/packet setup.
+Inactive mode sets718460=1 for the next capture-mode effect to refresh its image.
+
+Why a persistent global lease was rejected
+Native40D000 Drive transitions use3F7850/3F7880/3F7830 and owner2AE7C88.
+3F7710 at priority42000 changes alpha/active as that transition advances.
+3F77D0,3F7900 and story function2DA6A0 also write shared compositor state.
+Value equality cannot distinguish all same-value writer takeovers. Therefore
+the implementation borrows controls only synchronously inside the compositor's
+own callback, with no ordinary game callback scheduling boundary in the borrow.
+This is a scoped input transaction, not a claim of global resource ownership.
+
+Admission and lifetime
+The request requires a fresh host, identified protocol5 bridge, original code,
+normal controllable gameplay, allocated current player/status generation,
+current heap/scheduler,10-byte room identity, plausible fixed viewport, exact
+quad vtable/packet tags and finite values. The compositor must be inactive and
+the native Drive-effect owner bit clear. The complete scheduler chain is bounded
+to2048 nodes, with ordering/previous/tail validation, exactly one75000 task,
+flags0/contextnull/initialized state, and the original15F030 callback.
+
+Only that callback pointer is exchanged. A draw rechecks current-task identity,
+scene/player generation, viewport, host and deadline. It temporarily supplies
+the current viewport size, existing native alpha112, elapsed-angle, active mode0
+and nonintegrating angle controls. It calls original15F030 exactly once.
+Finally, only while all borrowed input markers and native owner still agree,
+it restores the14 control bytes, prior size, alpha and angle. Native renderer
+packet/UV/vertex output fields remain intact. It sets ordinary inactive-branch
+capture bookkeeping718460=1 so a future native capture starts fresh.
+If a foreign writer changes the markers, that writer's values are preserved and
+the private lease ends. Native exceptions propagate after scoped restoration;
+they do not create a successful draw receipt.
+
+Deadline, heartbeat loss, scene/player/viewport change, native transition, stop
+and Reset end the private lease. Exact pointer compare/exchange restores only
+our callback. A complete list with a foreign callback or no matching task clears
+our retired hook identity without writing foreign/removed storage. Ambiguous
+cleanup retries at most four times, no faster than250ms; later explicit requests
+may recheck repaired state. It never performs an unbounded per-frame idle scan.
+Idle maintenance with no hook scans nothing. Readiness runs at normal snapshot
+cadence and does not install a hook or acquire globals.
+
+Wire contract
+1650: speedDegreesPerSecond,durationSeconds,ownerLow,ownerHigh,bridgeLow,bridgeHigh,0,0.
+Speed absolute range1..90; duration1..30 seconds; finite fractional values allowed.
+Manual requests supply speed/duration only. Twitch supplies a nonzero64-bit owner
+and exact current bridge identity. New requests cannot steal an active lease.
+1651: ownerLow,ownerHigh,bridgeLow,bridgeHigh,0,0,0,0. Matching-owner release only;
+manual zero owner cannot stop Twitch. Foreign-owner stop is an idempotent no-op;
+wrong bridge identity is rejected.
+
+652 active;653 remaining seconds;654/655 owner;656 source0idle/1manual/2Twitch;
+657 end reason0none/1deadline/2context/3native takeover/4stop/5reset;
+658 admission readiness;659 native draws completed for current or last lease;
+660/661 bridge identity. Inactive owner/source/remaining are zero. Draw count
+resets to zero at every acquisition and increments only after original callback
+returns and borrowed inputs were restored. An accepted command alone proves no
+rendered effect. Host Twitch fulfillment requires a matching owner and draws>0.
+
+Validation
+ScreenSpinTests:179 checks,0 failures, including actual TrainerFrame1650/1651
+dispatch, scoped controls, original-once behavior, preserved renderer outputs,
+post-return receipt, owner isolation, inactive zero fields, native takeover,
+native exception propagation, code mutation, status/scene/viewport loss,
+DWORD deadline wrap, foreign/removed task cleanup, bounded ambiguity repair,
+and idle scan count. Shipping TrainerBridge.cpp also compiled without warnings.
+CombatExpansionTests final regression:179 checks,0 failures.
+Logs: artifacts/rea-implementation-20261101/combat/spin-final-logs/.
+Full offscreen WPF fixture passed with448 catalog entries,99 rewards,zero binding
+errors andzero windows. ExpansionUiChecks contributed133 checks for57 entries,
+including screen owner/readiness/identity, manual1650/1651 arguments, current
+request receipts and impulse cancellation. Seven expansion page renders passed
+dark-theme/layout checks; display-effects and combat-actions images were also
+visually inspected for readable labels and untruncated availability names.
+Report: artifacts/rea-implementation-20261101/combat/ui-final/report.json.
+
+Limitations
+All validation above is static analysis or private synthetic native memory.
+No live KH2 injection, visual appearance, performance measurement or real Twitch
+redemption was performed. Concurrent third-party same-value writes during the
+single native rendering call cannot be identified by value markers; no ordinary
+game update is yielded inside that call. The implementation does not claim
+arbitrary effect support or exhaustive binary coverage.

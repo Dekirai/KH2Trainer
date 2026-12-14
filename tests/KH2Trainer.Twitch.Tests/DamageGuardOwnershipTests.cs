@@ -271,29 +271,41 @@ internal static class DamageGuardOwnershipTests
         { s.Values[slot] = value; s.Valid[slot / 64] |= 1UL << (slot % 64); s.Supported[slot / 64] |= 1UL << (slot % 64); }
         static TrainerSnapshot Fresh()
         {
-            var s = new TrainerSnapshot { ProtocolVersion = 4, Connected = true, SceneReady = true, Status = 1 };
+            var s = new TrainerSnapshot { ProtocolVersion = BridgeProtocol.Version, Connected = true, SceneReady = true, Status = 1 };
             foreach (var (slot, value) in new (int, double)[] { (106, 1), (456, 1), (457, 1), (458, 0), (459, 1), (463, 100),
                 (467, 0x87654321), (468, 0x12345678), (469, 0x76543210), (470, 0xFEDCBA98), (471, 1), (472, 1), (473, 0xFEDCBA98), (474, 0x87654321),
-                (483, 1) }) Set(s, slot, value);
+                (500, 1) }) Set(s, slot, value);
             return s;
         }
         var f = Fresh(); var parsed = DamageGuardSnapshot.FromSnapshot(f, 101);
         check(parsed.CanEnsure && parsed.Effective && parsed.Mode == DamageGuardMode.Full &&
             parsed.Identity == new ActorMovementIdentity(0xFEDCBA9876543210, 0x1234567887654321) && parsed.Owner == 0x87654321FEDCBA98,
             "guard decoder: exact high-bit UInt64 owner/identity from split binary words");
-        // Slot 106 may show either only the full guard or any guard; a lethal-only mode is decoded from slot 483 alone.
+        foreach (double interval in new double[] { 0, 1, 2, 24, 25 })
+        {
+            f = Fresh(); Set(f, 106, 0); Set(f, 500, 2);
+            Set(f, 482, 17); Set(f, 483, interval); Set(f, 484, 7);
+            parsed = DamageGuardSnapshot.FromSnapshot(f, 101);
+            check(parsed.Available && parsed.Mode == DamageGuardMode.LethalOnly && parsed.Owner == 0x87654321FEDCBA98,
+                $"guard decoder: audio interval {interval} cannot change the guard mode");
+            f.Valid[500 / 64] &= ~(1UL << (500 % 64));
+            f.Supported[500 / 64] &= ~(1UL << (500 % 64));
+            check(!DamageGuardSnapshot.FromSnapshot(f, 101).Available,
+                $"guard decoder: older audio slots cannot substitute for missing guard mode with interval {interval}");
+        }
+        // Slot 106 may show either only the full guard or any guard; a lethal-only mode is decoded from slot 500 alone.
         foreach (double full in new double[] { 0, 1 })
         {
-            f = Fresh(); Set(f, 483, 2); Set(f, 106, full); parsed = DamageGuardSnapshot.FromSnapshot(f, 101);
+            f = Fresh(); Set(f, 500, 2); Set(f, 106, full); parsed = DamageGuardSnapshot.FromSnapshot(f, 101);
             check(parsed.Available && parsed.Effective && parsed.Mode == DamageGuardMode.LethalOnly && parsed.Owner == 0x87654321FEDCBA98,
                 $"guard decoder: lethal-only mode with full toggle {full} keeps its owner");
         }
         foreach (var (mode, full) in new (double, double)[] { (0, 1), (1, 0), (3, 1) })
         {
-            f = Fresh(); Set(f, 483, mode); Set(f, 106, full);
+            f = Fresh(); Set(f, 500, mode); Set(f, 106, full);
             check(!DamageGuardSnapshot.FromSnapshot(f, 101).Available, $"guard decoder: mode {mode} with full toggle {full} is inconsistent");
         }
-        foreach (int slot in new[] { 106, 467, 468, 469, 470, 471, 473, 474, 483 })
+        foreach (int slot in new[] { 106, 467, 468, 469, 470, 471, 473, 474, 500 })
         {
             var s = Fresh(); s.Valid[slot / 64] &= ~(1UL << (slot % 64));
             check(!DamageGuardSnapshot.FromSnapshot(s, 101).Available, $"guard decoder: missing {slot} fails closed");
@@ -305,13 +317,13 @@ internal static class DamageGuardOwnershipTests
         check(!DamageGuardSnapshot.FromSnapshot(Fresh(), 1101).Available, "guard decoder: stale publication unavailable");
         check(!DamageGuardSnapshot.FromSnapshot(Fresh(), 99).Available, "guard decoder: future tick unavailable");
         f = Fresh(); Set(f, 463, uint.MaxValue - 20); check(DamageGuardSnapshot.FromSnapshot(f, 20).Available, "guard decoder: clock wrap preserved");
-        f = Fresh(); Set(f, 106, 0); Set(f, 483, 0); check(!DamageGuardSnapshot.FromSnapshot(f, 101).Available, "guard decoder: off with nonzero effective owner is inconsistent");
+        f = Fresh(); Set(f, 106, 0); Set(f, 500, 0); check(!DamageGuardSnapshot.FromSnapshot(f, 101).Available, "guard decoder: off with nonzero effective owner is inconsistent");
         Set(f, 473, 0); Set(f, 474, 0); Set(f, 467, 0); Set(f, 468, 0); Set(f, 471, 2);
         parsed = DamageGuardSnapshot.FromSnapshot(f, 101);
         check(parsed.Available && !parsed.CanEnsure && !parsed.Effective && parsed.Identity.BridgeInstance != 0, "guard decoder: observer fault keeps only fresh bridge proof for cleanup");
         foreach (double mode in new double[] { 1, 2 })
         {
-            Set(f, 106, 1); Set(f, 483, mode);
+            Set(f, 106, 1); Set(f, 500, mode);
             check(!DamageGuardSnapshot.FromSnapshot(f, 101).Available, $"guard decoder: effective mode {mode} needs observer and nonzero current generation");
         }
     }

@@ -1,0 +1,52 @@
+EH Sidecar – proposed explicit adjacent-flight-section action
+Status: implementation candidate, shared slots and product files not assigned yet.
+
+New versus v0.12.30
+No existing576-entry feature requests these native flight-section transitions.
+This is not Gummi movement/roll/Drain, a generic boss phase change, or a mission
+clock edit. Scope is the already initialized Ti::MG_EHSidecar instance(mode5,
+vtable603F78) with the original minigame/eh_22.bar resource and live native tasks.
+
+Command
+Move [direction(-1 or+1), nonceUInt32; other6args0]. Manual nonce0.
+Use adjacent native section: forward selects current cursor280 in0..4;
+backward selects cursor280-1 with cursor in1..5. No arbitrary index or wrapping.
+Requires phase288==0, no queued native request292!=-1, coherent current row,
+original MPOP/TIAFPBIN data, bound live manager/player/task context and unpaused
+game-thread execution. Calls native5546C0(manager,index,forwardBool) once.
+No creator, no resource load, no script rebind, no synthetic update loop.
+
+Completion
+Confirmed START requires same context, row104, index272, phase288=1or2,
+position276 equal row start/end, and cursor280=index+1/index exactly.
+Native progress later uses0.5*effectiveDelta717480 and stops at row endpoints.
+The normal scripted encounter, shots and progression continue. Confirmation is
+not completed movement, won battle, granted reward, or observed visible result.
+
+Receipt
+Serial increment before native call. Outcomes0Never/1Accepted/2Started/
+3Changed/4SceneEnded/5TimedOut(unused synchronous)/6Rejected.
+Nonce correlated with current64-bit bridge identity; replay cannot repeat it.
+__finally terminalizes any still-Accepted receipt after an exception.
+DisableAll/disconnect do not reverse an already started normal transition.
+No profile replay, persistent timed owner, restoration or idle hook.
+
+Readouts and cost
+ReadyMask bit1forward/bit2backward; current section1..5, cursor0..5, phase0..2,
+position in native curve units, selected row start/end; receipt serial/outcome/
+nonce/kind1/bridgeLoHi, previous/requested section as useful. Unavailable values
+remain unavailable. Full resource/task validation only action or cached readiness
+every500ms, with cheap manager/scene/bridge invalidation between refreshes.
+
+Original resource observations
+eh_22.bar87760B, SHA256f40cdb09d06888c5ce60e2348b7db4212fd06bf3eed7584e8f85afe76b1ca22f.
+Type42#0 at48,336B: MPOP v1 count5; rows64B each, start0,end300/450/300/150/150.
+Type42#1 at384,87376B: TIAFPBIN,20 channel records. Selected row byte8 identifies
+the needed native animation channel; full binding/parent chain verification pending.
+55C3E0 has no index bound and traverses64+12*row.byte10.553FD0 checks>count,
+not>=count; the proposed action explicitly excludes its out-of-range boundary.
+
+Remaining before product
+Close original callbacks5538D0/553970/553AB0 and registration5496D0;
+finish558340/5585E0 resource cache binding; exact native code pins and meaningful
+private fixtures, including native start/progress instructions and invalid bounds.

@@ -1,0 +1,188 @@
+Runde30 – Native Gummi-Eingaben: Drain halten und normale Ausweichrolle
+2026-11-02; Quellen und Tests eingefroren
+
+Neu gegenüber dem erfassten Katalog548/Rewards124
+------------------------------------------------
+Zwei echte Gameplayfunktionen sind umgesetzt: die installierte Drain-Fähigkeit
+zeitlich begrenzt über ihren normalen Eingabeverbraucher halten und genau eine
+normale Ausweichrolle anfordern. Bisher vorhanden waren Drain-Freigabe,
+Rollbonus/-Countdown und Turbulenz. Diese bestehenden Funktionen werden hier
+nicht erneut als neue Befunde gezählt. Stop/Cancel und Beobachtungen gehören
+zu den neuen Funktionen; keine Ausstattung oder Fähigkeit wird freigeschaltet.
+
+Originalbindung und enger Nachweisumfang
+----------------------------------------
+Retail EXE: E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-\KINGDOM HEARTS II FINAL MIX.exe
+SHA2569002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+Private REA-Analyseansicht:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc.
+
+25 Pinspannen mit4940Bytes stimmen exakt mit Retail überein.13 ausgewählte
+Listings liefern1297 erneut an Originaladressen dekodierte Instruktionsköpfe;
+Mnemonics stimmen einschließlich dokumentierter x86-Aliasse überein. Alte
+BDX-/Gummi-Belege wurden unverändert wiederverwendet. Vier neue Dossiers sind
+1F0160,1F0080,2BEBD0 und1E1CA3→kanonisch1E1BA0. Die unabhängige Pinprüfung
+bestätigt zusätzlich alle drei E8-rel32-Callsites und ihre5Byte-Rückkehrgrenzen.
+
+REA procedure.body.available=false: vollständige Funktionskörpergrenzen stehen
+nicht zur Verfügung. Der Nachweis gilt für gespeicherte Listingköpfe und genaue
+Bytebereiche, nicht für vollständige Semantik sämtlicher Unteraufrufe.
+
+Gemeinsame natürliche Grenze
+----------------------------
+PLAYER-Update1FD1E0 ruft nur in Phase2 den Eingabeverbraucher1FE860 bei1FD26C
+auf. Danach folgen Bewegung1FFE80 und später im selben Update Drain2313E0 bei
+1FD53C. Die Erweiterung ruft weder die Spielsimulation noch diesen Update ein
+zweites Mal auf. Die Original-Eingabefunktion läuft auch bei Ablehnung genau
+einmal. Nur während dieses Aufrufs werden benötigte Eingabebits entliehen.
+
+Die Eingabebindung ist konkret:1FCF00 ruft39B780(0), übergibt dessen Resultat
+an1FC8F0, und der Konstruktor schreibt es nach PLAYER+1384.39B780 liefert
+BF31A0+104*index. Zugelassen ist ausschließlich das feste Record0 im Original-
+Image, kein frei eingegebener Heap- oder Stackpointer.39BF00 aktualisiert die
+aktuellen/steigenden/fallenden Masken; Disable-/Resync-Bits bei Record+80 werden
+respektiert. Die ersten16Byte sind passend ausgerichtet. CPU-Unterstützung für
+CMPXCHG16B und die genaue Image-Zuordnung werden geprüft.
+
+Ein128Bit-CAS veröffentlicht die angepassten current/rising-Masken zusammen.
+Der finally-Pfad restauriert nur eine noch exakt eigene Veröffentlichung und
+nur innerhalb derselben bekannten Factory-Epoche. Fremde Zwischenänderungen
+und eine bekannte Neuerzeugung werden nicht mit alten Eingaben überschrieben.
+Es gibt keine spätere Rückschreibung eines alten Eingabeblocks. Bei solcher
+Fremdübernahme werden eigene Aufträge beendet; der normale native Inputrefresh
+bestimmt die folgenden Masken. Dies ist keine Sperre gegen beliebige externe
+Writer oder eine Behauptung atomarer Lebensdauer über mehrere Objekte hinweg.
+
+Drain-Vertrag
+-------------
+1FE860 liest current INPUT+0 Bit0x100. Option9BA860 Bit0 invertiert die native
+Bedeutung: bei Option0 bedeutet gesetztes Bit Start/Halten, bei Option1 das
+gelöschte Bit. Die Option selbst wird nicht geändert.231770 verlangt eine
+installierte Fähigkeit,231780 die Ruhephase1;2317E0 wechselt1→2.2313E0 wartet
+in Phase2 insgesamt30 effektive native Ticks, geht über3 mit zurückgesetzter
+Ladung in4. Phase4 absorbiert normale gegnerische Schüsse und entwickelt ihre
+Ladestufen. Die native Freigabe2317B0 wechselt4→5;5/6 entladen/erholen sich.
+
+Start1960 akzeptiert nur eine lebende aktive Gummi-Mission, gültige Besitzer-
+ketten, installierte Ruhephase1 und physisch aktuell nicht angeforderten Drain.
+Bereits manuell laufender Drain wird nicht als neue Rewardwirkung ausgegeben.
+Die Lease bleibt zunächst Preparing. Erst beobachtete echte Phase4 plus ein
+gezählter eigener Eingabecallback bestätigen Absorbing und starten1..30Sekunden
+Wirkungsdauer. Vorbereitung ist auf5000ms begrenzt. Die30nativen Vorbereitung-
+Ticks werden nicht als30Echtzeitsekunden oder gemessene Framezahl bezeichnet.
+
+TTL/Stop gibt die normale Eingabepolitik zurück. Hält der Spieler selbst weiter,
+kann auch die normale Fähigkeit weiterlaufen. Kein erzwungener Phasenreset,
+keine harte Entladung und keine nachträgliche Wiederausrüstung. Bestehende
+manuelle Drain-Freigabe kann die native Phase ändern und diese Lease beenden.
+
+Normale Roll-Anfrage und konkreter NULL-Fix
+-----------------------------------------
+INPUT+8 Bit0x400 ist der normale Roll-Edge. PLAYER+5132 Bit0x80 verhindert
+einen Neustart. Der Request1962 verlangt zusätzlich einen abgelaufenen Timer
+und keinen schon vorhandenen physischen Edge. Normale geladene Parameter und
+Bewegung bestimmen Richtung, Impuls, Timer und Schutz. Es wird keine neue
+Richtung oder Schutzzeit erfunden. Geladene Perioden und notwendige Werte
+müssen endlich und zulässig sein; kurz vor CAS wird diese Zulassung erneuert.
+
+Die normale native Rollbranche wird einmal über den nächsten Eingabecallback
+angefordert. Accepted ist keine Bestätigung. Completed entsteht erst nach
+beobachteter neuer Rollmarkierung mit passendem nativen Timer. Ohne Verbrauch
+endet die Anfrage nach2000ms. Eine bereits verwendete nichtnull Nonce wird
+nicht erneut ausgeführt. Das ist eine letzte Quittung, kein unbegrenztes Journal.
+
+Der untersuchte Fehlerpfad ist real:2C6E00 bei1FEB28 liefert den Roll-Effekt,
+danach ruft1FE860 bei1FEB30 unbedingtes1F0160 auf. Dieses leitet an2BEBD0 weiter,
+das Effekt+12/+72/+80 ohneNULL-Prüfung benutzt. Bei fehlgeschlagener optionaler
+Effekterzeugung wäre eineNULL-Dereferenz möglich. Der neue Guard überspringt
+genau diesen Follow-Setup nur beiNULL innerhalb des dynamischen Umfangs einer
+nachweislich selbst eingebrachten Roll-Eingabe. Andere/natürliche Aufrufe
+erreichen das Original genau einmal; NichtNULL folgt immer dem Original.
+Keine beliebigen Effekte, Allokationen oder Spielabstürze werden abgefangen.
+Nach1FEB30 liest der Caller RAX nicht mehr vor weiteren Aufrufen; der übersprungene
+void-Follow-Setup benötigt keinen erfundenen Rückgabewert.
+
+Echte Lebensdauer und Aufräumen
+------------------------------
+Der einzige gefundene Factory-Caller1E1BA0 ruft1FCF00 bei Missionsphase3 auf,
+vor weiteren Ladephasen und dem Wartepfad vor7→8. Der Spieler startet Phase0.
+Die Erweiterung verlässt sich trotzdem nicht auf wahrscheinliche Pollbeobachtung:
+ein eigener Beobachter am Factory-Call1E1CA3 erhöht die Epoche und beendet
+gebundene Aufträge VOR dem originalen Factorycall. Auch ein Preparing-Auftrag
+kann dadurch keinen neu erzeugten Spieler an derselben Adresse übernehmen.
+FactoryOriginal läuft immer genau einmal. Epoche, Bridge-Identität, Kontext,
+Eingabeoption und Zulassung werden direkt am tatsächlichen Callback geprüft.
+
+Installation: Factoryroute zuerst, optionaler Roll-Follow-Guard danach,
+Eingaberoute zuletzt. Drei getrennte Router besitzen unabhängige Veröffentlichungs-
+zustände. Erstveröffentlichung, fremdesINT3 vor CAS, bereits ausgelöste Exceptions
+nach Restore und Teilrollback werden geprüft. Die Routingmodule bleiben nach
+Veröffentlichung resident; keine Entladung unter laufenden Callbacks.
+Aufräumen entfernt Eingabe-/Followroute vor dem Factorybeobachter. Bei einem
+vorübergehend fehlgeschlagenen Restore bleibt State3 Releasing mit seinem Owner;
+seltene Wiederholungen folgen im Abstand1000ms. Ein fremder Opcode wird nicht
+zurückgenommen. Erst ohne eigene ausstehende Routen verschwindet der Owner.
+
+Wire-/Snapshotvertrag
+---------------------
+1960:[duration1..30,ownerLo,ownerHi,bridgeLo,bridgeHi], manuell nurduration.
+1961:[ownerLo,ownerHi,bridgeLo,bridgeHi], Null beendet nur manuelle Ownership.
+1962:[nonceUInt32], manuell0. NativeRequestKind.GummiRoll=11.
+1963:[nonceUInt32,serialUInt32], serial0 nur bei nichtnull Nonce erlaubt.
+Alle übrigen Argumente müssen0 sein. Fremde Stops/Abbrüche verändern nichts.
+964 ReadyMask1Drain/2Roll;965 State0Idle/1Preparing/2Absorbing/3Releasing;
+966 RemainingSeconds;967/968Owner;969/970Bridge;971EndReason;
+972HeldCallbackCount;973RollSerial;974RollOutcome;975RollNonce;
+976/977RollTimerBefore/After in nativen Ticks;978RollKind0none/1roll;
+979RollPending;980InputReady;981unterdrückte eigeneNULL-Follow-Effekte.
+Outcome0Never/1Accepted/2Completed/3Changed/4SceneEnded/5Timeout/6Rejected.
+EndReason0none/1deadline/2context/3inputchange/4stop/5fault/
+6prepareTimeout/7nativeEnd/8hooklost.982..1008 bleiben reserviert.
+Idle hatOwner/Remaining/Held0. Absorbing benötigt Held>0. Releasing hatRemaining0.
+BeforeTimer darf den nativen negativen Ablaufrest enthalten; Completed-After ist
+positiv. Bridgewechsel beendet alte Aufträge schon am Callback, nicht erst Tick.
+
+Performanceumfang
+------------------
+Ohne Auftrag werden keine Routen installiert und im Tick keine Kontext- oder
+Teilelisten gescannt. Bereitschaft benutzt einen500ms-Cache mit unmittelbarer
+Invalidierung wichtiger aktueller Identitäts-/Inputmerkmale. Aktionen prüfen
+frisch. Die aktive, zeitlich begrenzte Inputroute prüft ihren tatsächlichen
+Spieler und Besitzer; es gibt keinen neuen globalen Gun-/Actorpoolscan.
+Dies ist kein gemessener Live-FPS-Nachweis.
+
+Prüfungen und reproduzierte Gegenfälle
+------------------------------------
+GummiInputTests:2129Checks,0Fehler; vollständiger Produktionscompile/O2/W4 ohne
+Warnungen. GummiInputRouterTests:276Checks,0Fehler. TrainerFrame1960/61/62/63,
+Owner64, Nonce, Timeouts, natürliche native Drain-Updatephasen, Inputrestauration,
+SEH, Inversion, Factory-Gleichadresswechsel, Teilinstallation, fremde Opcodes und
+verzögertes Cleanup werden geprüft.1000unveränderte IdleTicks/Snapshots wiederholen
+keine vollständige Validierung und installieren keine Hooks. Routertests führen
+echte Windows-CALL/INT3-Umleitung aus, einschließlich80000parallel aufgerufener
+Originale und aller drei unabhängigen Callsite-Instanzen.
+
+Reproduziert und behoben wurden: alte Eingaberücknahme nach bekannter Factory-
+Epoche trotz gleichem neuen Maskenwert; fälschliche Rollbestätigung nach einem
+zwischenzeitlich bereits gestarteten Roll; alte Owner-Eingabe bei Bridgewechsel
+vor Tick bzw. direkt vor CAS. Getrennte Vorher-Logs enthalten jeweils genau
+die vorgesehenen Fehler, der finale Lauf ist grün. Keine weiteren Features
+wurden nach diesem Abschluss aufgenommen.
+
+Die Feature-Fixture modelliert den umfassenden Inputconsumer. Kopierte originale
+Drain-Updateanweisungen und NichtNULL-Follow-Anweisungen laufen in einer privaten
+synthetischen Imagebelegung. Echte Schussabsorption, der vollständige Roll-FX-
+Factorypfad und Live-Spielverhalten wurden nicht ausgeführt. Das wird weder aus
+dem Modell noch aus statischen Pins behauptet.
+
+Reproduktion vom Repository:
+py -3 -B artifacts/rea-round30-20261102/combat/verify.py
+tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite GummiInputTests,GummiInputRouterTests
+verification.json bindet die Logs und alle fünf Produkt-/Testquellen perHash.
+independent-pins.txt und artifacts/.../combat/pin-review.json enthalten den
+unabhängigen Originalabgleich. candidate-contract.txt ist die historische
+Vorimplementierungsplanung; dieser Bericht beschreibt den abgeschlossenen Stand.
+
+Kein Live-Spiel/Injektion/Twitch/Save/Asset/ sichtbareUI angefasst. Vorherige
+Pakete und Forschungsordner bleiben unverändert. Keine vollständige Live-
+Stabilitäts-, FPS- oder erschöpfende Funktionsanalyse behauptet.

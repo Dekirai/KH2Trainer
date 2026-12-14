@@ -1,0 +1,94 @@
+Missionsleisten: neue normale Setter-Pause, implementiert und isoliert geprüft
+2026-11-02, Runde30; Basis v0.12.29 unverändert als vorheriges Paket.
+
+Die neue Funktion pausiert gewöhnliche Änderungen der bis zu drei registrierten
+aktiven Missionsleisten. Sie schreibt keine Floatwerte ständig zurück. Sie
+beansprucht einen eigenen Sperrbit-Besitz und entfernt nur diesen Besitz nach
+Stop, Zeitablauf, Kontextverlust oder Verlust der Verbindung.
+
+Originalmechanismus und klare Grenzen
+3FBCB0 prüft den missionsweiten DWORD+1696, bevor die indexierte Gauge
+mission+592+72*index ausgewählt und3FA310 aufgerufen wird. Relative3FB3A0 und
+normalisierte3FBD90 Änderungen laufen durch dieselbe Prüfung. Ein gesperrter
+Aufruf verändert daher weder den Gauge-Wert noch dessen daraus folgende
+Grenzereignisse136/137 oder automatische Thresholdcallbacks. Verworfene
+Änderungen werden nicht später gesammelt nachgeholt.
+3A3F20 ORt übergebene Besitzerbits,3A3E70 löscht nur diese. Alle vier beobachteten
+Codecaller verwenden1. Der Trainer verwendet das davon getrennte0x20000000.
+3A2C30 nullt beim Neuaufbau QWORD+1696. Die Originalprüfung deckt sieben neue
+Dossiers/161Köpfe, zehn frühere bytegeprüfte Funktionen und vier genaue
+Aufruferargumente ab. 20 Maskenmodellfälle erhalten fremde Bits bei Freigabe.
+
+Nicht als absolute Leisten-Fixierung darstellen: Registrierung3FC230 und
+Aktivierung3F9E40 setzen den Startwert direkt. Konfiguration3FA410 und direkte
+Thresholdbefehle bleiben wirksam. Andere eingebettete Gauge-Objekte haben
+direkte3FA310-Aufrufer; der frische3D9B90-Beleg benutzt seinen Receiver+224.
+Eine Aussage über deren Missionszugehörigkeit oder vollständige Typauflösung
+ist dafür nicht erforderlich und wird nicht erfunden. Native Spezialabläufe,
+Missionsausgänge und Uhrzeit werden nicht generell angehalten.
+
+Produktvertrag
+Neue Dateien: MissionGaugePauseFeatures.inl, MissionGaugePausePins.inl und
+MissionGaugePauseTests.cpp. Root verdrahtet Bridge, UI und Twitch separat.
+Slots910..922: Start,Stop,State,Ready,Remaining,OwnerLo,OwnerHi,BridgeLo,BridgeHi,
+GenerationLo,GenerationHi,EndReason,RegisteredGaugeCount. Commands1910/1911.
+Startargumente: Dauer0..120s,OwnerLo,OwnerHi,BridgeLo,BridgeHi. Owner0/Bridge0 ist
+manuell; eine Twitch-Identität benötigt eine aktuelle Bridge und Dauer>=1s.
+Stopargumente: OwnerLo,OwnerHi,BridgeLo,BridgeHi. Fremde Stops greifen nicht ein.
+Zustände0Idle,1Active,2Cleanup. Gründe0None,1Stopped,2Expired,3ContextChanged,
+4OwnershipLost,5HostLost,6Fault,7GaugeReconfigured. Idle besitzt keine alten
+Owner-/Generation-/Countwerte; die letzte Endursache bleibt sichtbar.
+
+Start prüft ursprüngliche Consumer und Besitzerhelper, die rebasierte Gauge-
+Vtable, genaue statische Imagezugehörigkeit, aktuelle Mission/Room/Heap/Scheduler,
+lebenden Spieler und eine eindeutige begrenzte Widgetliste. Bereits pausierte
+Leisten und übernommene Trainerbits werden als No-op/Fremdbesitz abgewiesen.
+Die Metadaten stehen vor dem Erwerbs-CAS fest; nach erfolgreichem CAS wird
+der Besitz vor weiteren Prüfungen markiert. Fehler nach Mutation führen zur
+Freigabe oder zum ausdrücklich beibehaltenen Cleanupzustand.
+
+Freigabe benutzt bitbewahrendes CAS mit begrenzten Wiederholungen. Native Bits
+können währenddessen dazukommen. Ein verschwundener eigener Bit wird niemals
+automatisch neu erworben. Eine nur lesbare Seite hält den Cleanupbesitz auch
+nach Ablauf der ursprünglichen Dauer, bis die Freigabe bestätigt werden kann.
+Nachgewiesene ersetzte/freigegebene Speicherallokationen werden nicht über einen
+alten Pointer beschrieben. Ein direkter Reset oder eine beobachtete Gauge-
+Neukonfiguration beendet die Pause und wird nicht rückgängig gemacht.
+
+Performance
+Im Idle-Tick keine Prüfung oder Mutation. Readiness wird alle500ms vollständig
+erneuert und bei günstigen Identitäts-/Phasen-/Spieler-/Maskenänderungen sofort
+verworfen. Starts vertrauen diesem Hinweis nie und prüfen alles neu. Während
+der Pause läuft nur die begrenzte aktuelle Kontext-/Widgetprüfung. Kein Hook,
+kein Worker, keine Effektallokation und keine endlose Scan-/Wertschreibschleife.
+
+Validierung
+267Checks/0Fehler im ersten Abschlusslauf; spätere Freigabezahl steht im
+verifizierten Testprotokoll. Produkt-Bridge mit/W4 ohne Warnungen kompiliert.
+Die private Testabbildung führt die tatsächlich kopierten Originalsetter,
+Bithelper, direkte Aktivierung und Konfiguration aus. Alle drei Gauge-Indizes
+werden positiv ungesperrt und gesperrt geprüft. Direkte Reset-Ausnahmen werden
+ausdrücklich positiv nachgewiesen. Weitere Fälle: genaue Owner/Bridge/Generation,
+manuelle und Twitch-Stops, TTL und unbegrenzt manuell, Fremdbits, native
+Maskenänderung, Szenen-/Raum-/Host-/Bridgewechsel, Read-only-Cleanup, SEH vor/
+nach Mutation, Pinabweichungen, Registrierung/Typen/Werte und2000IdleSnapshots.
+11exakte Codepins mit1.028Bytes; sieben Vtable-Methoden werden relativ zur
+aktuellen Basis geprüft. Das verhindert eine falsche Abhängigkeit von einem
+festen140000000-Laufzeitladeort.
+
+Reproduktion ab Repositorywurzel
+py -3 -B artifacts/rea-round30-20261102/scripts/verify_gauge_boundary.py
+py -3 -B artifacts/rea-round30-20261102/scripts/generate_gauge_pins.py
+./tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite MissionGaugePauseTests -LogDirectory artifacts/rea-round30-20261102/scripts/native -OutputDirectory artifacts/rea-round30-20261102/scripts/native-bin
+py -3 -B artifacts/rea-round30-20261102/scripts/verify_implementation.py
+Der Generator schreibt nur die neue Pinsdatei und neue Rundenbelege. Frühere
+Forschungsbelege und ausgelieferte Pakete bleiben unverändert.
+
+Grenzen
+Kein Live-KH2-/Spielstand-/Twitch-Test. Originalinstruktionen liefen ausschließlich
+in einem privaten synthetischen Testbild. Keine gemessene Spielframerate.
+Keine vollständige transitive Bodybehauptung: REA meldet Bodygrenzen unbekannt.
+Positive Code-Xrefs sind kein vollständiger Beweis gegen alle indirekten Writer.
+Gleiche Bitwerte oder identisch nachgebildete Zustände fremder Programme sind
+ohne zusätzliche Writeridentität nicht zuordenbar. Die private Bitvereinbarung
+setzt voraus, dass andere Mods nicht absichtlich denselben Bit übernehmen.

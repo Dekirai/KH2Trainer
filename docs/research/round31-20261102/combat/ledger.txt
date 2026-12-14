@@ -1,0 +1,59 @@
+Runde31 – Bank5 und neue Gameplay-Kandidaten (laufender Befundstand)
+
+Ausgangsbasis: ausgeliefertes v0.12.30,576 Katalogeinträge/128 Rewards.
+Retail SHA256:9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+Neue Produkteingriffe erst nach vollständigem Kandidatenvertrag mit Root.
+
+Breite
+35/35 bestehende Bank5-Deskriptoren sind aus den Originalbytes an ihren zuvor
+inventarisierten Bereichen linear dekodiert. Das ist keine vollständige
+Semantik- oder Bodygarantie. Die deklarierte Operandenzahl ist kein ABI-Beweis.
+inventory.json bindet den aktuellen Katalog und das alte Funktionsinventar.
+
+921 gespeicherte lose Scripts wurden an ihrem bisherigen SHA256 geprüft und
+vom Event-Einstieg aus strukturell neu dekodiert.233 Scripts enthalten976
+Bank5-Aufrufstellen.230 RTN-Scripts verwenden5:26/17/33;50 Stellen nutzen5:27.
+N_AL070_BTL enthält5:13 und5:3 je zweimal. B_EX330 enthält einmal5:30.
+Die drei ausgewählten vollständigen Assets N_AL070_BTL,B_EX330,N_EX500_RTN
+wurden zusätzlich neu aus originalem HED/PKG gelesen und vollständig mit den
+losen Dateien verglichen;3/3 identisch. Breitenscan und Retail-Stichprobe sind
+getrennte Nachweise. Erreichbarkeit im gespeicherten CFG ist keine Ausführung.
+
+Geschlossene lokale Bedeutungen
+-5:0/557610→4181D0 ist kein reiner Zustandstest: Es setzt Actor+3164 einmal,
+ wenn ein positionsabhängiger Grenzvergleich erfüllt ist. Die Vorprobe allein
+ rechtfertigt keinen allgemein benannten Angriffs-/KI-Schalter.
+-5:1/5577E0→551850 setzt Path+136 nur, wenn Path+138 null ist. Der echte
+ Verbraucher5513A0 wählt entsprechend vorwärts/rückwärts benachbarte Segmente
+ bei der Pfadprojektion. Dieses Byte ist deshalb ausdrücklich kein Pausebit.
+-5:10/557BA0→54F4A0→54F4B0 übergibt float im XMM-Register und verschiebt den
+ Pfadcursor um einen geometrischen Distanzschritt. Es ist kein Geschwindigkeits-
+ Setter; die dekompilierte Integer-Signatur unterschlägt wesentliche XMM-Argumente.
+-5:13/557D80→551840 schreibt Path+152, dessen tatsächlicher Zweck bleibt bis
+ zum passenden Update offen.5:12/557D30→550C30 baut unter Bedingungen einen
+ Positionspfad zum bereits gebundenen Actor an Path+144 neu auf.
+-5:17/557ED0→417630 liest ein Bit aus Actor+3276+(index>>5)*4.
+-5:26/5580E0 schreibt einen gepackten Actorlink nach Actor+3280.
+-5:28/553FD0 und5:29/553F20 starten zwei verschiedene Sequenzrichtungen;
+ sie sind kein Start/Stop-Paar. Phase+288 wird1 bzw.2, Cursor/Zeile werden
+ ausgewählt.5:30/553EF0 liest Phase!=0;5:31/553EC0 liest Cursor+280.
+
+Managerbindung
+Global2B59840 gehört Ti::MiniGame:549390 publiziert den Manager, installiert
+die Grund-Vtable6019E8, richtet zwei Taskzellen ein und initialisiert weitere
+Ressourcen.549320 gibt den Ressourcencache an+96 frei, ruft den virtuellen
+Destruktor und löscht das Global.549790 prüft nur Global!=0.
+Die Sequenz-Adapter greifen bis+296 zu, während der Basiskonstruktor nur die
+Basismitglieder bis+96 belegt. Ein generischer Aufruf auf beliebigem Minigame-
+Manager wäre daher unbegründet. Die konkrete abgeleitete Klasse wird verfolgt.
+
+Verworfene Duplikate
+53DB50 ist Bank6:0 und gehört zum parallelen Script-Scope; seine sieben Float-
+Argumente stehen in8-Byte-VM-Slots.2311F0/2312B0 sind bereits umgesetzte native
+Gummi-Spezialwaffen, kein neuer Schild. Drain/Rolle werden nicht erneut gezählt.
+
+Belege
+artifacts/rea-round31-20261102/combat/{inventory.json,bank5-listings.txt,
+ script-discovery.json,retail-witnesses.json,seed-readers.json}.
+REA-Dossiers und Xrefs liegen zentral unter artifacts/rea-round31-20261102.
+Alle Produkt-/Paket-/Asset-/Spielzustände unverändert; keine Live-Aktionen.

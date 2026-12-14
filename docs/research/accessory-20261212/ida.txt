@@ -1,0 +1,184 @@
+Selected IDA pseudocode statements. Source addresses use the retail image base 0x140000000.
+
+0x1403c1190 void __fastcall sub_1403C1190(__int64 a1, int a2)
+void __fastcall sub_1403C1190(__int64 a1, int a2)
+    v3 = sub_1403E39A0(a2); /*0x1403c11a2*/
+    v4 = sub_1403E3EF0(v3); /*0x1403c11aa*/
+    if ( v4 ) /*0x1403c11b5*/
+      *(_WORD *)(a1 + 392) += *(unsigned __int8 *)(v4 + 4); /*0x1403c11bf*/
+      *(_WORD *)(a1 + 394) += *(unsigned __int8 *)(v4 + 5); /*0x1403c11ca*/
+      *(_WORD *)(a1 + 396) += *(unsigned __int8 *)(v4 + 6); /*0x1403c11d5*/
+      *(_WORD *)(a1 + 398) += *(unsigned __int8 *)(v4 + 7); /*0x1403c11e0*/
+      sub_140401730(a1 + 464, *(unsigned __int16 *)(v4 + 2)); /*0x1403c12e0*/
+
+0x1403c1d90 void *__fastcall sub_1403C1D90(__int64 a1, unsigned __int8 *a2)
+  *(_WORD *)(a1 + 406) = v13; /*0x1403c1e87*/
+  *(_WORD *)(a1 + 398) = v13; /*0x1403c1e8e*/
+    sub_1403C1190(a1, *(unsigned __int16 *)&v2[2 * v16++]); /*0x1403c1f67*/
+    sub_1403C1190(a1, *v17); /*0x1403c1f96*/
+      sub_1403C1190(a1, *v19++); /*0x1403c1fb7*/
+  if ( v2[17] ) /*0x1403c1fcf*/
+    v20 = (unsigned __int16 *)(v2 + 36); /*0x1403c1fd5*/
+      sub_1403C1190(a1, *v20++); /*0x1403c1fe6*/
+    while ( v7 < v2[17] ); /*0x1403c1ff7*/
+
+0x1403e39a0 unsigned __int16 *__fastcall sub_1403E39A0(int a1)
+unsigned __int16 *__fastcall sub_1403E39A0(int a1)
+  v2 = *(_DWORD *)(qword_142A25370 + 4); /*0x1403e39aa*/
+  result = (unsigned __int16 *)(qword_142A25370 + 8); /*0x1403e39ae*/
+  if ( v2 <= 0 ) /*0x1403e39b5*/
+    return nullptr; /*0x1403e39ca*/
+  while ( *result != a1 ) /*0x1403e39bc*/
+    result += 12; /*0x1403e39be*/
+    if ( ++v1 >= v2 ) /*0x1403e39c8*/
+      return nullptr; /*0x1403e39c8*/
+  return result; /*0x1403e39cc*/
+
+0x1403e3ef0 void *__fastcall sub_1403E3EF0(__int64 a1)
+void *__fastcall sub_1403E3EF0(__int64 a1)
+  v1 = *(_BYTE *)(a1 + 2); /*0x1403e3ef0*/
+  if ( v1 >= 2u ) /*0x1403e3ef6*/
+    if ( v1 <= 0xDu ) /*0x1403e3efa*/
+      return sub_14041E8F0(*(unsigned __int16 *)(a1 + 6)); /*0x1403e3f0d*/
+    if ( v1 <= 0xFu ) /*0x1403e3efe*/
+      return sub_14041E8F0(*(unsigned __int16 *)(a1 + 4)); /*0x1403e3f04*/
+
+0x14041e8f0 void *__fastcall sub_14041E8F0(int a1)
+void *__fastcall sub_14041E8F0(int a1)
+           (const void *)(qword_142AEA8A0 + 8),
+           *(int *)(qword_142AEA8A0 + 4),
+
+0x14041e8e0 __int64 __fastcall sub_14041E8E0(const void *a1, unsigned __int16 *a2)
+  return (unsigned int)a1 - *a2; /*0x14041e8e7*/
+
+0x1403e60c0 __int64 __fastcall sub_1403E60C0(unsigned int a1)
+__int64 __fastcall sub_1403E60C0(unsigned int a1)
+  if ( a1 - 1 > 0xE ) /*0x1403e60c6*/
+    return 0; /*0x1403e60e3*/
+  if ( a1 == 14 ) /*0x1403e60cb*/
+    return 1; /*0x1403e60d2*/
+  if ( a1 == 15 ) /*0x1403e60dd*/
+    return 6; /*0x1403e60dd*/
+  return a1; /*0x1403e60d4*/
+
+0x1402fcbd0 __int64 __fastcall sub_1402FCBD0(__int64 a1, _DWORD *a2, int a3, int a4, __int64 a5)
+    v8 = sub_1403E39A0(a3); /*0x1402fcbfa*/
+    v9 = (unsigned __int8 *)sub_1403E3EF0((__int64)v8); /*0x1402fcc02*/
+    v11 = sub_1403E39A0(a4); /*0x1402fcc1c*/
+    v12 = (unsigned __int8 *)sub_1403E3EF0((__int64)v11); /*0x1402fcc24*/
+  *a2 = v5[7] + *(unsigned __int16 *)(a5 + 398) - v10[7]; /*0x1402fcc4d*/
+
+0x140359200 bool sub_140359200()
+bool sub_140359200()
+  v5 = sub_1403E39A0(*(unsigned __int16 *)(v3 + 6 * v1)); /*0x140359267*/
+  v12 = 0; /*0x1403592e1*/
+  v13 = 80; /*0x1403592e3*/
+  v14 = (__int16 *)((char *)kh2_Ptr32_DecodeNullable(*(_DWORD *)(v11 + 592)) + 84); /*0x1403592ee*/
+  do /*0x140359316*/
+    v15 = *v14; /*0x1403592f2*/
+    if ( (*v14 & 0x7FFF) != 0 && v15 < 0 ) /*0x1403592fe*/
+      v12 += *((unsigned __int8 *)sub_1403E39A0(v15 & 0x7FFF) + 7); /*0x14035930c*/
+    ++v14; /*0x14035930e*/
+    --v13; /*0x140359312*/
+  while ( v13 ); /*0x140359316*/
+  v16 = *(unsigned __int16 *)(sub_1402FC710(qword_140BEEC28, (unsigned int)v10) + 398); /*0x14035932a*/
+  v17 = sub_1403E39A0(v6); /*0x140359331*/
+  v18 = *((unsigned __int8 *)sub_1403E3EF0((__int64)v17) + 7); /*0x140359348*/
+  if ( v9 ) /*0x14035934f*/
+    v19 = sub_1403E39A0(v9); /*0x140359354*/
+    v8 = *((unsigned __int8 *)sub_1403E3EF0((__int64)v19) + 7); /*0x140359361*/
+  return v16 + v8 - v18 - v12 < 0; /*0x140359377*/
+
+0x140355770 __int64 sub_140355770()
+        if ( sub_140359200() ) /*0x140355971*/
+          sub_140354EA0(v12); /*0x1403559c7*/
+
+0x140354ea0 __int64 __fastcall sub_140354EA0(unsigned int a1)
+__int64 __fastcall sub_140354EA0(unsigned int a1)
+              sub_1403C3F00((unsigned __int16)v16[v17 + 26], 0x64u, 0); /*0x140354fa3*/
+            v22 = result + 2LL * ((int)v3 - v37 - v38 - v39); /*0x14035503d*/
+            v23 = *(unsigned __int16 *)(v22 + 36); /*0x140355041*/
+            if ( v23 == a1 ) /*0x140355048*/
+              return result; /*0x140355048*/
+            if ( *(_WORD *)(v22 + 36) ) /*0x140355041*/
+              sub_1403C3F00(v23, 0x64u, 0); /*0x140355059*/
+            *(_WORD *)(v22 + 36) = a1; /*0x14035505e*/
+            if ( !a1 ) /*0x140355064*/
+              goto LABEL_32; /*0x140355064*/
+            sub_1403C3F00(v27, 0x64u, 0); /*0x1403550c5*/
+          if ( !a1 ) /*0x1403550d0*/
+            goto LABEL_32; /*0x1403550d0*/
+        sub_1403C49C0(a1, 0x64u); /*0x1403550dd*/
+      sub_1403C3F00(result, 0x64u, 0); /*0x140355114*/
+      sub_1403C3F00(v35, 0x64u, 0); /*0x140355182*/
+
+0x1403c3f00 char __fastcall sub_1403C3F00(unsigned int a1, unsigned int a2, unsigned __int8 a3)
+char __fastcall sub_1403C3F00(unsigned int a1, unsigned int a2, unsigned __int8 a3)
+  v6 = sub_1403E39A0(); /*0x1403c3f33*/
+  v7 = sub_1403C4D50(a1, a2, 1); /*0x1403c3f36*/
+      sub_1403C3FE0(a1, 1); /*0x1403c3f97*/
+      v9 = sub_1403A14E0(&unk_1409ABDA0, v7); /*0x1403c3f55*/
+
+0x1403c3fe0 __int64 __fastcall sub_1403C3FE0(unsigned int a1, char a2)
+__int64 __fastcall sub_1403C3FE0(unsigned int a1, char a2)
+  v6 = sub_1403E39A0(a1); /*0x1403c4008*/
+  sub_1403E39A0(a1); /*0x1403c400b*/
+    v8 = (char *)&unk_1409A98B0 + v7; /*0x1403c4040*/
+    v5 = (unsigned __int8)v8[13696]; /*0x1403c4044*/
+    v8[13696] = a2 + v5; /*0x1403c4050*/
+  if ( a1 == 32 ) /*0x1403c405e*/
+        v13 = sub_1403E39A0(*v12); /*0x1403c40ef*/
+          v16 = *((unsigned __int8 *)&unk_1409A98B0 + v13[9] + 13696); /*0x1403c4124*/
+          result = sub_1403C4A40(*v12, 1); /*0x1403c414e*/
+
+0x1403c4d50 __int64 __fastcall sub_1403C4D50(int a1, unsigned int a2, int a3)
+__int64 __fastcall sub_1403C4D50(int a1, unsigned int a2, int a3)
+  v6 = sub_1403E39A0(a1); /*0x1403c4d6b*/
+  v7 = v6; /*0x1403c4d70*/
+  if ( (*((_BYTE *)v6 + 3) & 1) == 0 ) /*0x1403c4d77*/
+    if ( a2 != 100 && a3 == 1 ) /*0x1403c4dc3*/
+      v11 = sub_1403A14E0(&unk_1409ABDA0, a2); /*0x1403c4dce*/
+      if ( v11 ) /*0x1403c4dd6*/
+        v12 = *((_BYTE *)v7 + 2); /*0x1403c4dd8*/
+        if ( v12 ) /*0x1403c4dde*/
+          if ( v12 == 19 ) /*0x1403c4de3*/
+            return a2; /*0x1403c4de7*/
+          v13 = *(unsigned __int8 *)(v11 + 18); /*0x1403c4de9*/
+          v14 = 0; /*0x1403c4dee*/
+          if ( *(_BYTE *)(v11 + 18) ) /*0x1403c4de9*/
+            v15 = (unsigned __int16 *)(v11 + 68); /*0x1403c4df5*/
+    if ( a3 + *((unsigned __int8 *)&unk_1409A98B0 + v7[9] + 13696) > 99 ) /*0x1403c4e36*/
+      return 0; /*0x1403c4dba*/
+    return 100; /*0x1403c4e36*/
+  v8 = v6[9]; /*0x1403c4d7d*/
+  v9 = v8 & 0x1F; /*0x1403c4d8c*/
+  LODWORD(v8) = *((_DWORD *)&unk_1409A98B0 + (v8 >> 5) + 3504); /*0x1403c4d8f*/
+  if ( _bittest((const int *)&v8, v9) || a3 != 1 ) /*0x1403c4d9e*/
+    return 0; /*0x1403c4d9e*/
+  return 100; /*0x1403c4da6*/
+
+0x1403c49c0 char __fastcall sub_1403C49C0(int a1, unsigned int a2)
+    sub_1403C4A40(a1, 1); /*0x1403c49d2*/
+    return 1; /*0x1403c49d7*/
+    v4 = sub_1403A14E0((__int64)&unk_1409ABDA0, a2); /*0x1403c49e6*/
+      return 0; /*0x1403c4a19*/
+      for ( i = (unsigned __int16 *)(v4 + 52 + 2 * v7); *i != a1; --i ) /*0x1403c4a00*/
+        --v6; /*0x1403c4a0c*/
+        if ( --v7 < 0 ) /*0x1403c4a17*/
+          return 0; /*0x1403c4a17*/
+      *(_WORD *)(v4 + 2LL * v6 + 52) = 0; /*0x1403c4a26*/
+      return 1; /*0x1403c4a2c*/
+
+0x1403c4a40 char __fastcall sub_1403C4A40(int a1, int a2)
+char __fastcall sub_1403C4A40(int a1, int a2)
+  v3 = sub_1403E39A0(a1); /*0x1403c4a48*/
+  v4 = v3[9]; /*0x1403c4a5c*/
+  if ( (*((_BYTE *)v3 + 3) & 1) != 0 ) /*0x1403c4a5f*/
+    v5 = ~(1 << (v4 & 0x1F)); /*0x1403c4a75*/
+    *((_DWORD *)&unk_1409A98B0 + ((unsigned __int64)(unsigned int)v4 >> 5) + 3504) &= v5; /*0x1403c4a77*/
+    v5 = *((unsigned __int8 *)&unk_1409A98B0 + v4 + 13696); /*0x1403c4a83*/
+    if ( v5 <= a2 ) /*0x1403c4a8d*/
+      *((_BYTE *)&unk_1409A98B0 + v4 + 13696) = 0; /*0x1403c4a9e*/
+      LOBYTE(v5) = v5 - a2; /*0x1403c4a8f*/
+      *((_BYTE *)&unk_1409A98B0 + v4 + 13696) = v5; /*0x1403c4a91*/
+  return v5; /*0x1403c4a7d*/

@@ -1,0 +1,157 @@
+Camera, mission combo and Gummi implementation — 2026-11-01
+
+Scope
+DiscoveryWorldFeatures.inl is included after WorldFeatures, CameraExtraFeatures,
+MissionFeatures, MissionEventFeatures, GummiFeatures, GummiExtraFeatures and
+CommandChallengeFeatures. TrainerBridge invokes Handle/Tick/Reset/Capabilities/
+Snapshot; root owns this integration. The two existing camera wrappers have one
+optional extension callback each. Both still call their normal native task once.
+No live game, injection, UI operation, save write or Twitch redemption was used.
+
+Original executable
+E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-\KINGDOM HEARTS II FINAL MIX.exe
+SHA256 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Image base 0x140000000. All addresses below are RVAs.
+artifacts/rea-implementation-20261101/world/generate_pins.py reads the original
+PE only and emits DiscoveryWorldPins.inl plus pin-manifest.json. 28 native code
+ranges / 6456 bytes are pinned. The1E0880..1E08BD shared tail is explicitly
+included alongside its1DC5B0 head; the flat function inventory omits this tail.
+
+Wire contract (command ID =1000+slot)
+520: held-camera orbit step, degrees [-180,180]; manually held camera required.
+521: held-camera dolly, percentage [-50,100]; final focus distance >=10.
+522: follow-distance preset [percentage0..100, optional uint32 request nonce].
+     Manual callers use nonce0. Percentage maps between current native bounds.
+     Queues once; request must execute in the current normal-follow task within
+     1500ms. No retained task pointer. Existing native recenter/snap and held
+     camera conflict. The native follow producer may subsequently move/recenter
+     this distance; this is not a permanent camera-distance override.
+523: automatic orbit [degrees/sec,duration seconds,ownerLow,ownerHigh,
+     bridgeLow,bridgeHigh]; speed abs1..90, duration1..120. The normal camera is
+     captured automatically. Existing manual held camera is never taken over.
+     Captured focus stays fixed. Orbit steps are capped to100ms after a stall.
+524: orbit stop [ownerLow,ownerHigh,bridgeLow,bridgeHigh]. Matching owner and
+     bridge required for a change. A different owner in the same bridge receives
+     an ordered successful no-op ACK; stale bridge tokens are rejected. Manual
+     owner0/bridge0 is valid but cannot stop Twitch.
+525: orbit active;526 remaining seconds;527/528 owner halves.
+529: orbit source (0 none,1 manual,2 Twitch).
+530: reset registered mission combo current/allowance/latch; record retained.
+531: combo add [amount1..999, allowance0..3600 native units]. Zero allowance
+     means preserve the existing allowance, including inactive zero/negative.
+     Reject additions above the current maximum. Native arithmetic, threshold
+     HUD and sound behavior remain intact. One call only; code4 means the result
+     was sent but could not be confirmed and must not be retried automatically.
+532: combo ready;533 maximum.
+534: follow state (0 none,1 pending,2 applied,3 canceled);535 requested distance.
+536/537: bridge nonce halves, shared with command_challenge::Identity.
+538: last orbit end (0 none,1 duration,2 context/heartbeat,3 foreign camera edit,
+     4 explicit stop,5 global reset). Reset on accepted new orbit.
+539: follow serial (uint32), increments on accepted522, wraps past0 to1.
+     Retained on cancellation/reset; serial alone cannot identify a request.
+540: Gummi turbulence [direction0 left/1 right/2 up/3 down,strength1..100].
+541: turbulence ready;542 current native reaction time remaining, not seconds.
+543: last accepted follow nonce, retained after completion/cancellation/reset.
+     Twitch matches nonce plus bridge identity, with534 as outcome. A manual
+     request taking the expected serial must never fulfill a Twitch redemption.
+All unused argument cells must be0 and all numeric values finite.
+
+Lifetime and ownership
+Orbit validates scheduler, heap, player/status/controller reciprocals, full map
+target, normal camera owner/mode and fresh host on each active frame. Release
+only clears the held camera when its eye/target/up/roll still exactly match our
+last write and scene. Foreign manual edits remain untouched. An independent FOV
+override remains enabled. Host expiry, death, scene transition, global reset and
+failure reset stop owned work. There is no automatic reacquisition.
+Follow is one-shot, runs before the existing native follow call, compares bounds
+and scene again, and clears its callback after completion/cancellation.
+Gummi turbulence is a native one-shot impulse, not a trainer timer. Native1FFE80
+decays the impulse and clears0x6400;1FDA40 decays its angular velocity. The bridge
+retains no ship pointer and makes no cleanup write to an old ship. Existing
+collision/roll reactions are rejected. HP, score, inventory, save and shared
+tuning remain unchanged. The current normalized axis is used instead of the
+native collision producer's shared PRNG and arbitrary contact cross-product.
+No idle task list scans or new per-frame snapshots. Admission scans only on
+explicit camera actions. General readouts remain at the existing100ms cadence.
+
+Additional contract findings from REA
+*3FA790 calls3F9F20 only on a new peak. The threshold direction depends on
+ initial<=threshold. If a nonzero threshold is below the new peak it is raised.
+ Peak may legally be above maximum or below current after reconfiguration.
+*COMBOCOUNTER vtable+32 is3FA4C0; +40 is3FA880, a no-op. Reset3FA860 itself
+ clears bit8 and allowance and preserves the peak; it does not emit an event.
+*3FA4C0 may invoke HUD18BD60 and sound1DE0C0. ComboSoundReady checks every
+ relevant original producer/allocator/list/encoder/camera-copy body, pool
+ counters,80 unique free indices, bounded active+32 list, tail consistency,
+ disjoint free/active records, camera bank/vector and pointer encoding capacity.
+*AD93A0/A8 is a temporary retirement list through record+36. It overlaps the
+ active AD93B0/B8 list until1DD8D0's second pass. Admission requires retirement
+ complete; pretending these are two disjoint active/pending lists is incorrect.
+*1DEB50 sets ECX=1 before19CE40: despite the misleading zero-argument decompiler
+ call it explicitly copies the current primary camera eye into the sound
+ request. A nonexistent sound bank produces request state3 after allocation;
+ native inhibit/reserve/interval gates return before accessing the pool.
+*The real Gummi angular reaction consumer is1FDA40.200150 is ship reset/rebirth
+ and must not be called as a spin updater.1FFE80 owns impulse expiry; controlled
+ transient flight reactions can use these fields without damage or invincibility.
+*Normal follow166100→165110 may restore configured distance on native input/
+ recenter and applies164520's nonlinear height relation before164940. A distance
+ preset must not claim to be a lasting override or bypass collision behavior.
+*164940 runs optional167C20/167A50 pre-correction,171210 segment collision,
+ dynamic173500/static170AC0 collision-normal retrieval, and a special second
+ segment check for static type5. It then moves the endpoint along the normal.
+ The follow preset preserves this full native path. No simple independently
+ proven camera-collision-off switch was found in this bounded investigation.
+
+Evidence
+Fresh raw REA dossiers: artifacts/rea-implementation-20261101/world/functions/.
+Frozen prior geometry/reaction dossiers: artifacts/rea-expansion-20261101/functions/.
+Original COMBOCOUNTER vtable: world/original-vtable.json (same new artifact folder).
+1DD510: docs/research/audio-request-implementation-20261011/evidence.json.
+1DD8D0 retirement logic: docs/research/voice-request-lifecycle-20261008/evidence.json.
+4AD2C0/4AD390: docs/research/actor-lifetime-20261007/evidence.json.
+No frozen research was modified.
+
+Verification
+DiscoveryWorldTests:453 checks,0 failures, including actual TrainerFrame protocol
+ dispatch, snapshots, global reset/expired-host cleanup and100ms cadence.
+The harness executes pinned original3FA790/3FA860/3F9F20/3FA4C0 against private
+ synthetic objects, and actual1DE0C0/1DD510/1DEB50/19CE40/19CFB0/1A8E60/
+1DC5B0+1E0880 for the first private sound request. Both resolved/missing bank
+ outcomes are checked; no external audio backend is called. Other native calls
+ are replaced by narrowly scoped test callouts. Every pin's last-byte mismatch
+ is tested. Owned cancellation, invalid arguments, wrong thread, scene changes,
+ readonly writes, stale requests, foreign changes, pool corruption/cycles and
+ unconfirmed post-call results are exercised.
+CameraExtraGuardTests604/0; WorldGuardTests164/0; TrainerPerformanceTests29/0.
+Production TrainerBridge.cpp compiles with the same MSVC runner without test
+ callouts. Logs: artifacts/rea-implementation-20261101/world/tests/.
+Twitch integration:3840 checks,0 failures (full offline suite,2026-11-02).
+FakeExpansion.cs, FakeScreenSpin.cs and ExpansionRewardTests.cs cover all23 expansion rewards,
+ orbit ownership and ordered cancellation, exact nonce/bridge receipts, serial
+ wrap, intervening manual requests, lost/late acknowledgements, no duplicate
+ dispatch, loading/disconnect, durable cleanup beyond the ordinary timeout,
+ combat/target-impulse cancellation and busy native receipts. A second sound
+ redemption waits for native playback to end even after the first reward was
+ fulfilled. No real Twitch service is used. Log:twitch-expansion.txt.
+Screen spin requires an owned publication containing nonzero native DrawCount
+ before points are charged. No-draw, changing-publication, foreign takeover,
+ timing, stop and durable release cases are exercised. The publication race
+ regression uses an own no-draw sample followed by a foreign sample with draws.
+Mission combo reward clamps to remaining capacity (998+5 at maximum1000 sends2).
+Independent host review found and root fixed busy Follow/Sound UI admission,
+ combo clipping and the ScreenSpin Confirm double-publication read.
+Combat contact-list performance: AttackCandidates now skips the global contact
+ list when all eight owner cells are empty. ReadContacts uses bounded linear
+ Brent cycle detection; no quadratic prefix scan remains. The offline suite
+ this agent's initial run had179 checks,0 failures, including a2048-contact list and malformed tails,
+ prefix cycles and overcapacity. This is a complexity/call-count check, not a
+ claim about measured live game FPS. Log:native-CombatExpansionTests.txt.
+The subsequent independent review added packed-link decode-failure cases;
+the combat agent reports190/0 for that final shared helper.
+The later bounded reinforcement closure and Admission implementation are in
+REINFORCEMENT_CONTRACT.txt. Its97/0 private fixtures admit both original M_EX010
+and M_EX050 and reject resource/STATUS/heap/VM identity failures. It shares the
+script agent's owned native lifecycle and combat agent's host/Twitch lease.
+These are offline correctness checks; visual gameplay behavior is not asserted
+as live-tested, and one-shot native sound admission is not a playback guarantee.

@@ -9,7 +9,7 @@ public static class RewardResolver
         Clean(settings.Rewards.GetValueOrDefault(effect.Key)?.Title) ?? effect.TitleFor(settings.Language);
 
     public static int Duration(EffectDefinition effect, TwitchSettings settings) => effect.IsTimed
-        ? Math.Clamp(settings.Rewards.GetValueOrDefault(effect.Key)?.DurationSeconds ?? effect.DurationSeconds, 1, settings.MaxDurationSeconds)
+        ? Math.Clamp(settings.Rewards.GetValueOrDefault(effect.Key)?.DurationSeconds ?? effect.DurationSeconds, 1, Math.Max(1, Math.Min(settings.MaxDurationSeconds, effect.MaxDurationSeconds)))
         : 0;
 
     public static int Amount(EffectDefinition effect, TwitchSettings settings) => effect.Amount > 0
@@ -40,11 +40,16 @@ public static class RewardResolver
     {
         var reward = settings.Rewards.GetValueOrDefault(effect.Key);
         return new EffectOptions(Title(effect, settings), Duration(effect, settings), Amount(effect, settings),
-            reward?.SameEffect ?? settings.SameEffect, reward?.Conflict ?? settings.Conflict);
+            reward?.SameEffect ?? settings.SameEffect, reward?.Conflict ?? settings.Conflict)
+        {
+            AllowTrainingGift = reward?.Enabled == true,
+            AllowSupportDraw = effect.Key == EffectCatalog.SupportDrawKey && reward?.Enabled == true,
+            CurrentTwitchId = effect.Key == EffectCatalog.SupportDrawKey ? reward?.TwitchRewardId : null
+        };
     }
 
     public static EngineSettings Engine(TwitchSettings settings) =>
-        new(TimeSpan.FromMinutes(settings.MaxWaitMinutes), settings.MaxDurationSeconds, settings.PauseTimersWhileNotReady);
+        new(TimeSpan.FromMinutes(settings.MaxWaitMinutes), settings.MaxDurationSeconds, settings.PauseTimersWhileNotReady, settings.Language);
 
     /// <summary>The reward's image when it is a supported image file that exists.</summary>
     public static string? ImagePath(string key, TwitchSettings settings) =>
@@ -60,7 +65,8 @@ public static class RewardResolver
             engine.PendingEffects.Select(p => new OverlayQueued(p.RedemptionId, p.Key, p.Title, p.Viewer, p.Status, Color(p.Key), Image(p.Key))).ToArray(),
             engine.RecentEvents.Where(e => e.Kind is EffectEventKind.Started or EffectEventKind.Done or EffectEventKind.Extended).Take(5)
                 .Select(e => new OverlayEvent(e.Time.ToUnixTimeMilliseconds(), e.Key,
-                    $"{e.Viewer}: {e.Title}{(e.Detail is { } detail ? " · " + detail : "")}", Color(e.Key), Image(e.Key))).ToArray());
+                    $"{e.Viewer}: {e.Title}{(e.Detail is { } detail ? " · " + detail : "")}", Color(e.Key), Image(e.Key),
+                    e.Kind == EffectEventKind.Done && !string.IsNullOrWhiteSpace(e.Detail))).ToArray());
     }
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

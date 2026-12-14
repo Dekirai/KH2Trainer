@@ -36,6 +36,8 @@ MapTarget cameraRoom{};
 int cameraSubmode = -1;
 float heldRoll = 0;
 bool timeHook = false, cameraHook = false;
+// Optional owned camera animation, installed only while a discovery action runs.
+void (*beforeHeldCameraFrame)() = nullptr;
 bool actorFreezeOwned = false;
 uintptr_t actorFreezeScheduler = 0, actorFreezeHeap = 0;
 unsigned short actorFreezeRoom = 0xffff;
@@ -247,6 +249,7 @@ void __fastcall TimingFrame(void* task) {
 }
 void __fastcall CameraFrame(void* task) {
     __try {
+        if (beforeHeldCameraFrame) beforeHeldCameraFrame();
         if (g_gameThread==GetCurrentThreadId() && (freeCamera || fovEnabled) &&
             (!CallbackWritesAllowed() || !CameraAvailable() || !SameCameraScene())) ClearCamera();
         if (CallbackWritesAllowed() && At<int>(0xAC1838) == 0 && CameraAvailable() && SameCameraScene()) {

@@ -1,0 +1,104 @@
+KH2 Trainer – Forschung und Umsetzung, Runde29, 2026-11-02
+
+Ausgangsstand: portable Version0.12.28 mit535 Katalogeinträgen und119 Rewards.
+Ziel dieser Runde: neue belegte Funktionen bis in das Tool und die Rewards
+integrieren; weitere Kandidaten anhand ihrer tatsächlichen Verbraucher prüfen.
+
+Produktumfang Version0.12.29
+3 manuelle Aktionen,13 Katalogeinträge und5 Rewardvorlagen ergänzen den Stand
+auf548 Einträge und124 Rewards:
+
+1. Nächste/vorige normale Teeny-Schiff-Formation. Originaltransition22C640;
+   ein oder zwei installierte Begleiter, normale Modi0/1/2/5, Formationsfähigkeit und
+   gültige Besitzerketten. Die Originaltransition umfasst Waffenmodusänderungen.
+   Ungeprüfte virtuelle Teiltyp13-Callbacks und Spezialformationen sind nicht
+   Teil dieser Zulassung. Keine neuen Objekte oder Waffen werden erzeugt.
+2. Automatische Gummi-Reparatur:0..999 HP je natürlichem Reparaturvorgang,
+   höchstens maximale Schiffs-HP. Nativer Betragsetter225DA0; Verbraucher1FD1E0.
+   Null deaktiviert diese regelmäßige Reparatur. Timer und Periode bleiben
+   erhalten; keine sofortige Heilung und kein Edit gespeicherter Schiffsteile.
+3. Aktiver Missions-Drivefaktor:0.25..4. Der Verbraucher3A9CF0 skaliert den
+   normalen Drive-Zuwachs;4005E0/400740 überspringen beiFaktor>1 ihre normalen
+   Partyprüfungen. Die gemeinsame Wirkung wird ausdrücklich angezeigt.
+   Der einzelne Float wird nur bei gleichem aktuellem Missionskontext atomar
+   geändert. Dies ist weder eine Formfreischaltung noch ein Drainratenregler.
+
+Neue Rewards: Switch Teeny Formation, Gummi Auto Repair, Disable Gummi Repair,
+Mission Drive Boost und Mission Drive Drought. Gummi-Prüfungen benötigen keinen
+Feld-Sora. Missions-Rewards benötigen weiterhin Spielersteuerung. Einstellungen
+gelten bis nativer Neuinitialisierung oder einer anderen Änderung; es gibt
+keine erfundene Zeit-Lease oder nachträgliche Rückschreibung in einen neuen
+Kontext. Bereits passende Werte werden nicht als Rewardwirkung berechnet.
+
+Wire-Vertrag
+880/1880:direction(-1/+1),nonce;881/1881:repair(0..999),nonce;
+882/1882:factor(0.25..4),nonce. Restliche Argumente müssenNull sein.
+883:Readybits1/2/4;884:repairAmount;885:nativePeriod;886:formationIndex;
+887:formationCount;888:missionFactor;889:serial;890:outcome;891:kind;
+892:nonce;893/894:before/after;895/896:bridge halves.
+NativeRequestKind.RuntimeRules=9. Manuell istNonce0 erlaubt. Twitch erhält
+eine private Nonce und bestätigt nur passende Verbindung, Nonce und Aktionsart.
+Unbestätigte Aufträge werden nicht erneut gesendet. Eine unterbrochene native
+Ausführung lässt keinen dauerhaft offenen Accepted-Status zurück.
+Keine Profilwiederholung, keine dauerhaften neuen Hooks, kein laufender Auftrag.
+Beobachtungen werden gecacht; Aktionen prüfen ihren tatsächlichen Kontext frisch.
+
+Neue Originalbelege
+65 gespeicherte REA-Funktionsdossiers,2782 an Originaladressen dekodierte
+Instruktionsköpfe. Mnemonics stimmen einschließlich dokumentierter x86-Aliasse
+überein. Die Analyseansicht unterscheidet sich nur in8 COM-Directorybytes;
+sie wurde nie ausgeführt. Es wurden75 REA-Evidenzrecords exportiert und ein
+unveränderlicher Sitzungssnapshot gespeichert. Der Target ist geschlossen.
+REA konnte beim Schließen die Freigabe eines upstream Worker-Registryeintrags
+nicht bestätigen; der zugehörige Prozess wurde in der anschließenden gezielten
+Bestandsabfrage nicht gefunden. Kein fremder Prozess wurde beendet. Der Zustand
+cleanup_pending ist in der lokalen Sitzungsevidenz dokumentiert.
+
+Begrenzung: IDA/REA liefert hier keine vollständigen Funktionskörpergrenzen.
+Listingköpfe sind keine Behauptung vollständiger semantischer Analyse. Auch die
+historische Inventarzahl36451 oder vorhandene Altlistings beweisen keine
+Erschöpfung der Funktionssuche.
+
+Weitere konkrete Befunde
+world/REPORT.txt bindet M_EX500 Effekt12 an Retail-PAX und die tatsächlichen
+Programmdeskriptoren. Neben initialen208+72B-Poolanforderungen entstehen später
+weitere Partikel.4AFF20 kann nach fehlgeschlagener Allocation überNULL+0x9C
+schreiben.521 semantische Poolgegenprüfungen zeigen u.a. Fragmentierung und
+zwischenzeitliche fremde Allokationen. Ein großzügiger freier Speicherwert beim
+Spawn löst diese spätere Lebensdauerfrage nicht.
+
+scripts/report.txt berichtigt die frühere vereinfachte Referenzannahme:
+Native1:131 kopiert eine20B-Zielstruktur in einen separaten Referenzpool. Die
+950-Workerverwaltung ist an den originalen Scheduler und ihre Freigabe gebunden.
+Vier ursprüngliche BDX-Pfade wurden über151 Schritte modelliert; zwei konkrete
+NULL-Effekt-Gegenfälle bleiben. Einfach0 aus dem Effektaufruf zurückzugeben
+genügt nicht, weil Event16 trotzdem einen Worker mitNULL+48 starten kann.
+M_EX500/M_EX950 bleiben offen und werden nicht ungesichert freigeschaltet.
+
+Prüfung und Grenzen
+Die neue native RuntimeRules-Fixture besteht1472 Prüfungen ohne Fehler und
+kompiliert außerdem die vollständige produktive Bridge warnungsfrei. Sie führt
+den kopierten Original-Reparatursetter und die originalen normalen
+Formation0->1->2-Verbraucher einschließlich Waffenflags aus. Koordinatenkonversion
+und zyklisches Durchschalten verwenden einen ausdrücklich benannten Testcallback;
+dieser Teil belegt Zulassung/Routing/Bestätigung, keine vollständige Originalmathematik.
+Ein tatsächlicher Gegenfall war der Missionswechsel zwischen Zulassung und CAS:
+Die produktive Funktion prüft den vollständigen Kontext jetzt noch einmal direkt
+vor dem Schreiben und verweigert diesen Fall ohne neue Mutation.
+Weitere Fälle betreffen beide Einzelbegleiter, Alias-/Nullbindungen,128/256-
+Listengrenzen, echten Packeddecoder, maximale Nonce/Serienüberlauf, SEH vor und
+nach Mutation sowie1000 Idle-Snapshots und die500ms-Beobachtungsgrenze.
+Der unabhängige Managed-Review liegt unter scripts/managed-runtime-rules-review.txt,
+der native Quell-/Originalreview unter native-review.txt. Build- und Testergebnisse
+sind von diesen statischen Reviews getrennt in der Paketdatei Validation.json
+und ihren Logs festgehalten. Der Abgleich des fertigen Pakets, der eingebetteten
+Bridge, des Source.zip und der unveränderten Vorgängerversion liegt unter
+artifacts/rea-round29-20261102/release-validation.json.
+Kein Live-Spiel gestartet oder injiziert, kein Save geschrieben, kein echter
+Twitch-Reward eingelöst. Statische und isolierte Tests belegen keine gemessene
+FPS-Verbesserung oder vollständige Live-Stabilität.
+
+Fortsetzung
+Das Gesamtziel bleibt aktiv. Weitere Suche soll brauchbare Befunde jeweils bis
+in manuelle Funktionen, passende Rewards und eine geprüfte portable EXE führen.
+Offene Ressourcenverträge werden weiter geschlossen; keine Platzhalterfreigabe.

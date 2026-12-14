@@ -1,0 +1,164 @@
+Script-/Sound-/Bild- und Gegnerbewegungs-Erweiterung
+Stand: 2026-11-02; Arbeitspaket der REA-Runde 2026-11-01
+
+Umgesetzt
+
+600/601: Weißer bzw. schwarzer nativer Bildimpuls. Der geprüfte Aufruf156C90
+fordert ausschließlich den normalen Ablauf1→2→0 an. Er benötigt einen freien,
+sichtbaren Overlayzustand; ein bestehendes Lade-/Szenenfade wird nicht ersetzt.
+args[0] ist die native Einstellung1..90, Standard15, keine behauptete Sekundenzahl.
+Der native Renderer beendet den einmal angenommenen Auftrag. Es gibt keinen
+pauschalen Restore, der inzwischen fremde Überblendungen überschreiben könnte.
+Der problematische umgekehrte Fadepfad3→4 mit weiterer Bildanforderung wird nicht
+verwendet. Diese Bildblende ist ein anderer Mechanismus als Helligkeit5000.
+
+602: Ein tatsächlich in der aktiven Bank2 vorhandener Soundindex. Die Auswahl
+ist durch dieselbe BankController-/ActualBank-Zählung begrenzt wie im nativen
+Aufruf. Es werden keine Klangnamen aus Zahlen geraten. Ein erfolgreicher
+Play-Aufruf wird durch den neu angelegten vollständigen Playbacklisteneintrag
+bestätigt; sein nativer Rückgabewert0 allein ist ausdrücklich kein Erfolg.
+Der Trainer verwendet nie die übliche Spiel-ID0, sondern einmalige positive
+IDs0x4B000001..0x4BFFFFFF, prüft die vollständige Liste und wiederverwendet keine
+ID. Ein eigener Sound endet natürlich oder wird nach3s mit dem vollständigen
+Tupel(Bank2,Index,ID) gestoppt. Dadurch bleiben auch Schleifensounds begrenzt.
+614 stoppt den eigenen Sound. Raumwechsel, Reset und Heartbeatverlust räumen ihn
+ebenfalls auf. Der genaue Recordtyp und sein virtueller Destruktor sind gepinnt;
+unplausible Listen, fremde Recordtypen oder doppelte Tupel werden nicht verfolgt.
+Bei unklarer Admission bleibt eine eigene Cleanup-Lease bestehen, bis eine
+gültige Liste die Abwesenheit belegt. Die Stopfunktion nutzt niemals Broadcast.
+
+603: Die gerade aktive registrierte Aktion des manuell markierten lebenden
+Gegners einmal in dessen native Warteschlange eintragen. Es gibt keine freie
+Script-/Pointereingabe und keine vermeintlich universelle Bossphasenliste.
+Alle128 Namen der nativen Suchliste werden begrenzt geprüft; doppelte Namen,
+ein voller/nichtleerer Ring oder native Sperren verhindern den Aufruf.
+Die Eintragung wird zurückgelesen. Ein späterer veränderter Leseindex belegt
+Ringverbrauch, nicht den sichtbaren Abschluss eines Angriffs. Bereits eingetragene
+Aktionen gehören dem Spiel und werden nicht aus einer später veränderten Queue
+herausgeschnitten. Der echte aktuelle Aktionsname wird in615..630 übertragen.
+
+631/632: Einmaliger horizontaler Schubs bzw. Zug auf einen manuell markierten
+lebenden Standardgegner der exakt geprüften Typ4-Klasse(Descriptor7528E8).
+args[0] ist1..60, Standard40. Richtung und Position werden erst bei Dispatch
+frisch relativ zum Spieler berechnet. Weltkollision, Körperformbuffer, Besitzer,
+Ressourcenlängen, Spielzustand, Zeitdelta, freie Zusatzbewegung und Generationen
+müssen passen. Angehängte, ausscheidende oder ungewöhnlich kollidierende Actors
+werden abgelehnt. Spezialklassen/Bosse sind daraus nicht pauschal freigegeben.
+
+Der neue hierfür geschlossene Weg ist3B9A70→Actor+2648/+2660. Er normalisiert
+einen Richtungsvektor und setzt seine Stärke. Der normale Physikpfad3B89A0
+multipliziert ihn mit Zeitdelta717480, addiert ihn vor3B9090 zur Bewegung und
+nullt ihn am Updateende. Der zuvor vorgeschlagene Weg3B9C60→Actor+16/+28 ist
+dagegen ein Sollbewegungsvektor:3B7AD0 interpoliert daraus Actor+32; Spielaktionen
+können ihn bereits vor der Physik ersetzen. Der Trainer verwendet deshalb den
+neuen nativen Einmalweg, ohne Position direkt zu teleportieren oder die Physik
+ein zweites Mal künstlich auszuführen.
+
+Für die Anforderung wird genau der Typ4-vtable-Slot5D2D90(+40) übernommen.
+Der ursprüngliche419B20-Callback läuft stets exakt einmal. Erst danach darf der
+Trainer am exakten Rücksprungpunkt3BFEFE aus3BFD30 den Impuls setzen. Dieser
+native Pfad ruft anschließend3C73C0 und3B89A0 auf. Die Anforderung darf nur in
+einem eigenen, nicht verschachtelten Original-Update-Epoch stattfinden.
+Abschluss setzt dessen normalen Return, denselben Actor-/Spieler-Lebenszyklus,
+gepinnten Consumercode und die native Nullung voraus. Eine Null allein, ein
+fremder Callsite oder bloß der Callbackeintritt gilt nicht als Abschluss.
+Die Quittung ist eine geprüfte native Updategrenze, kein Beleg für eine bestimmte
+sichtbare Wegstrecke: Kollision oder späteres Spielverhalten können diese ändern.
+
+640 widerruft nur einen noch passenden Auftrag(args[0]=Nonce;0 gehört der
+manuellen Bedienung). Fremde Nonces bleiben erhalten. Vor Dispatch wurde noch
+kein Actorfeld geändert. Ein bereits nativ angenommener Einmalvektor wird nicht
+über einen späteren Writer hinweg restauriert. Reset/Heartbeat/Scenewechsel
+beenden die Wartestufe. Ein bereits abgeschlossener nativer Update wird durch
+ein direkt danach eintreffendes Disconnect/Reset nicht nachträglich als
+fehlgeschlagen ausgegeben.
+
+Der vtable-Slot wird nach jedem terminalen Auftrag/Reset durch einen eigenen
+Compare-and-swap restauriert. Fremde Slotänderungen bleiben erhalten. Der
+Modul-Pin und der unveränderte Originalzeiger bleiben für schon dispatchte
+Callbacks gültig. Scheitert die Wiederherstellung, bleibt der Wrapper inert;
+Slot-/Seitenprotection-Cleanup wird mit500ms Abstand erneut versucht. Im normalen
+Idle-Zustand gibt es somit keinen zusätzlichen Gegnercallback. Actorlisten-/
+Ressourcenscans laufen nur bei Anforderung, Pending-Beobachtung oder Snapshot,
+nicht in jedem Idle-Tick. Laufzeit-FPS wurden in dieser Offline-Runde nicht gemessen.
+
+Quittungen und Drahtvertrag
+
+604 Fade bereit;605 geladene Soundanzahl;606 Replay bereit;607 Queuebelegung.
+608/609 Fade-Serial/Outcome;610/611 Sound-Serial/Outcome;
+612/613 Replay-Serial/Outcome;633 Impuls bereit;634/635 Impuls-Serial/Outcome.
+615..630 enthalten16 uint32-Wörter eines ASCII-Namens(little-endian, maximal
+63Zeichen plus NUL), nur bei einer gültigen aktuellen Aktionsbeobachtung.
+636/637/638/639 sind Fade-/Sound-/Replay-/Impuls-Nonce.
+600/601/602/631/632 nehmen die uint32-Nonce in args[1],603 in args[0].
+Ein manueller Auftrag benutzt0. Der Nonce wird nur zusammen mit einer tatsächlich
+ausgegebenen/angenommenen Anfrage erneuert; eine abgelehnte Anfrage kann keine
+vorherige Quittung übernehmen.
+Outcome:0 nie,1 angenommen,2 nativer Abschluss/Verbrauch beobachtet,
+3 geändert/abgebrochen,4 Szene beendet,5 Timeout,6 native Admission abgelehnt.
+Root bindet daraus Oberfläche und Twitch-Erfüllung/Erstattung; dieses Teilpaket
+hat weder echte Twitch-Rewards ausgelöst noch Einstellungen veröffentlicht.
+
+Lebenszyklus
+
+Impulsziel und Spieler erhalten gepinnte Metadatengenerationen aus dem vorhandenen
+Actor-Lifetime-Beobachter. Die zusätzliche Zielanmeldung erfolgt unter dessen
+Lock; der gemeinsame Constructor-Birthcallback invalidiert auch Zieladressreuse.
+An jedem Dispatch/Return bleiben aktuelle Live-Liste, Status, Objekt und Szene
+erforderlich. Metadaten sind kein Speicherlock gegen native Freigabe. Die
+Mutation selbst findet nur im normalen Callback des aktuell laufenden Actors
+auf dem Spielthread statt. Nach Ende werden beide Pins gelöst.
+
+Zusätzliche Recherche und anschließende enge Spawn-Implementierung
+
+Der Originalobjentry-Hash bestätigt Typ4 für M_EX010/020/050/060/500/950
+(IDs301/302/303/1/2/314). Typ1 ist dagegen der Form-/Summon-nahe Konstruktorpfad,
+kein allgemeiner Gegnertyp. Typ4 verwendet419E30→3DB840→411700→410940→3D2DA0
+→3DA940→3B3200. Die Base setzt Actor+1472 zunächst0; Birth409D20(0)→409AB0
+ist ein leerer Callback und richtet keinen STATUS ein. Separate Binder4112B0
+und411350 existieren über BDX431AA0/431A70. Zusätzliche Ressourcenvorbereitung,
+Kampf-/AI-Initialisierung und Lebenszeit werden vom parallelen Spawn-Paket weiter
+geschlossen. Die Fabrik wurde nicht allein als funktionierender Gegner-Spawn
+verkauft. Das anschließende Reinforcement-Paket schließt für die beiden
+Originaltypen M_EX010/301 und M_EX050/303 die automatische Event0-Initialisierung
+einschließlich STATUS-Bindung und implementiert zeitlich besessene Verstärkungen
+mit normalem nativen Ruhestand. Der separate Bericht
+reinforcement-lifecycle.txt und ../world/REINFORCEMENT_CONTRACT.txt beschreiben
+die zusätzlichen Ressourcen-/Heap-/Besitzgrenzen und die verbleibenden statischen
+Grenzen. Andere IDs werden dadurch nicht zu beliebig unterstützten Spawns.
+
+Identität, Quellen und Prüfung
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+REA-Native-View SHA256:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+Die bereits dokumentierte Native-View verändert nur8 COM-Headerbytes; keine
+Code-/Datenbytes. Die Originaldatei wurde in diesem Paket nur gelesen.
+
+Frische REA-Dossiers, Xrefs und vollständige Workflow-Pseudocodes liegen unter
+artifacts/rea-implementation-20261101/scripts/. Die vollständige Bild-/Impuls-
+Pseudocode-Ergänzung heißt decompile-motion-spawn.json; die erste100-Zeilen-
+Vorschau eines Dossiers ist nicht automatisch der gesamte Decompiletext.
+pins-manifest.json und generate_pins.py binden27 volle Funktionsbereiche und
+die Overlay-/Playback-vtables an Originalbytes. Ein voller Pin bedeutet nicht
+vollständige semantische Kenntnis sämtlicher indirekter Unteraufrufe.
+inspect_objentry.py prüft den zuvor originalpaketbelegten00objentry-Hash.
+inspect_spawn_followup.py prüft die früheren Script-Hashes erneut; diese
+Loose-Scriptzeugen sind keine neu beobachteten Laufzeitereignisse.
+
+ScriptExpansionTests.cpp:454 Checks bestanden. Geprüft sind Ablehnungen bei
+falscher Identität, Adressreuse, unzulässigen Code-/vtable-/Listen-/Ressourcen-
+zuständen, ausbleibender Admission, native One-Shot-Quittungen, Noncegrenzen,
+Fremdowner, Timeout/Host-/Szenenwechsel, exakter Soundstop, Callback-Passthrough,
+verschachtelte/fehlende Updategrenzen und Hook-Restore-Rennen/-Fehler. Ein
+zusätzlicher Mehrfachfehlerfall lässt Seitenrestore, Hookrollback und den ersten
+Cleanupversuch scheitern: veröffentlichte Hookownership bleibt erhalten, bis
+ein späterer Cleanup sowohl Slot als auch Protection wiederherstellt.
+Der abschließende gemeinsame Produktionsbuild einschließlich ScreenSpin und
+Reinforcement ist bestanden. Alle59 nativen Testsuiten sowie Core4182/0 und
+Twitch3880/0 wurden erfolgreich geprüft; vollständige Logs liegen im Paket unter
+Validation. Die Oberflächenprüfung meldet456 Einträge,100 Rewards und keine
+Bindingfehler oder sichtbaren Fenster.
+Es wurde kein KH2 gestartet, verbunden, injiziert, per UI bedient oder live
+sicht-/hörgeprüft. Es gab keine Spielstand- oder echte Twitch-Aktion.

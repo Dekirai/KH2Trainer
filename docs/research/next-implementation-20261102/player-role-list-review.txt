@@ -1,0 +1,41 @@
+Gezielte PlayerRole-Listen-Gegenprobe – 2026-11-02
+
+Auftrag und Änderung
+Nur player_role::Listed in PlayerRoleSupport.inl und seine Auswirkungen auf
+PlayerRole/ActorLifetime wurden geprüft. Ein nichtnull gepackter next-Wert mit
+null Segmentbasis und null Offset wurde bisher zu null decodiert und damit als
+gültiges Listenende behandelt. War der aktuelle Spieler im davorliegenden
+Präfix enthalten, blieb seine Rolle bzw. Generation fälschlich auflösbar.
+Der eine Helper prüft jetzt den rohen Wert: next!=0 && decoded==0 verwirft
+die gesamte Liste. Normale null Terminatoren und kohärente Listen bleiben gültig.
+
+Reproduktion
+ActorLifetimeTests besitzt für diese Fälle einen separaten Modus mit exakt der
+Produktionsformel des Segment-Decoders (Segmenttabelle2B0D720, sechs Bit Index,
+25 Bit Offset). Zwei gültige Akteure sowie Objekt-, Descriptor- und STATUS-
+Rückverweise werden vollständig mit Segmentadressen aufgebaut. Die positive
+Probe bestätigt Listed, Sora-Rolle und dieselbe beobachtete Generation.
+Danach erhalten entweder der erste oder der spätere Knoten einen nichtnull
+next-Wert für die null Segmentbasis0 bzw.63 mit Offset0. Beide Kombinationen
+müssen Listed/Inspect/ObserveCurrent/Resolve sperren, ohne einen Tod zu erfinden.
+Nach Wiederherstellung des Original-links bleibt dieselbe Generation gültig.
+
+Vorher: 6059 Checks, zwölf reproduzierte Fehler mit dem unveränderten Helper.
+Nachher: ActorLifetime6059/0, DriveGuard einschließlich PlayerRole1746/0,
+ReinforcementAdmission161/0. Zusätzlich vollständiger TrainerBridge.cpp-
+Produktionscompile durch die ReinforcementAdmission-Suite mit /O2 /W4 /EHsc;
+keine Compilerwarnungen im Lauf. Keine anderen Produktdateien verändert.
+
+Repro aus C:\Users\shinz\source\repos\KH2Trainer:
+& tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite ActorLifetimeTests,DriveGuardTests,ReinforcementAdmissionTests -OutputDirectory artifacts/rea-next-implementation-20261102/world/player-role-review
+
+Logs des fehlschlagenden Vorher-Laufs:
+artifacts/rea-next-implementation-20261102/world/player-role-review-before/ActorLifetimeTests.log
+Logs des korrigierten Laufs:
+artifacts/rea-next-implementation-20261102/world/player-role-review/
+
+Begrenzung
+Isolierte synthetische Speicherprüfung; kein Live-Spiel, keine neuen
+REA-Abfragen und kein allgemeines Audit anderer Listen. Die bestehende
+2048-Knoten-Grenze und übrige Listenlogik bleiben unverändert. Code und Test
+sind nach diesem Lauf eingefroren.

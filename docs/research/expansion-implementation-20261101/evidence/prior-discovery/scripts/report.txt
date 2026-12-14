@@ -1,0 +1,164 @@
+KH2 – zweite REA-Suche: Scriptaufrufe, Aktionen und Bildschirmeffekte
+Datum: 2026-11-01
+
+Ergebnis
+Die vorhandene Liste ist erheblich weniger vollständig, als ihre Größe suggeriert:
+1.063 BDX-Deskriptoren, aber nur 258 mit inhaltlicher Beschreibung. Bank 1 enthält
+368 Einträge, davon 14 beschrieben; Bank 2 enthält 98, davon 4 beschrieben. Das
+ist kein Beleg für 805 neue nutzbare Funktionen: darunter sind leere Einträge,
+unbrauchbare interne Operationen und Varianten. Es zeigt eine echte offene Fläche.
+
+Diese Teilstudie liest 20 gezielt ausgewählte native Prozeduren frisch mit REA/IDA.
+Vier bislang unbeschriebene Bank-1-Adapter lassen sich jetzt konkreter einordnen.
+53 unterschiedliche, zuvor hashgebundene Scriptvarianten wurden erneut aus ihren
+gespeicherten Bytes gelesen. Darin liegen 298 Aufrufstellen von 1:8, 25 von 1:9,
+47 von 1:10 und 2 von 1:0. Das sind gespeicherte Aufrufstellen, keine Laufzeitereignisse.
+
+Identität und Grenzen
+Original SHA256: 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+REA untersuchte die private Native-View-Kopie aus ../input/provenance.json:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc.
+Nur 8 Headerbytes des COM-Verzeichnisses unterscheiden sich. Code-/Datenbereiche
+sind laut Provenienz unverändert. Die Original-EXE wurde nicht geändert/ausgeführt.
+Die REA-Adapter liefern ASM/Pseudocode; vollständige Body-Bereiche, getypte
+Referenzkanten und alle indirekten Ziele sind ausdrücklich nicht verfügbar.
+Alle unten genannten RVAs beziehen sich auf Imagebase 0x140000000.
+Es gab keine Spielausführung, Prozessverbindung, Injection, Spielstand-, UI- oder
+Twitch-Aktion und keine Änderung an Produkt, Paket oder zentraler Forschungsliste.
+
+1. Bossaktionen gezielt üben; Zuschauer wählen eine konkrete Aktion
+Neu konkretisiert: BDX 1:9 (RVA 42C6F0) -> 3CAB00 ergänzt die bekannte sofortige
+Anforderung 1:8 um eine echte benannte Aktionswarteschlange. Der Controller liegt
+bei Actor+912. 3CA700 sucht bis zu 128 Einträge von je 32 Bytes nach dem Namen.
+3CAB00 verwendet einen Ring aus 16 Plätzen, von denen höchstens 15 belegt werden.
+Ein voller Ring, ein fehlender Name oder Sperrbit 0 am Controller+300 verwerfen
+die Anforderung; der Adapter liefert keinen VM-Erfolgswert.
+BDX 1:10 (42C770) liefert @INT für Queue-Schreibindex != Leseindex oder einen
+nichtleeren aktiven Eintrag bei Actor+1192. Das ist ein konkretes Belegt-Signal,
+keine Zusicherung, dass ein sichtbarer Angriff abgeschlossen wurde.
+
+Gespeicherte Scriptbeispiele (keine geratenen Namen):
+- B_AL100_1ST: 1:8 "fear", anschließend 1:9 "move_back".
+- B_NM000: "move_escape", danach "move_return".
+- M_EX950: "revenge_shout", danach "mode_revenge".
+- F_WI310: "body_power_down_init", danach "boss_idle".
+M_EX950 ist bereits in der früheren timer-message74-Untersuchung durch einen
+originalen Paketzeugen belegt; die übrigen hier untersuchten Loose-Dateien wurden
+gegen ihre früheren Script-Hashes geprüft, nicht erneut alle gegen das Paket.
+
+Praktischer Kandidat: ein Training für einzelne Gegner, das eine erlaubte Aktion
+und ihren gültigen Folgeablauf anfordert; derselbe Mechanismus könnte einen
+gezielten Twitch-Angriff auslösen. Das geht über den vorhandenen Revenge-Wert und
+Animationsgeschwindigkeit hinaus. Es ist noch kein universeller Boss-Controller.
+Voraussetzungen: lebender Actor desselben Typs/Script-Hashes; aktuell registrierter
+Name; geladene Bewegungs-/Effektressourcen; zulässige Kampfphase; Queue-Belegung;
+Spielthread. 3CAD00 ersetzt einen Kind-VM und kann Exit-/Zusatzereignisse ausführen.
+Rücknahme ist daher keine simple Wiederherstellung eines Zahlenwertes. Ein bereits
+ausgelöstes Script kann Geschosse, Flags oder andere Objekte verändert haben.
+Frische Evidenz: ../functions/0x14042c6f0.json, 0x1403cab00.json,
+0x14042c770.json, 0x1403ca700.json, 0x1403cae60.json, 0x1403cad00.json.
+Zusatz: action-seed-script-context.json mit PCs, Bytes und begrenztem Kontext.
+
+2. Begrenzte Gegner-Verstärkung / eigene Trainingswellen
+Neu konkretisiert: BDX 1:0 (42B130) reicht eine Objekt-ID, eine statisch initialisierte
+Position (0,0,0,1) und die Floatkonstante3.14159274 an 3DF930 weiter. Den erzeugten
+Zeiger kodiert er als @ADR. 3DF930 ist eine typabhängige Objektfabrik: sie prüft
+Sonder-IDs/Flags und einen Ressourcen-Budgetpfad, wählt Konstruktoren nach Byte+4
+des Objekt-Eintrags und behandelt mehrere Allokationsfehler mit NULL.
+Die aus dem Original gelesenen 16 Bytes bei RVA623DF0 sind
+0000000000000000000000000000803f.
+
+Praktischer Kandidat: zusätzliche erlaubte Gegner eines bereits geladenen Raums
+oder reproduzierbare Trainingswellen. Es gibt dafür einen Scriptzugang; eine
+beliebige Boss-ID in einem beliebigen Raum ist daraus nicht ableitbar. Die
+Defaultposition des Adapters ist ungeeignet für einen sofortigen Zuschauer-Spawn.
+Voraussetzungen: gültiger Objekt-Eintrag, komplette Ressourcen inklusive AI/MSET/
+Effekten, zulässige Position, Ressourcenbudget, Actor-Lebenszeit und native
+Entfernung. Neuer Actor kann Raum-, Missions- und Belohnungsscripts beeinflussen.
+Insbesondere ist der normale Tabellenlookup bei 3DF9F8 vor dem späteren Typzugriff
+nicht lokal NULL-abgesichert. Ressourcen müssen nicht durch diesen Aufruf geladen
+werden. Produkt besitzt bisher keinen allgemeinen Spawn-Reward.
+Frische Evidenz: ../functions/0x14042b130.json, 0x1403df930.json.
+Frühere Kontextbelege: docs/research/actor-binding-lifetime-20261008 und
+docs/research/timer-audience-operation-20261008; keine neue Erfindung der Fabrik.
+
+3. Richtige weiße/schwarze Überblendung als eigene Effektart
+Die bekannte BDX-Gruppe 0:31/32/87/88 verwendet ein natives Overlay bei RVAABB3B0,
+mit RGB weiß/schwarz, Render-Modus 72/68 und Alpha 0..128. Sie verändert nicht den
+Helligkeits-Preview-Wert, auf dem der bestehende Flashbang mit Wert5000 beruht.
+Frisch bestätigt: 156F10 fährt State3 bis Alpha128 und State4. In State4 ruft es
+bei negativem Prädikat3AC220 die Fortsetzung14DE30 auf. Diese Fortsetzung setzt
+DWORD RVA8CC594 auf1. Der frisch verfolgte Verbraucher14E380 behandelt dies als
+kurzlebige Renderanforderung: bei vorhandener RessourceB66638 steigt der Wert
+8EC5B0 mit der Zeitdelta bis zur Summe zweier Parameter; ohne Anfrage fällt er
+mit achtfacher Delta bis0. Daraus wird eine Alpha berechnet und gegebenenfalls
+die Ressource gezeichnet. Die Anforderung8CC594 wird anschließend in jedem Pfad
+auf0 gesetzt. Der Bildinhalt der Ressource und ihr Besitzer sind noch offen;
+ein Story-/Saveflag wurde an dieser Stelle nicht festgestellt.
+State1 verzögert vor State2, das die Opazität bis0 senkt und State0 herstellt.
+
+Praktischer Kandidat: kurzzeitiges Whiteout oder eine echte schwarze Sichtblende
+mit kontrolliertem Ein-/Ausblenden. Keine Aussage, dass die sichtbare Wirkung
+bereits im Spiel geprüft wurde. Auch ist diese Funktion noch kein sicherer
+Ersatz für Flashbang: der native State4-Pfad fordert zusätzliche Bildarbeit an.
+Vor Umsetzung sind Eigentümerschaft gegenüber Lade-/Cutscene-Überblendungen,
+die RessourceB66638, Abbruch bei Raumwechsel, positive endliche Dauer und
+zuverlässiges Ausblenden zu schließen. Ein fremdes natives Fade darf nicht durch
+eine pauschale Restore-Schreiboperation überschrieben werden.
+Frische Evidenz: ../functions/0x140156f10.json, 0x14014de30.json,
+0x14014e380.json und ../xrefs/0x1408cc594.json.
+RGB/Modus/Adapterparameter: vorhandene bytegebundene Studie
+docs/research/bdx-system-calls-20261008 und aktueller BdxNativeCalls-Katalog.
+
+4. Spielinterne Sound-Rewards
+Bereits vorhandener Mechanismus, dessen Adapter jetzt frisch bestätigt wurde –
+keine behauptete neue Gesamtentdeckung: BDX0:65 (41E830) erreicht den durch die echte Diagnose
+"SslSePlay : bank=%d no=%d id=%d -> " identifizierten Soundpfad, mit Bank2,
+gewählter Soundnummer und ID0. Dieser kann einen Playback-Eintrag anlegen.
+Im aktuellen Reward-Katalog gibt es Musik/Stimme stummschalten, jedoch keinen
+solchen gezielten One-Shot-Aufruf.
+Praktischer Kandidat: kuratierte spielinterne Klangsignale als Reward. Konkrete
+hörbare Namen lassen sich aus der Soundnummer allein nicht festlegen. Geladene
+Bank, tatsächliche Nummerngrenzen, Audiothread/Queue, zulässige Lautstärke,
+Handle-Lebenszeit und Freigabe beim Bankwechsel bleiben Umsetzungsbedingungen.
+Der Scriptadapter besitzt keinen Erfolgsrückgabewert; fehlende Bank oder Ablehnung
+kann ohne hörbaren Effekt bleiben. Keine externen Sounddateien erforderlich,
+aber keine Zusicherung über die aktuell geladene Soundauswahl.
+Frisch: ../functions/0x14041e830.json und 0x1401dd170.json bestätigen Bank2,
+Soundnummer, ID0, Skalierung0x3FFF und weiteren Parameter64.
+Weitere Evidenz: docs/research/bdx-system-calls-20261008/evidence.json,
+41E830 -> 1DD170 -> 1DF790/1398E0; Katalogeintrag0:65.
+
+5. Gezielter horizontaler Bewegungsimpuls – noch Forschungsansatz
+BDX1:2 (42B1D0) ist nicht bloß eine Entfernungsabfrage. 3B9C60 subtrahiert
+Actor+1648 von der gelieferten Position, setzt Y auf0, normalisiert XYZ, schreibt
+den Richtungsvektor nach Actor+16 und den dritten Floatparameter nach Actor+28.
+Die horizontale Ausgangslänge wird in XMM6 bewahrt, zurückgegeben und vom Adapter
+als @FLT gespeichert. Hier waren die automatisch gewonnenen void-Signaturen
+unvollständig; die ASM zeigt die erhaltene Float-Rückgabe eindeutig.
+13FD20 = komponentenweise Subtraktion;142080 = XYZ-Normalisierung mit Nullvektor-
+Sonderfall;1A8E60 = Kopie von vier DWORDs. Float-NaNs werden nicht abgesichert.
+
+Mögliche spätere Anwendung: gezielte Anziehung oder Abstoßung gegenüber einem
+Punkt, verschieden von allgemeinem Lauf-/Falltempo. Die Verbraucher von Actor+16
+und +28 sind noch offen; deshalb werden sichtbarer Schubs, dauerhafte Bewegung
+oder eine bestimmte Wirkung auf Sora ausdrücklich nicht als belegt bezeichnet.
+Erst nach diesen Verbrauchern, Aktionskonflikten, Boden/Kollision und Ressourcen-
+Lebenszeit wäre daraus ein freigebbarer Reward abzuleiten.
+Frische Evidenz: ../functions/0x14042b1d0.json, 0x1403b9c60.json,
+0x14013fd20.json, 0x140142080.json, 0x1401a8e60.json.
+
+Bewusst nicht als neues Feature verkauft
+3F7880/15F250 bestätigen eine zweite gemeinsame Bildverarbeitung mit Modus,
+Alpha, Position und zeitabhängigem Parameter. Der konkrete sichtbare Stil
+(z.B. Blur/Zoom/Vignette) ist nicht geklärt und wird nicht erfunden.
+Debugbezeichnungen wie "stop enemy" beweisen keine nutzbare vollständige KI-Sperre.
+Die vorhandene Stop-ID-Logik hat native Eigentümer und nur vier Plätze; weder
+Debugstrings noch ein freier Menüeintrag sind eine sichere neue Funktion.
+
+Neu versus vorhanden
+Neu geschlossen: vier Bank1-Adapter, echte Aktionsqueue/busy-Semantik, der
+Overlay-Fortsetzungsschreibzugriff und die side-effect-behaftete horizontale
+Richtungsberechnung. Erneut bestätigt: native Spawn-Fabrik und bekannte Fade-
+Familie. Wiederentdeckte Produktlücke mit frisch bestätigtem Adapter: native Sound-Rewards.
+Keine Produktfunktion oder EXE wurde in dieser Recherche gebaut oder geändert.

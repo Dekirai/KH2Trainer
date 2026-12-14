@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "study": "decoder-encoder-callers-20261101",
+  "status": "bounded-static-study-complete-awaiting-independent-review",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "claims": [
+    {
+      "addr": "0x1403c8000",
+      "Finding": "The selected node-list append performs two explicit EncodeNullable(NULL) calls at3C802A/3C8051, while3C8040 encodes the new node argument before storing it in the previous tail+68. The reused3C73C0 removal route has one Decode-to-Encode next-link transfer at3C7715 and one explicit null reset at3C772F. These writes are list-node+68; they are not evidence that the Controller frame field at the same numeric offset is encoded. Explicit zero bypasses initialization and core. A nonzero argument invokes initialization and enters the core scan; a matching base returns without a table store. A new table store occurs only when that scan reaches a free sentinel slot before a matching base. The full-table unmatched path stores no table entry.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c8000]",
+        "evidence.json#functions[addr=0x1403c73c0]",
+        "evidence.json#functions[addr=0x1404ad240]",
+        "evidence.json#functions[addr=0x1404ad390]",
+        "evidence.json"
+      ],
+      "Limitations": "This is local argument and destination dataflow, not proof that these list roots cover all Controller changes or always execute on one thread. A valid nonnull object is an execution precondition, not a native allocation reservation.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c8000]",
+          "normalized": "evidence.json#functions[addr=0x1403c8000]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c73c0]",
+          "normalized": "evidence.json#functions[addr=0x1403c73c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1404ad240]",
+          "normalized": "evidence.json#functions[addr=0x1404ad240]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1404ad390]",
+          "normalized": "evidence.json#functions[addr=0x1404ad390]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#encoderCallClassifications",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403beec0",
+      "Finding": "The Actor queue append3BFD30 distinguishes explicit null resets at3BFF9C/3BFFC0 from encoding its Actor at3BFFAC. The scheduler3BEEC0 has decoded-successor calls3BF021/3BF201 and null resets3BF043/3BF223. Its five-Actor batch dispatch at3BF199 supplies callback3BF4E0, then the same caller may perform the3BF201 successor re-encode before its final3BF284 call to130130. The selected worker130030 releases the dequeued-job mutex via0FDD80 at1300D1 before invoking the copied callback at1300E5. Queue locking therefore does not itself enclose the callback encoder calls. The already accepted ordinary-return barrier remains:130130 waits each of six completion wrappers and returns the tokens, and3BEEC0 invokes it before ending the batch and returning.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403bfd30]",
+        "evidence.json#functions[addr=0x1403beec0]",
+        "evidence.json#functions[addr=0x14012fdb0]",
+        "evidence.json#functions[addr=0x140130030]",
+        "evidence.json#functions[addr=0x140130130]",
+        "evidence.json"
+      ],
+      "Limitations": "The named wait/mutex semantics and worker creation binding are reused accepted context, not re-proven OS behavior. This shows a permitted pre-barrier interval with caller and callback encode routes, not a measured overlap, an actual first-free-slot collision or unchecked native wait success. The normal barrier drains this selected batch, not arbitrary resource workers or all1854 recorded direct wrapper code references.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403bfd30]",
+          "normalized": "evidence.json#functions[addr=0x1403bfd30]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403beec0]",
+          "normalized": "evidence.json#functions[addr=0x1403beec0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14012fdb0]",
+          "normalized": "evidence.json#functions[addr=0x14012fdb0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140130030]",
+          "normalized": "evidence.json#functions[addr=0x140130030]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140130130]",
+          "normalized": "evidence.json#functions[addr=0x140130130]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#anchors",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#acceptedContextReports",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403b5e80",
+      "Finding": "On the selected3BF4E0→3BFAB0→3C6AA0 worker route,3C6AA0 enumerates20h-byte event records beginning at RSP+60h. A flagged event absent from the previous ID list passes the owning Actor in RCX and this local record address in R8 to3B5E80. If Actor+1456 is nonzero,3B5EB0 encodes the Actor and3B5ED0 encodes that event pointer, building @ADR/@INT/@ADR arguments before3B5F00 calls3E1840 with event27. The two encoder calls precede3E1840's handler lookup at3E186B and its positive-result branch at3E189A/3E189C. Thus these worker-side object/stack encoder candidates do not require an existing event-27 handler. The worker-stack pointer has a different local provenance from the Actor pointer; their aligned32MiB region bases are not proven numerically different, and either may already be registered.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403bf4e0]",
+        "evidence.json#functions[addr=0x1403bfab0]",
+        "evidence.json#functions[addr=0x1403c6aa0]",
+        "evidence.json#functions[addr=0x1403b5e80]",
+        "evidence.json#functions[addr=0x1403e1840]",
+        "evidence.json"
+      ],
+      "Limitations": "This conditional static route requires a batched Actor with a usable motion/model path, a new flagged event and nonnull Actor+1456. It does not establish any retail event occurrence, a distinct32MiB region per worker, absence of an existing table match, simultaneous first registration, retained event-pointer lifetime or an actual race.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403bf4e0]",
+          "normalized": "evidence.json#functions[addr=0x1403bf4e0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403bfab0]",
+          "normalized": "evidence.json#functions[addr=0x1403bfab0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c6aa0]",
+          "normalized": "evidence.json#functions[addr=0x1403c6aa0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403b5e80]",
+          "normalized": "evidence.json#functions[addr=0x1403b5e80]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e1840]",
+          "normalized": "evidence.json#functions[addr=0x1403e1840]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#anchors",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#encoderCallClassifications",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403e1c80",
+      "Finding": "Further down the selected event path,3E1840 enters3E1C80 only when its lookup returns positive.3E1C80 executes the VM and recursively updates children. Its nonhead completed-child removal decodes child+68, forwards the result to4AD240 at3E1D86 and stores the packed result in predecessor+68.3E1D9A encodes explicit zero before clearing the removed child+68. This is an additional conditional worker-reachable encode route; the earlier actor/event argument encodes are independent of this VM child path.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403e1840]",
+        "evidence.json#functions[addr=0x1403e1c80]",
+        "evidence.json"
+      ],
+      "Limitations": "A present event handler and a completed nonhead child are extra conditions. No shipped handler, VM instruction execution, all interpreter encoding routes, raw script-memory write closure or child allocation lifetime is claimed.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403e1840]",
+          "normalized": "evidence.json#functions[addr=0x1403e1840]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e1c80]",
+          "normalized": "evidence.json#functions[addr=0x1403e1c80]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#encoderCallClassifications",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#acceptedContextReports",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x14039dd70",
+      "Finding": "The selected sorted cache-node insertion distinguishes null resets from existing-head/new-node encodes and a decoded-successor transfer; results go to node+112 links. The request initializer3A0710 similarly encodes zero at3A075B only on the empty-head branch, or the previously loaded nonnull head at3A076B before publishing the new head. In that empty branch RCX is established by a head load/test; an adjacent XOR is not required to prove the zero argument. These ten cache/request encoder sites therefore do not imply ten normal table stores.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x14039dd70]",
+        "evidence.json#functions[addr=0x1403a0710]",
+        "evidence.json#functions[addr=0x1403a0790]",
+        "evidence.json"
+      ],
+      "Limitations": "The ten sites include the two consumer unlink calls classified separately. Caller names and list roles establish no all-thread exclusivity, resource lifetime pin or completed asynchronous request. The broader cache construction, reuse and retirement conditions remain the accepted prior contracts.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x14039dd70]",
+          "normalized": "evidence.json#functions[addr=0x14039dd70]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403a0710]",
+          "normalized": "evidence.json#functions[addr=0x1403a0710]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403a0790]",
+          "normalized": "evidence.json#functions[addr=0x1403a0790]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#encoderCallClassifications",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403a0790",
+      "Finding": "For the selected completed kind1 request with positive size, the consumer calls BAR fixup3A6840 at3A0821 before invoking the request callback at3A0841. Request unlink afterwards may decode/re-encode the next link at3A0892, explicitly resets the removed link at3A08B0 and then invokes the virtual free at3A08C4. Thus worker-published request state2 does not end the local consumer encoder interval. The accepted unchanged callback/context0 scheduler path places this consumer return before the selected original Update return/OnFrame; it is a useful outer boundary for these synchronous operations.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403a0790]",
+        "evidence.json#functions[addr=0x1403a6840]",
+        "evidence.json"
+      ],
+      "Limitations": "The manager/task integrity conditions of the accepted scheduler supplement still apply. Resource workers may continue on state0/1, callbacks may enqueue more work, and opaque callbacks/fixup callees are not fully closed. This boundary is neither a global decoder lock nor a bootstrap drain.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403a0790]",
+          "normalized": "evidence.json#functions[addr=0x1403a0790]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403a6840]",
+          "normalized": "evidence.json#functions[addr=0x1403a6840]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#anchors",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#acceptedContextReports",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403a6840",
+      "Finding": "When the BAR header+8 decodes to zero, the selected fixup encodes its BAR argument at3A687A and stores header+8. The ordinary-entry path encodes explicit zero for size0 at3A68E0; otherwise it adds the raw entry offset to the decoded BAR base, encodes that payload address at3A68FC and overwrites the entry pointer. Some entry types recursively call3A6840. The source extent contains105 recorded instructions plus83 explicitly separated tail bytes: one alignment byte, nine jump-table DWORDs and46 case-index bytes. These are checked against the original PE and table targets; they are not disassembled or counted as code.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403a6840]",
+        "evidence.json"
+      ],
+      "Limitations": "Nonnull BAR/payload candidates are conditional on the ordinary valid-data path and are not evidence that a new region is always stored. Type-specific opaque fixups, all direct BAR callers, nested lifetime ownership and all possible native writers remain outside this bounded study.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403a6840]",
+          "normalized": "evidence.json#functions[addr=0x1403a6840]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#encoderCallClassifications",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#barSwitch",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#anchors",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    }
+  ],
+  "claimScope": "Seven bounded encoder/caller findings on reused functions, not seven newly captured or fully newly understood functions.",
+  "remainingUnknowns": [
+    "The complete direct-xref queries list1854 code references to the two nullable wrappers. Only29 selected wrapper call sites are locally classified in20 complete reused bodies; the six-file71-edge scan is a separate finite inventory. All indirect calls, unknown-address stores, patches and most caller semantics remain outside closure.",
+    "No live simultaneous first-free-region registration or encoder corruption is established. Null wrapper calls do not initialize or mutate the table. Nonzero arguments may simply reuse an existing region.",
+    "The accepted motion-batch normal-return barrier and unchanged context0 request-consumer return bound their selected callbacks, but neither establishes exclusive access by all encoder threads.",
+    "A production decoder revision/provider still requires actual interception or exclusion of relevant registration/initialization plus a conservative install-time drain for older uncounted calls. This study supplies concrete roots and pre-barrier intervals, not a completed bootstrap or installed observer.",
+    "Resource lifetime/retained aliases, third-party callback replacement, request history, yielding/fiber paths and the other1825 directly recorded but locally unclassified wrapper code references remain separate work."
+  ],
+  "contextOnly": [
+    "Nullable wrapper/core semantics and accepted six-worker normal-return barrier are reused, not newly claimed discoveries.",
+    "Initialization guard, abort/CRT binding and full-table arithmetic are not reopened."
+  ],
+  "inventory": {
+    "selectedBodies": 20,
+    "selectedWrapperSites": 29,
+    "classifiedCategories": {
+      "explicit-null": 13,
+      "object-pointer": 7,
+      "decoded-link": 6,
+      "stack-event-pointer": 1,
+      "bar-base-pointer": 1,
+      "computed-payload-pointer": 1
+    },
+    "wrapperCodeXrefs": 1854,
+    "wrapperXrefPages": 20,
+    "coreCodeXrefs": 2,
+    "finitePriorScanFunctions": 165,
+    "finitePriorScanEdges": 71
+  },
+  "archive": "evidence.zip",
+  "provenance": "provenance.json",
+  "completeSemanticAnalysis": false
+}

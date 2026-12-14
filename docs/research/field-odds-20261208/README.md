@@ -1,0 +1,9 @@
+# Itemwurf und Gruppenbonus
+
+REA identifizierte die Steam-EXE anhand des SHA-256 `9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed` (Evidence `ev_71c4f1352227c563be1d364eca1214e1d783277f3ef3c8b3e1955a7b7a813d35`). [IDA-Analyse](ida.json)
+
+Die Fähigkeit 407 heißt „Glücks-Boost“ bzw. „Lucky Lucky“. Die Original-Itemtabelle verweist auf Text 48118. Die Originaldaten `03system.bin/pref/sstm` liefern an der relativen Adresse aus Header+4, dort +352, den Floatwert 0,5. Der Fähigkeitsverteiler addiert ihn für jeden akzeptierten Eintrag. Der gewöhnliche Itemwurf startet bei Faktor 1 und addiert die Beiträge der bis zu drei berücksichtigten Gruppenmitglieder. Daher ergeben zwei Kopien beim Klappersoldaten mit 8 % Basis einen nominalen Wurfwert von 16 %. Der Trainer verwendet den beobachteten Gruppenwert aus der bestehenden Anzeige, sodass Änderungen durch andere Einzelspieler-Mods am Faktor berücksichtigt werden.
+
+Der Zufallsvergleich gilt separat für drei Item-/Prozentpaare. Über 100 % wird die Anzeige auf 100 % begrenzt. Die Gruppenprozentangabe beschreibt den nominellen Wurf eines einzelnen Slots. Sie enthält weder die Wahrscheinlichkeit, dass der Gegner im gewählten Raum erscheint, noch eine Aussage über Beute aus anderen Systemen. Derselbe native Vergleich wird vom normalen Todesskript (Trap 1/92) und vom Kapselkommando des Freudenspenders (Trap 6/1) erreicht.
+
+Zum Prüfen dienen `verify-original.py <KH2-EXE>` und unter PowerShell 7 `./read-luck.ps1 -Game <Steam-Spielordner>`. Beide lesen die Originaldateien. Der zusätzliche native Anzeigewert verwendet innerhalb der bestehenden Loot-Veröffentlichung zwei globale Lesezugriffe und den bereits geprüften Spielermodus. Die Basischance bleibt offline und bei fehlendem aktuellen Gruppenfaktor verfügbar. Die Belege beschreiben statisch geprüfte Spielregeln und synthetisch geprüfte Anzeigen.

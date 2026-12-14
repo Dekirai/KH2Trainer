@@ -1,0 +1,82 @@
+Runde30: Gummi natural-input candidate contracts
+Status: design/evidence review only; no product edits authorized yet.
+
+Baseline: 548 catalog entries /124 reward templates, captured before edits in
+artifacts/rea-round30-20261102/combat/baseline.json. Roll bonus and turbulence
+already exist; neither requests the normal input-driven barrel roll. Drain
+release already exists; an owned natural absorption hold does not.
+
+Shared original boundary
+1FD1E0 phase2 calls1FE860 at1FD26C; it next calls movement1FFE80, and later
+Drain update2313E0 at1FD53C. Only a natural call is to be intercepted. The
+original input consumer must run exactly once, even when a trainer request is
+invalid or has ended. No native simulation update may be called a second time.
+
+PLAYER+1384 input binding is original, not inferred by offset alone:
+1FCF00 calls39B780(0), forwards the result as second parameter to1FC8F0, which
+stores it at+1384.39B780 returns BF31A0+104*index. Record0 is image-resident.
+39BF00 refreshes current/rising/falling masks and respects record+80 disabled/
+resynchronization flags. Only exact Record0 with usable input state qualifies.
+
+Candidate A: timed hold of the installed Drain ability
+- Native consumer reads current mask INPUT+0 bit0x100. If option9BA860 bit0 is
+  clear, bit0x100 set means Drain start/hold; if the option is set, the cleared
+  input bit means start/hold. The opposite condition is release.
+- 231770 requires installed Drain;231780 requires idle phase1;2317E0 moves1→2.
+  2313E0 phase2 accumulates30 native ticks, then3 resets charge and enters4.
+  Phase4 absorbs normal enemy bullets and progresses thresholds. Normal input
+  release calls2317B0 only from4 and moves4→5. Phases5/6 discharge/recover.
+- Proposed admission: fresh living normal Gummi context; exact installed object
+  owner/vtable, initial phase1 and physical input currently requests release.
+  Thus a request is not falsely attributed to already active manual Drain.
+- Proposed ownership: 64-bit owner token plus exact bridge identity; manual0;
+  deadline bounded separately while preparing. Native phase4 must be observed
+  before starting the requested duration and confirming a timed reward.
+- Only the input bit needed by this native callback is temporarily borrowed.
+  Existing input bits and option settings are preserved. Original callback
+  completes once; the borrowed publication is conditionally restored immediately.
+  No input pointer, stack pointer or full old input record survives as a restore
+  task. Callback reentry does not double-apply the request.
+- TTL/Stop releases the forced input policy. Normal physical input determines
+  subsequent release; no invented hard phase reset and no forced unequip.
+- Scene/ship/owner/input-disabled/host loss or phase5/6 terminates without
+  reacquiring a later object. Pending stop targets only the matching owner.
+- Remaining closure: ensure the normal factory lifecycle cannot silently reuse
+  the same player address between observed active frames. Constructor starts
+  phase0; caller discovery requested. Synthetic tests must cover this boundary.
+
+Candidate B: one normal barrel-roll request
+- INPUT+8 rising-edge bit0x400 is the trigger in1FE860; PLAYER+5132 bit0x80
+  prevents restarting an active roll. Original motion, timers and protection
+  are initialized by the native branch and later settled by1FFE80.
+- Proposed request is consumed once at that natural callback; admission rejects
+  an already active roll and already present physical roll edge. A correlated
+  nonce receipt is only Completed after a new observed native roll transition.
+- No direction or protection duration is invented. Current native movement and
+  loaded parameters determine them. This differs from the existing roll-bonus
+  setting and the separate turbulence reaction.
+- Concrete failure: roll calls2C6E00 at1FEB28, then unconditionally1F0160 at
+  1FEB30.1F0160 tailcalls2BEBD0, which dereferences effect+12/+72/+80 without
+  checking NULL. A failed optional effect creation can therefore crash.
+- Proposed narrow protection, pending parent approval: second owned callsite
+  route at1FEB30 skips only the follow-setup if the original effect result is
+  NULL. For a nonnull result it calls1F0160 once. No synthetic effect, hidden
+  resource allocation or broad effect suppression. Lifetime only while the roll
+  request may run; route publication and pending exceptions remain resident.
+
+Input publication concept
+The first16 bytes are the current and rising masks at a16-byte-aligned static
+record. An exact 128-bit compare/exchange can publish just the requested bit
+changes as one transaction. Restoration must occur in finally and preserve a
+foreign intervening publication; no unconditional whole-record rollback.
+Unrelated concurrent writers are not an atomic multi-object lifetime contract.
+No expensive native pool/part traversal may run while neither candidate owns
+work; readiness may use a cheap identity-key cache, but actions check fresh.
+
+Evidence bounds
+Original EXE SHA2569002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+Fresh analyses via parent REA proxy, same private native-view SHA256
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc.
+Reused listings are copied with source hashes into reused-evidence.json.
+REA has no complete function-body range assertion. No live game/Twitch/save/
+asset operation or performance measurement has occurred.

@@ -303,6 +303,9 @@ bool CanStart(const TrainerContext& c,unsigned form) {
         // Direct400B20 may append two suspended partners; the fixed array is two.
         (!form || At<int>(0x2AE9790)==0);
 }
+// Set before the asynchronous native start, retained through cancellation/host loss.
+// Only an observed stable return to base Sora re-enables progression gifts.
+bool trainerFormInFlight = false;
 bool Begin(const TrainerContext& c,unsigned form,Phase phase) {
     // The form's second weapon must exist before the asynchronous loader runs.
     // Re-plan after Revert using the new base actor's current equipment.
@@ -319,6 +322,7 @@ bool Begin(const TrainerContext& c,unsigned form,Phase phase) {
         *reinterpret_cast<uint16_t*>(weaponSlot)=replacement;
     }
     const uintptr_t source=c.player;
+    if(form) trainerFormInFlight=true;
     NativeBegin(source,form);
     const uintptr_t native=At<uintptr_t>(0x2AE9FA8);
     if(!Range(native,56) || Field<uintptr_t>(native,0)!=source || Field<int>(native,8)!=static_cast<int>(form) ||

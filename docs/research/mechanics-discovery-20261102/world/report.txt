@@ -1,0 +1,168 @@
+KH2 v0.12.26 – neue read-only Forschung: besondere Sammelboxen
+Stand: 2026-11-02. Keine Änderung an Produkt, Paket, Spiel, Assets, Saves oder Twitch.
+
+Ergebnis
+========
+Der offene Aufruf3F8310(actor,1) erzeugt keine gewöhnlichen HP-/MP-/Drive-/Munny-Orbs.
+Er setzt einen besonderen Tragevorrat in frei liegende Sammelobjekte um:
+Original-Objekt2179 (0x883), Typ18, Modell PRIZE_BOX_NM. Pickup überträgt jeweils
+eine Einheit zurück in Actor+3360. In der originalen US-Mission NM00_MS202 werden
+Verlust und Aufnahme über die Nachrichten80/81 auf Missionszähler0 abgebildet.
+Dies ist ein konkreter neuer Zusammenhang aus Originalcode und Originaldaten.
+Es ist keine Freigabe für einen beliebigen Orb-Schauer oder direkte Native-Calls.
+
+1. Abgrenzung zum schon implementierten Loot-System
+=================================================
+Die alte Studie loot_controls_deep dokumentiert bereits neun gewöhnliche Orbarten,
+24-Byte-Prizetabellen, Erzeugung3DC3D0/413F00, Pickup und Itemvergabe sowie Draw,
+Jackpot, Lucky, Pickup-Radius, Partei-Mengen und Rettungs-Mickey-Abweichungen.
+Diese Mechanismen sind hier Wiederverwendung, keine neuen Funde.
+
+loot.retained und loot.party_retained betreffen STATUS+580, äquivalent zum
+Fähigkeitsobjekt+116. 3DC170 multipliziert die Parteifaktoren und hält damit einen
+Anteil der Munny-Arten2..4 zurück; der abgeschnittene Anteil wird zu Drive-Arten.
+Das ist ein anderer Datenfluss als der ganzzahlige Tragezähler Actor+3360.
+Die vorhandene Bezeichnung "Munny retained" wird durch diese Untersuchung
+nicht widerlegt. Am Katalog wurde nichts geändert.
+
+2. Erzeugung, Bestand und Datenidentität
+======================================
+3F8310 erhält Actor und einen signierten32-Bit-Wert. Betrag0 endet sofort.
+Ansonsten wird er signiert auf Actor+3360 begrenzt. Für einen positiven
+resultierenden Wert versucht eine Schleife genau so oft3DF930(2179,Position,0).
+Danach liest sie den Tragezähler erneut und zieht den begrenzten Wert ab.
+Ist Actor+1736 &0x80 gesetzt, folgt3AABE0(80,abgezogenerWert).
+
+Wichtige Nebenwirkungen:
+- Das Ergebnis der Factory wird nicht geprüft. Fehlgeschlagene Erzeugung kann
+  den Bestand trotzdem vermindern und eine Verlustnachricht erzeugen.
+- Negative Eingaben sind kein sinnvoller öffentlicher Vertrag: Sie können den
+  Bestand erhöhen, ohne ein Objekt zu erzeugen. Ein negativer Bestand hat andere
+  signierte Clamp-Folgen. Ein Mod müsste beide Größen ausdrücklich begrenzen.
+- Die erneute Bestandslesung nach Factory-Aufrufen verbietet eine allgemeine
+  Behauptung, dass alle Zwischenaufrufe Zustand und Akteurbesitz unverändert lassen.
+
+Original-00objentry.bin, Version3,1900Zeilen à96Bytes:
+Zeile1543 trägt ID2179,Typ18,Modell PRIZE_BOX_NM und ein leeres MSET-Namensfeld.
+Die8Bytes nach den1900Zeilen sind CD-Padding, keine zusätzliche Zeile.
+Das Modell enthält keinen direkten type3-BDX-Eintrag.
+Die originale Factory-Sprungtabelle3DFE3C[18] zeigt auf3DFD6F:3040Byte-Anforderung,
+NULL-Prüfung und Konstruktor3F8010. Die Factory hat weitere Ressourcen-/Budget-
+Voraussetzungen; die Untersuchung erklärt ihre Zuordnung, nicht jede Zulassung.
+Der wiederverwendete Konstruktor setzt unter anderem Kategorie0x40000 und Zustand12.
+Keine Aussage über einen lokalisierten Anzeigenamen allein aus dem Modellnamen.
+
+3. Woher der Vorrat kommt – weltabhängige Spawnparameter
+======================================================
+Frisch erfasst3B4BD0 bindet Actor+2536=arg2 und Actor+2544=arg3. Es übernimmt
+arg3+32/+36 nach Actor+2552/+2556. Dies ergänzt die vorige Appearance-Forschung:
+Für diesen Binder ist jetzt die Herkunft dieser gespeicherten Parameter belegt;
+es ist kein vollständiger Beweis aller Aufrufer oder sämtlicher Spawnquellen.
+
+Wenn das Byte arg3+49 ungleich0 ist UND Weltbyte717008 gleich14 ist, wird dessen
+Wert nach Actor+3360 geschrieben. Welt14 ist im bestehenden Trainer Halloween Town.
+Bei Welt16 benutzt derselbe Parameter einen anderen Pfad, u.a.Actor+3356.
+Ein pauschaler "Dropanzahl"-Patch des Parameterbytes wäre daher falsch.
+Die alternative Signatur3B3080 enthält denselben belegten Original-Datenfluss.
+3D2DA0 initialisiert das QWORD bei+3360 mit0; ein ausgelassenes/0-Parameterbyte
+überschreibt einen vorhandenen Wert im Binder jedoch nicht selbst mit0.
+
+Bekannte Aufrufkontexte:
+- Der untersuchte Trefferreaktionspfad3D3F50 ruft unter Kategoriebit0x80 mit1 auf.
+- Der bereits belegte normale Enemy-Abschluss419B40 gibt unter seinen Todes-
+  Bedingungen den ganzen Vorrat Actor+3360 an3F8310 weiter;419EC0 hat den
+  entsprechenden lokalen Aufruf. Die xrefs liefern außerdem3D336A im größeren
+  Reaktionsverfahren3D2FE0. Dessen gesamte Semantik ist hier nicht neu geschlossen.
+- Die wiederverwendete Akteurwechselroutine40D000 kopiert den Zähler in den neuen
+  Actor und löscht ihn im alten. Ein bloßer dauerhaft gespeicherter Actorpointer
+  wäre deshalb kein ausreichender Besitzvertrag für eine spätere Modfunktion.
+
+4. Pickup und konkurrierende Empfänger
+====================================
+3F8770 speichert den Empfänger bei Pickup+3032. Für Objekt2179:
+  Empfänger1736&0x80 → Nachricht81 mitParameter1;
+  danach Empfängerpointer erneut lesen und Actor3360 inkrementieren.
+Für andere ObjektIDs läuft stattdessen die normale Item-Vergabekette
+3C4D50/3C3F00. Danach setzt die Routine Pickup3024|=4 und Zustand13 samt einer
+auf30..60 begrenzten Annäherungsdauer. Die Einheit ist hier absichtlich nicht
+als Sekunden bezeichnet. Direkte wiederholte Aufrufe umgehen äußere Pickup-Gates.
+
+Der wiederverwendete3F8400-Pfad verlangt zuerst einen gültigen aktuellen Spieler,
+kein Rettungs-Mickey-Kategoriebit0x02000000, kein bereits gesetztes Pickupbit4
+und den weiteren nativen3BA970-Predicate. Es wird zuerst die räumliche Aufnahme
+durch den Spieler geprüft. Gewöhnliche Objekte dürfen danach die globalen
+Auto-Collect-Abkürzungen nutzen. Objekt2179 nimmt diesen Zweig ausdrücklich nicht.
+Stattdessen iteriert3DB9D0 aktive gelistete Actor mit Kategoriebit0x10 und testet
+deren räumliche Aufnahme. So ist ein konkurrierender Empfängerkreis belegt;
+es ist keine generelle Zulassung aller Gegner, jeder Partyfigur oder beliebiger
+Objektformen. Auch dieser Pfad hängt am initial gültigen Spieler.
+
+5. Originale Mission reagiert auf Verlust und Aufnahme
+=====================================================
+Die Auswahl umfasst11 direkte type3-Skripte in msn/us/NM*.bar. Nur der ausgewählte
+Treffer NM00_MS202 enthält die gesuchten80/81-Konstanten auf syntaktischen Pfaden
+abEvent10. Das ist keine globale Suche sämtlicher Missions-/Actor-Skripte.
+
+Originalpayload msn/us/NM00_MS202.bar, BDX nm00_ms202, Event10=PC18:
+- Nachricht80: PC25Vergleich, PC35Negation der Menge, PC39native4:41(-Menge,0).
+- Nachricht81: PC44Vergleich, PC57native4:41(+Menge,0).
+Der originale bank4:41-Deskriptor7697632dez/0x7574E0 verweist auf4336E0,
+hat zwei Argumente und keinen Rückgabewert; der Adapter ruft3FB2B0 auf.
+Die bereits erforschte Routine addiert auf Missionszähler0 unter Missions-/Widget-
+Gates;3FA230 begrenzt den Wert und kann synchron Grenznachrichten14/123 auslösen.
+Eine aktive passende Mission kann dadurch Fortschritt verlieren oder gewinnen.
+Die tatsächliche Missionsausführung oder Vollendung wurde nicht live getestet.
+
+Die Original-Sprungtabellen beweisen80 und81 im Default-Zweig von3AABE0:
+3F4980 sendet Event10 an die belegten Script-VM-Slots; danach folgen Actor-
+Benachrichtigung3B4270 und weiterer Ereignisdispatcher3F60D0. Beim Pickup kommt
+diese synchrone Benachrichtigung VOR dem Actor-Zählerinkrement. Deshalb ist dies
+kein atomarer, beliebig wiederholbarer "add pickup"-Aufruf. Der Zustand während
+verschachtelter Script-/Transitionscallbacks gehört zum offenen Runtime-Vertrag.
+
+6. Was sich daraus entwickeln ließe
+==================================
+- Eine Anzeige des aktuell getragenen PRIZE_BOX_NM-Bestands, mit sauber geprüfter
+  Akteurklasse und Akteurwechseln. Der Bestand ist ein Actorfeld, kein neu
+  entdeckter allgemeiner Inventarslot.
+- Ein eng begrenzter "Sammelvorrat fallen lassen"-Reward in der passenden Szene.
+  Er müsste Ressourcen, Akteurbesitz, positive Mengen und bestätigte Erzeugung
+  prüfen und die normalen Missionsfolgen ausdrücklich benennen.
+- Ein szenengebundenes Sammelduell wäre denkbar: Das Spiel unterstützt bereits
+  zusätzliche Empfänger der Boxen. Neue Regeln müssten auf tatsächlicher
+  Aufnahme aufbauen und dürfen keine neutralen Dekorationseffekte vortäuschen.
+- Ein gewöhnlicher HP-/MP-/Drive-Orb-Schauer bleibt ein anderer Vorschlag über
+  das bereits bekannte Pool-System. Die vorliegende Spur schließt dessen
+  Poolkapazität, Allokations-/Cleanupbesitz und sichere Rewardzulassung nicht.
+
+Keine dieser Ideen wurde in dieser Runde eingebaut oder live freigegeben.
+
+7. Nachweise, Reproduktion und Grenzen
+=====================================
+Neue Dateien stehen ausschließlich unter:
+artifacts/rea-mechanics-20261102/world
+docs/research/mechanics-discovery-20261102/world
+
+Original PE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Frische REA-Dossiers:3F8310,3F8770,3B4BD0;3DB9D0 aus voriger Runde wiederverwendet.
+20 ausgewählte Original-Inventarintervalle,1607 unabhängig dekodierte Köpfe;
+17 frische/wiederverwendete Listings gegen diese Originalbytes abgeglichen.
+Davon3frische Dossiers mit153Köpfen. Factory/Dispatcher enthalten Sprungtabellen:
+hier wurden nur vorhandene Instructionheads dekodiert, Daten nicht als Code gezählt.
+REA meldet procedure.body.available=false. Diese Zahlen beweisen keine vollständigen
+Funktionschunks, indirekte Aufrufauflösung oder geschlossene Laufzeitpfade.
+
+Drei vollständigeHED/PKG-Payloads stimmen bytegenau mit den gelesenen Loose-Dateien
+überein:00objentry.bin,PRIZE_BOX_NM.mdlx,NM00_MS202.bar. Der US-Missionszeuge
+beweist nicht jede andere Sprachvariante. Kein Asset wurde verändert.
+
+Repro aus C:\Users\shinz\source\repos\KH2Trainer (PowerShell):
+dotnet run --project artifacts\rea-mechanics-20261102\world\retail-probe\RetailProbe.csproj -c Release -- 'E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-' artifacts\rea-mechanics-20261102\world\retail-witnesses.json
+py -3 -B artifacts\rea-mechanics-20261102\world\verify.py
+
+Ergebnis:16283Checks, darunter16221Modellchecks;3840Dropfälle,
+514Event10-Fälle und67Empfängerauswahlen. Dies sind enge Offline-Modelle mit
+expliziten externen Eingaben, keine nachgebaute vollständige VM oder Spieltests.
+Offen bleiben u.a.Room-/Ressourcenverfügbarkeit, konkrete Factoryfehler,
+generationstreuer Actorbesitz überCallbacks und nativePickup-/Abbau-Lebenszeit.

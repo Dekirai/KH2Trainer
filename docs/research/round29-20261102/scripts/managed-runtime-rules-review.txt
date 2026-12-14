@@ -1,0 +1,39 @@
+Unabhängiger read-only Review der Managed RuntimeRules-Integration, 2026-11-02
+
+Geprüft: RuntimeRulesEffectCatalog.cs, NativeRequestSnapshot.cs,
+NativeRequestEffect.cs, EffectModel.cs-ControlReadiness, Features 880..896,
+FeatureViewModel.cs, Navigation.cs sowie Core-, Reward- und UI-Prüffälle.
+Keine Produktdateien durch diesen Reviewer geändert; die native Implementierung
+wird separat erstellt und ist nicht Gegenstand dieses Managed-Reviewurteils.
+
+Kein neuer funktionaler Blocker gefunden:
+- Gummi-Aktionen benötigen eine Verbindung, aber keinen Feld-Sora. Mission-
+  Drive benötigt weiterhin geeignete Feldkontrolle. Eigene Readiness-Bits und
+  ein frischer nativer Ergebnisdecoder bleiben zusätzlich erforderlich.
+- Reparatur-Rewards warten bei bereits identischer Einstellung sowie bei
+  unzureichender maximaler Schiffs-HP. Missions-Rewards warten bei bereits
+  identischem Faktor. Nicht ganzzahlige/ungültige Readiness wird verworfen.
+- Vor Execute wird ein einmaliger RequestIntent mit Bridge-Identität, zufälliger
+  von 0 verschiedener Nonce und Aktionsart gesetzt. Verbindungswechsel,
+  fremdes Ergebnis und verlorene Bestätigung führen zu keinem erneuten Senden.
+- Fulfillment erfordert Ergebnis 2 und passende Bridge/Nonce/Aktionsart. Ein
+  bloß angenommener, noch offener Request reicht nicht. Die Snapshotprüfung
+  verlangt konsistente Serien-/Ergebniswerte und bekannte Aktionsart 1..3.
+- Die Aktionen sind einmalige Änderungen des aktuellen Laufzeitzustands, keine
+  erfundenen zeitbegrenzten Leases. Kein Profile-Replay, keine Speicherdaten-
+  Änderung, keine spätere automatische Wiederherstellung wird behauptet.
+- Navigation trennt Flugregeln und Missionsregeln. UI gibt nur den sinnvollen
+  Parameter frei, nicht die Nonce. Readiness und Bestätigung bleiben getrennt.
+
+Zwei Textbefunde wurden an Root gegeben und dort korrigiert: englisches
+"per native tick" ist jetzt "per periodic repair tick"; Read-only-Einträge
+behaupten nicht mehr "Applies once". Root ergänzte außerdem ein lesbares
+Ergebnislabel; die neue UI-Prüfung verlangt für Outcome 2 "Confirmed".
+
+Vorhandene synthetische Tests decken alle fünf Rewards, passende und fremde
+Aktionsart, Bridgewechsel, verlorenes ACK, kein Wiederholen, No-op, Readiness,
+Feldkontrolle und HP-Obergrenze ab. Root meldet Core 4.938/0 und Twitch 4.332/0;
+dieser Reviewer hat sie nicht ein zweites Mal gestartet. UI-Prüfbericht
+artifacts/rea-round29-20261102/ui-fixed/report.json meldet success=true,
+sourceIsSynthetic=true und bindingErrors=0. Diese Zahlen sind keine Live-
+Spiel- oder Twitch-Bestätigung und ersetzen die separate native Zulassung nicht.

@@ -1,0 +1,186 @@
+KH2: vom Event0-Ende zum ersten Gegner-Aktionsschritt
+2026-11-02 – statische Vertiefung, Schwerpunkt M_EX020 und M_EX060
+
+Ergebnis
+
+Event0-Erfolg reicht bei diesen beiden Kandidaten nicht als Bestätigung, dass
+ein Gegner bereits sichtbar erschienen ist oder kämpft. Event1 fordert zunächst
+eine Erscheinungsaktion an, stellt eine Folgeaktion in die Warteschlange und
+pausiert. Erst der native Action-Controller führt die neue Kind-VM aus. Dabei
+kommen zusätzliche Erscheinungsdaten, ein weiterer Spawnparameter, Motiondaten
+und native Updatebedingungen ins Spiel. Die Abfolge ist jetzt für die wirkliche
+Enemy-Descriptorklasse belegt; es wurde kein laufendes Spiel untersucht.
+
+Neu gegenüber der vorigen Runde sind die Event1-Transkripte, die vollständig
+partitionierten ersten Erscheinungsentscheidungen, die dazu passenden Original-
+MSET-Zeugen und der Abgleich dieser Voraussetzungen mit der vorhandenen Admission.
+Die großen Event0-Modelle wurden nicht erneut als neue Funde gezählt.
+
+1. Wirklicher Enemy-Tick, nicht der ähnlich aussehende OBJ-Basiscallback
+
+Originaldescriptor 7528E8 -> Vtable 5D2D68:
+  Slot+8  419AE0: bekannter Initpfad, synchrones Event0, Auswahl von Event1.
+  Slot+16 419AF0 -> 3DBBF0 -> 3D3730 -> 3B4980: anderer nativer Updatepfad.
+  Slot+24 419B00: RET.
+  Slot+32 419B10 -> 3B4460: Parent-VM 3E1C80; nur wenn sie nicht beendet ist,
+                          anschließend Action-Controller 3CA550.
+  Slot+120 419C10 -> 3BFA40: Zulassung für den normalen Slot+32-Aufruf.
+
+3BFD30 ruft Slot+32 entweder im gesonderten 3BA530-Zweig oder nach Slot+16/+24
+bei positivem Slot+120 auf. 3BFA40 berücksichtigt die typindizierte Maske ab
+2A171E8, Actor+292 Bit0x200000, 152940 und gegebenenfalls das Initbit. Für einen
+gewöhnlichen Typ4-Actor wird das entsprechende Typbit verwendet, während der
+vorhandene Spieler-Controllable-Test das Spielerbit prüft. Weitere äußere
+3BFD30-Blocker und Controllerbedingungen bleiben wirksam. Ein fertiger Init
+beweist somit keinen AI-Schritt in einem bestimmten unmittelbar folgenden Frame.
+
+Der ebenfalls neu erfasste 3B2D60 hat eine ähnliche Parent-vor-Controller-Abfolge,
+gehört aber zur OBJ-Basistabelle. Er wird hier nicht als Enemy-Slot ausgegeben.
+
+2. Event1 bis zur ersten Pause: konkrete Requests und weiterer Parameter
+
+M_EX020, Wrapper Work+8:
+  PC105 Native1:8 fordert appear_shadow an.
+  PC111 Native1:9 versucht mode_battle einzureihen.
+  PC115 Native1:10 liest den Controller-Busyzustand.
+  Ist er false, wird mode_battle nochmals direkt angefordert; PC128 pausiert.
+
+M_EX060, Wrapper Work+4:
+  PC1912 fordert appear an.
+  PC1919 liest Native1:39 mit Index2, also Actor+2556.
+  Genau bei Wert1 wird wait eingereiht, sonst mode_battle.
+  Bei anschließend false gemeldetem Busy wird mode_battle direkt angefordert;
+  PC1957 pausiert. Dieser Parameter ist NICHT Actor+2552/Index1 aus Event0.
+
+Die zehn bedingten Datenflussfälle liefern 47 erfolgreiche Assertions. Requests
+werden als Versuche protokolliert: Name vorhanden, nativer Guard, Queuekapazität
+und Allokation sind keine automatischen Erfolgsannahmen. Native1:10 prüft
+Actor+916 != Actor+912 oder einen nichtnull Aktionsdatensatz bei Actor+1192.
+Es ist kein Beweis einer sichtbaren Bewegung oder einer abgeschlossenen Aktion.
+
+3. Erscheinungsbindung unterscheidet identische Objekt-IDs
+
+Native1:110 -> 42FD70 -> 3B50D0 liest Actor+2544. Bei nichtnull Bindung liefert
+es deren Byte+28, sonst FFFFFFFF. Die Herkunft und Lebensdauer dieses Datensatzes
+sind hier noch nicht bis zu sämtlichen Raum-/Encounter-Writern geschlossen;
+ihn pauschal als frei kopierbaren Map-Eintrag zu behandeln wäre verfrüht.
+
+Die ersten Appearance-Präfixe wurden für alle 256 Bytewerte plus den NULL-Sentinel
+geprüft, insgesamt 514 Fälle und 1.028 Assertions:
+
+- 020 setzt zunächst Actor+288 Bits3 und1. Nur Selektor3 erreicht anschließend
+  Native1:133; andere Werte gehen direkt zum folgenden Hilfsaufruf. Native1:133
+  verwendet Enemy-Slot128, der Actor+292 |= 0x300 ausführt. Die zugehörige spätere
+  Native1:134 verwendet Slot136, löscht 0x100 und ruft 3CD820 auf. Dessen gesamte
+  Folgewirkung wird hier nicht als geschlossene Rücknahme ausgegeben.
+- 060 nimmt bei Selektor2 oder NULL/-1 den Helper3000, sonst Helper3163.
+  Ein bloßes Kopieren von Objekt-ID, Position und Yaw bewahrt diese Variante nicht.
+
+Der Basiskonstruktor nullt Actor+2544 und Actor+2552/+2556. Die derzeitige Proposal-
+Struktur trägt weder diesen Datensatz noch diese Parameter zum Factoryaufruf.
+Die Feststellung ist eine konkrete fehlende Variantenübertragung, kein Nachweis,
+dass jede transitive native Konstruktorwirkung in jeder Szene unverändert bleibt.
+
+4. Erste Aktionen: Ressourcen und Wirkungen nach Event0
+
+020/appear_shadow enthält eine Bewegungsauswahl mit logischer Motion-ID162 und
+später47. In seinem weiteren Appearance-Loop kann es Actor+52 aus laufender Zeit
+und Motiondauer interpolieren; Actor+2552 == 99 überspringt diesen Write. Die zuvor
+gesetzten Actor+288-Bits1/3 werden erst später über Native1:71 gelöscht. Daher ist
+ein Abbruch oder Austauschen der Aktion kein neutraler kosmetischer Eingriff.
+Die bestehenden Scale-Untersuchungen ordnen Actor+52 dem Y-Skalierungsfeld zu;
+es wird hier kein vollständiger Pose-/Collisionvertrag daraus abgeleitet.
+
+060/appear wählt in Helper3000 Motion44, richtet sich relativ zu dem über
+Native1:3 gelieferten Actor aus und wartet auf Motionzustand. Der alternative
+Helper3163 benutzt Motion0 mit zufälligem Start und weitere Wartehelper. Der
+spätere Abschluss kann Motion0 oder4 auswählen. Native1:3 liefert global
+2A105D0 über3B3E80, nicht automatisch den Besitzer der gerade laufenden Kind-VM.
+Die beiden beteiligten Actor-/Koordinatenbindungen müssen deshalb gültig bleiben.
+
+Die beiden vollständigen Originalpaket-Payloads M_EX020.mset und M_EX060.mset
+stimmen mit den losen Untersuchungsdateien überein. Sieben konkret relevante
+BAR-Ordnungen wurden einschließlich ihrer Type9-/Type16-Einträge inventarisiert:
+  020: 0,4,47,162; 060: 0,4,44.
+Beide Original-MSET-Header haben Flags0; bei einer solchen primären Bank reicht
+3C7C50 die logische ID unverändert durch. Ein aktiver Override ist ein eigener
+Auswahlfall. Die vorhandenen Motionbelege erklären den anschließenden Weg über
+3C86A0/3C88C0/3C8CD0/3C8A40 bis zur nativen Duration-/Triggerauswertung.
+
+Das belegt passende Originaldateieinträge, nicht die Sicherheit einer beliebigen
+zur Laufzeit modifizierten Bank. ReinforcementAdmission prüft aktuell Cacheidentität
+und Retention der Ressourcen sowie das originale Startskript; es validiert nicht
+die vollständigen ausgewählten Motion-/Triggerpayloads jeder späteren Aktion.
+Ein lebendes Ziel kann eine bestimmte Appearance-Motion noch nie benutzt haben.
+
+5. Was bereits geprüft wird und was noch fehlt
+
+Native1:34 liest den Cutscenezeiger2A11478; Native1:301 das Menübyte2A16328.
+Appearance-Hilfsroutinen können daraufhin pausieren. Diese beiden Startbedingungen
+sind bereits in GameplayStateSupport -> Controlled enthalten. Sie sind kein neu
+entdeckter fehlender Admissioncheck. Neu relevant ist ihr Zusammenhang mit späteren
+Appearance-Yields sowie die vom Spieler verschiedene typbezogene Enemy-Zulassung.
+
+Das Kind-VM wird erst beim Action-Request angelegt: 3CAD00 -> 3E1970 allokiert112
+Bytes, konstruiert Work-/Stackbezüge und richtet mit41B320 den Einstieg ein. 41B320
+führt selbst keinen Interpreteraufruf aus. Bei den hier ausgewählten anfänglichen
+appear/appear_shadow-Records ist der bekannte Auxiliary-Callbackoperand null;
+dies ist ausdrücklich keine Aussage über alle Aktionen oder M_EX950.
+
+Der alte Originalbeleg3E1970 enthält keinen NULL-sicheren OOM-Rückweg: nach einer
+fehlgeschlagenen Allokation folgt dennoch ein Write an Child+56. Die vorhandene
+HeapCapacity-Prüfung enthält konservative Reserve-/Headroomrechnungen, reserviert
+aber keinen Speicher bis zu diesem späteren Request. Der schon dokumentierte
+OOM-Vorbehalt gilt deshalb auch nach bestätigtem Event0. Es wurde kein Absturz
+beobachtet und kein neuer pauschaler Produktfehler aus statischen Bedingungen
+behauptet.
+
+Zusätzliche Native1:6-Scratchwörter für Record+26/+28/+30 bleiben unbekannt, wie
+bereits zuvor dokumentiert. Name und Actioncount allein schließen nicht jedes
+Recordfeld. Die Event6-/Event13-Inventare liegen für alle vier Kandidaten vor;
+060 hat dort unter anderem zusätzliche Trefferreaktionsverzweigungen. Sie sind
+keine vollständig modellierten Nebenpfade und werden nicht als sichere No-ops
+behandelt. Die First-Tick-CFGs folgen syntaktisch beiden Branches und Call-
+Continuations, stoppen an halt und führen native Seiteneffekte nicht aus.
+
+Für eine spätere Freigabe der vier zusätzlichen Spawnkandidaten fehlen insbesondere:
+beobachteter Übergang zur gültigen Kind-VM/ersten Motion, dauerhaft gültiger Player-
+und Koordinatenkontext, definierte Übertragung oder Ablehnung der Appearance-
+Variante, ausgewählte Ressourcenvalidierung sowie Tests für Wartestatus,
+Szenenwechsel und Ruhestand während der Erscheinung. 500/950 wurden hier über
+Event1/Event6/Event13 und erste Aktionen inventarisiert; die enge vollständige
+Präfixmodellierung dieser Runde umfasst bewusst 020/060. 950 wird parallel im
+Script-Teilbericht weiterverfolgt.
+
+Modmöglichkeiten
+
+Ein Spawn-Variantenwähler könnte Erscheinungsart und anschließendes Warten gezielt
+auswählen. Eine Schatten-Erscheinung könnte als beobachtete, begrenzte Sequenz
+angeboten werden. Ein Bereitschaftsstatus könnte 'initialisiert', 'wartet auf
+Erscheinung' und 'Aktion läuft' auseinanderhalten. Alle drei Ideen benötigen die
+oben genannten Folge- und Rücknahmeverträge; in dieser Runde wurde nichts davon
+in das Produkt eingebaut.
+
+Prüfstand und Reproduktion
+
+  py -3 -B artifacts/rea-deepening-20261102/world/verify.py
+
+PASS: 1.192 Assertions, davon47 für zehn bedingte Event1-Transkripte und1.028 für
+514 Appearance-Präfixe. 37 ausgewählte originale Inventarbereiche/763 Instruktions-
+köpfe; acht frische REA-Listings zusätzlich gegen dieselben Originalköpfe geprüft.
+Das sind Offline-Belege, keine Laufzeittests und keine Zusage vollständiger
+Funktionschunks. REA procedure.body.available bleibt false.
+
+Paketvergleich separat erneut ausführen:
+  dotnet run --project artifacts/rea-deepening-20261102/world/retail-probe -- "E:/SteamLibrary/steamapps/common/KINGDOM HEARTS -HD 1.5+2.5 ReMIX-" artifacts/rea-deepening-20261102/world/mset-original-witnesses.json
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Alle neuen Dateien liegen ausschließlich unter den neuen world-Forschungsordnern.
+Keine Änderung an Produkt, Releasepaketen, Assets, Spielständen oder alten Studien;
+keine Spielausführung, Injektion, UI-Bedienung oder Twitch-Auslösung.
+
+Maschinenlesbare Nachweise: first-tick-inventory.json, entry1-model.json,
+appearance-prefix-model.json, original-regions.json, mset-original-witnesses.json
+und verification.json unter artifacts/rea-deepening-20261102/world.
+findings.json neben diesem Bericht trennt Beobachtungen, Folgerungen und Lücken.

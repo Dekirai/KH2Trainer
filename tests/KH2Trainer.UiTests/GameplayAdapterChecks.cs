@@ -59,7 +59,7 @@ internal static class GameplayAdapterChecks
     private static void MovementChecks(Action<bool, string> check)
     {
         var identity = new ActorMovementIdentity(0xFEDCBA9876543210, 0x1234567887654321);
-        var snapshot = new TrainerSnapshot { Connected = true, SceneReady = true, Status = 1, ProtocolVersion = 4 };
+        var snapshot = new TrainerSnapshot { Connected = true, SceneReady = true, Status = 1, ProtocolVersion = BridgeProtocol.Version };
         void Set(int slot, double value)
         {
             snapshot.Values[slot] = value;
@@ -127,12 +127,12 @@ internal static class GameplayAdapterChecks
     private static void DamageGuardChecks(Action<bool, string> check)
     {
         ulong owner=0xFEDCBA9876543210, bridge=0x8877665544332211, generation=0xAABBCCDD11223344;
-        var snapshot=new TrainerSnapshot { Connected=true, SceneReady=true, Status=1, ProtocolVersion=4 };
+        var snapshot=new TrainerSnapshot { Connected=true, SceneReady=true, Status=1, ProtocolVersion=BridgeProtocol.Version };
         void Set(int slot,double value) {
             snapshot.Values[slot]=value; snapshot.Valid[slot/64]|=1UL<<(slot%64); snapshot.Supported[slot/64]|=1UL<<(slot%64);
         }
         Set(456,1); Set(457,1); Set(458,0); Set(459,1); Set(463,unchecked((uint)Environment.TickCount));
-        Set(106,1); Set(483,1); Set(467,(uint)generation); Set(468,(uint)(generation>>32));
+        Set(106,1); Set(500,1); Set(467,(uint)generation); Set(468,(uint)(generation>>32));
         Set(469,(uint)bridge); Set(470,(uint)(bridge>>32)); Set(471,1); Set(472,0);
         Set(473,(uint)owner); Set(474,(uint)(owner>>32));
         var host=new Host { Snapshot=snapshot }; var game=Adapter(host); var sample=game.DamageGuard;
@@ -143,14 +143,14 @@ internal static class GameplayAdapterChecks
         check(game.DamageGuard.Effective && game.DamageGuard.Owner==0 && host.Reads==2,
             "Ordinary owned-guard command invalidates the adapter cache and exposes a later manual owner coherently.");
         host.FailOrdinaryCommand=true;
-        host.OnOrdinaryCommand=()=> { host.Snapshot=snapshot with { Values=(double[])snapshot.Values.Clone() }; host.Snapshot.Values[106]=0; host.Snapshot.Values[483]=0; host.Snapshot.Values[473]=0; host.Snapshot.Values[474]=0; host.Snapshot.Values[471]=2; };
+        host.OnOrdinaryCommand=()=> { host.Snapshot=snapshot with { Values=(double[])snapshot.Values.Clone() }; host.Snapshot.Values[106]=0; host.Snapshot.Values[500]=0; host.Snapshot.Values[473]=0; host.Snapshot.Values[474]=0; host.Snapshot.Values[471]=2; };
         bool failed=false; try { game.ExecuteAsync(1472,[],"fixture").GetAwaiter().GetResult(); } catch(IOException) { failed=true; }
         sample=game.DamageGuard;
         check(failed && sample.Available && !sample.CanEnsure && !sample.Effective && sample.Identity.BridgeInstance==bridge,
             "A lost ordinary acknowledgement discards cached protection; an observer fault preserves only the fresh nonce needed for cleanup.");
-        host.Snapshot.Values[106]=1; host.Snapshot.Values[483]=1;
+        host.Snapshot.Values[106]=1; host.Snapshot.Values[500]=1;
         check(!game.DamageGuard.Available,"A faulted observer cannot advertise effective guard ownership.");
-        host.Snapshot.Values[106]=0; host.Snapshot.Values[483]=0; host.Snapshot.Values[463]=unchecked((uint)Environment.TickCount-2000);
+        host.Snapshot.Values[106]=0; host.Snapshot.Values[500]=0; host.Snapshot.Values[463]=unchecked((uint)Environment.TickCount-2000);
         check(!game.DamageGuard.Available,"Cached guard ownership expires with its native publication.");
         host.Snapshot.Values[463]=unchecked((uint)Environment.TickCount); host.IsConnected=false;
         check(!game.DamageGuard.Available,"Host disconnect suppresses cached guard ownership.");
@@ -158,7 +158,7 @@ internal static class GameplayAdapterChecks
 
     private static void LockOnPairChecks(Action<bool, string> check)
     {
-        var snapshot = new TrainerSnapshot { Connected=true, SceneReady=true, Status=1, ProtocolVersion=4 };
+        var snapshot = new TrainerSnapshot { Connected=true, SceneReady=true, Status=1, ProtocolVersion=BridgeProtocol.Version };
         void Set(int slot, double value) {
             snapshot.Values[slot]=value; snapshot.Valid[slot/64]|=1UL<<(slot%64); snapshot.Supported[slot/64]|=1UL<<(slot%64);
         }
@@ -198,7 +198,7 @@ internal static class GameplayAdapterChecks
     private static void DriveRevertChecks(Action<bool, string> check)
     {
         const ulong owner = 0xFEDCBA9876543210, bridge = 0x8877665544332211;
-        var snapshot = new TrainerSnapshot { Connected = true, SceneReady = false, Status = 1, ProtocolVersion = 4 };
+        var snapshot = new TrainerSnapshot { Connected = true, SceneReady = false, Status = 1, ProtocolVersion = BridgeProtocol.Version };
         void Set(int slot, double value)
         { snapshot.Values[slot] = value; snapshot.Valid[slot / 64] |= 1UL << (slot % 64); snapshot.Supported[slot / 64] |= 1UL << (slot % 64); }
         Set(463, unchecked((uint)Environment.TickCount));
@@ -221,6 +221,41 @@ internal static class GameplayAdapterChecks
         check(!game.DriveRevertLock.Available, "Revert lock observations expire with the native publication.");
         host.Snapshot.Values[463] = unchecked((uint)Environment.TickCount); host.IsConnected = false;
         check(!game.DriveRevertLock.Available, "Disconnected host cannot reuse cached Revert lock ownership.");
+    }
+
+    private static void CommandChallengeChecks(Action<bool, string> check)
+    {
+        const ulong owner = 0xFEDCBA9876543210, bridge = 0x8877665544332211;
+        var snapshot = new TrainerSnapshot { Connected = true, SceneReady = false, Status = 1, ProtocolVersion = BridgeProtocol.Version };
+        void Set(int slot, double value)
+        { snapshot.Values[slot] = value; snapshot.Valid[slot / 64] |= 1UL << (slot % 64); snapshot.Supported[slot / 64] |= 1UL << (slot % 64); }
+        Set(463, unchecked((uint)Environment.TickCount));
+        Set(501, 2); Set(502, 1); Set(503, 2); Set(504, unchecked((uint)owner)); Set(505, (uint)(owner >> 32));
+        Set(506, unchecked((uint)bridge)); Set(507, (uint)(bridge >> 32)); Set(508, 0); Set(509, 4);
+        var host = new Host { Snapshot = snapshot }; var game = Adapter(host); var sample = game.CommandChallenge;
+        check(host.Reads == 1 && sample.Available && !sample.Effective && sample.State == 1 && sample.Owner == owner && sample.BridgeInstance == bridge,
+            "The actual adapter reads a retained ineffective command challenge from one publication without scene or actor readiness.");
+        host.OnOrdinaryCommand = () => { host.Snapshot = snapshot with { Values = (double[])snapshot.Values.Clone() }; host.Snapshot.Values[502] = 2; host.Snapshot.Values[509] = 10; };
+        host.FailOrdinaryCommand = true;
+        bool failed = false; try { game.ExecuteAsync(1502, [0, 2, unchecked((uint)owner), (uint)(owner >> 32), unchecked((uint)bridge), (uint)(bridge >> 32), 0, 0], "fixture").GetAwaiter().GetResult(); }
+        catch (IOException) { failed = true; }
+        sample = game.CommandChallenge;
+        check(failed && host.Reads == 2 && sample.CleanupPending && sample.Owner == owner,
+            "A lost challenge-release ACK invalidates the actual adapter cache and preserves cleanup ownership.");
+        host.FailOrdinaryCommand = false;
+        host.OnOrdinaryCommand = () =>
+        {
+            host.Snapshot = snapshot with { Values = (double[])snapshot.Values.Clone() };
+            foreach (int slot in new[] { 501, 502, 503, 504, 505, 508 }) host.Snapshot.Values[slot] = 0;
+            host.Snapshot.Values[509] = 1;
+        };
+        game.ExecuteAsync(1502, [], "fixture").GetAwaiter().GetResult(); sample = game.CommandChallenge;
+        check(host.Reads == 3 && sample.Available && sample.State == 0 && sample.Owner == 0,
+            "Confirmed challenge release refreshes the actual adapter while outside a playable scene.");
+        host.Snapshot.Values[463] = unchecked((uint)Environment.TickCount - 2000);
+        check(!game.CommandChallenge.Available, "Command challenge ownership expires with its native publication.");
+        host.Snapshot.Values[463] = unchecked((uint)Environment.TickCount); host.IsConnected = false;
+        check(!game.CommandChallenge.Available, "Disconnected hosts cannot reuse cached command challenge ownership.");
     }
 
     internal static object Run()
@@ -255,7 +290,69 @@ internal static class GameplayAdapterChecks
         MovementChecks(Check);
         DamageGuardChecks(Check);
         DriveRevertChecks(Check);
+        CommandChallengeChecks(Check);
         LockOnPairChecks(Check);
+        Round30OwnershipChecks(Check);
+        Round31OwnershipChecks(Check);
+        SidecarRouteChecks(Check);
         return new { checks = count, nativeAccess = false };
+    }
+
+    private static void Round30OwnershipChecks(Action<bool,string> check)
+    {
+        const ulong owner=0xFEDCBA9876543210,bridge=0x8877665544332211;
+        var s=new TrainerSnapshot{Connected=true,SceneReady=false,Status=1,ProtocolVersion=BridgeProtocol.Version};
+        void Set(int slot,double value){s.Values[slot]=value;s.Valid[slot/64]|=1UL<<(slot%64);s.Supported[slot/64]|=1UL<<(slot%64);}
+        Set(463,unchecked((uint)Environment.TickCount));for(int i=912;i<=922;i++)Set(i,0);for(int i=964;i<=979;i++)Set(i,0);
+        Set(912,1);Set(914,20);Set(915,unchecked((uint)owner));Set(916,(uint)(owner>>32));Set(917,unchecked((uint)bridge));Set(918,(uint)(bridge>>32));Set(919,12);Set(922,2);
+        Set(965,2);Set(966,10);Set(967,unchecked((uint)owner));Set(968,(uint)(owner>>32));Set(969,unchecked((uint)bridge));Set(970,(uint)(bridge>>32));Set(972,5);
+        Set(973,4);Set(974,1);Set(975,67);Set(978,1);Set(979,1);
+        var host=new Host{Snapshot=s};var game=Adapter(host);var gauge=game.MissionGaugePause;var drain=game.GummiDrain;var roll=game.NativeRequest(NativeRequestKind.GummiRoll);
+        check(gauge.Available&&gauge.Owner==owner&&gauge.BridgeInstance==bridge&&gauge.Generation==12&&drain.Absorbing&&drain.Owner==owner&&drain.BridgeInstance==bridge&&roll is {Available:true,Serial:4,Outcome:1,Kind:1,Nonce:67},"Real adapter decodes new ownership and roll fields coherently without field scene");
+        host.OnOrdinaryCommand=()=>{Set(965,3);Set(966,0);Set(912,2);Set(914,0);};host.FailOrdinaryCommand=true;
+        try{game.ExecuteAsync(1961,[],"fixture").GetAwaiter().GetResult();}catch(IOException){}
+        check(game.GummiDrain is {Available:true,State:3,Owner:owner}&&game.MissionGaugePause is {Available:true,State:2,Owner:owner},"Lost ACK invalidates cached new owners and retains native cleanup states");
+        Set(463,unchecked((uint)Environment.TickCount-2000));
+        check(!game.GummiDrain.Available&&!game.MissionGaugePause.Available&&!game.NativeRequest(NativeRequestKind.GummiRoll).Available,"New typed observations expire with their publication");
+        Set(463,unchecked((uint)Environment.TickCount));host.IsConnected=false;
+        check(!game.GummiDrain.Available&&!game.MissionGaugePause.Available,"Disconnect suppresses cached new ownership");
+    }
+
+    private static void SidecarRouteChecks(Action<bool,string> check)
+    {
+        var host = new Host { Snapshot = SidecarRouteUiChecks.Frame(2, 5, 0, 5) };
+        var game = Adapter(host);
+        var route = game.SidecarRoute;
+        check(route.ContextKnown && route.CanMove(-1) && !route.CanMove(1) && route.Section == 5 && route.Cursor == 5,
+            "The real adapter exposes the correct neighbor at the final Xemnas flight section without field control");
+        host.OnOrdinaryCommand = () => host.Snapshot = SidecarRouteUiChecks.Frame(0, 4, 2, 3, outcome: 2, direction: -1);
+        game.ExecuteAsync(1897, [-1, 77], "fixture").GetAwaiter().GetResult();
+        var receipt = game.NativeRequest(NativeRequestKind.SidecarRoute);
+        var active = game.SidecarRoute;
+        check(receipt is { Available: true, BridgeInstance: 0xfedcba9876543210UL, Nonce: 77, Outcome: 2, RouteDirection: -1 } &&
+              active.Phase == 2 && !active.CanMove(-1) && host.OrdinaryCommands == 1,
+              "The adapter refreshes the phase and the confirmed direction after starting a backward route");
+        host.IsConnected = false;
+        check(!game.SidecarRoute.Available && !game.NativeRequest(NativeRequestKind.SidecarRoute).Available,
+              "Disconnect hides the previously cached flight route and its receipt");
+    }
+
+    private static void Round31OwnershipChecks(Action<bool,string> check)
+    {
+        const ulong owner=0xFEDCBA9876543210,bridge=0x8877665544332211,generation=0xBBAADDCC11223344;
+        var s=new TrainerSnapshot{Connected=true,SceneReady=false,Status=1,ProtocolVersion=BridgeProtocol.Version};
+        void Set(int slot,double value){s.Values[slot]=value;s.Valid[slot/64]|=1UL<<(slot%64);s.Supported[slot/64]|=1UL<<(slot%64);}
+        Set(463,unchecked((uint)Environment.TickCount));for(int i=942;i<=953;i++)Set(i,0);for(int i=984;i<=1006;i++)Set(i,0);
+        Set(942,2);Set(944,10);Set(945,unchecked((uint)owner));Set(946,(uint)(owner>>32));Set(947,unchecked((uint)bridge));Set(948,(uint)(bridge>>32));Set(949,unchecked((uint)generation));Set(950,(uint)(generation>>32));Set(951,4);Set(953,2079);
+        foreach(int b in new[]{984,995}){Set(b,2);Set(b+2,15);Set(b+3,unchecked((uint)owner));Set(b+4,(uint)(owner>>32));Set(b+5,unchecked((uint)generation));Set(b+6,(uint)(generation>>32));Set(b+8,b==984?200:10);}
+        Set(1004,unchecked((uint)bridge));Set(1005,(uint)(bridge>>32));Set(1006,4);
+        var host=new Host{Snapshot=s};var game=Adapter(host);var stasis=game.TargetStasis;var pace=game.LaserBarrage(LaserBarrageKind.Pace);var power=game.LaserBarrage(LaserBarrageKind.Damage);
+        check(stasis.Active&&stasis.Owner==owner&&stasis.BridgeInstance==bridge&&stasis.Generation==generation&&stasis.AppliedCallbacks==4&&pace.Active&&pace.Owner==owner&&pace.BridgeInstance==bridge&&pace.Generation==generation&&pace.Value==200&&power.Value==10,"Actual adapter decodes all stasis and laser identities from one publication");
+        check(host.Reads==1,"Three new ownership reads share one coherent adapter publication");
+        host.OnOrdinaryCommand=()=>{Set(942,3);Set(944,0);Set(984,3);Set(986,0);Set(995,3);Set(997,0);};host.FailOrdinaryCommand=true;
+        try{game.ExecuteAsync(1941,[],"fixture").GetAwaiter().GetResult();}catch(IOException){}
+        check(game.TargetStasis is{Available:true,State:3,Owner:owner}&&game.LaserBarrage(LaserBarrageKind.Pace) is{Available:true,State:3,Owner:owner}&&game.LaserBarrage(LaserBarrageKind.Damage) is{Available:true,State:3,Owner:owner},"Lost ACK refreshes all new retained cleanup owners during loading");
+        Set(463,unchecked((uint)Environment.TickCount-2000));check(!game.TargetStasis.Available&&!game.LaserBarrage(LaserBarrageKind.Pace).Available&&!game.LaserBarrage(LaserBarrageKind.Damage).Available,"New typed ownership expires with publication");
+        Set(463,unchecked((uint)Environment.TickCount));host.IsConnected=false;check(!game.TargetStasis.Available&&!game.LaserBarrage(LaserBarrageKind.Pace).Available,"Disconnect rejects cached new ownership");
     }
 }

@@ -170,11 +170,19 @@ internal static class FeatureLayoutUiChecks
         Check(observer.Choices.Select(c => (c.Label, c.Value)).SequenceEqual(new[] { ("Not installed", 0.0), ("Observing", 1.0), ("Fault", 2.0) }) &&
             observer.Choices.All(c => FeatureFormatting.Format(observer, c.Value) == c.Label) && FeatureFormatting.Format(observer, 3) == "Unknown",
             "Lifetime observer states need their catalog labels.");
-        // Guard mode labels follow the slot; its catalog entry ships with the lethal-only guard.
-        var guardMode = new FeatureDefinition { Id = "combat.damage_guard_mode", Category = "Combat automation", Name = "Damage guard mode",
-            Description = "Fixture", Kind = FeatureKind.ReadOnly, ValueSlot = 483, CapabilitySlot = 483, Maximum = 2 };
+        // Use shipped rows to check the native, catalog and formatter slot contract together.
+        var guardMode = catalog.Single(f => f.Id == "combat.damage_guard_mode");
+        var lethalGuard = catalog.Single(f => f.Id == "player_damage_guard_lethal");
+        Check(guardMode is { Kind: FeatureKind.ReadOnly, CommandId: 0, ValueSlot: 500, CapabilitySlot: 500 } &&
+            lethalGuard is { Kind: FeatureKind.Toggle, CommandId: 1499, ValueSlot: 499, CapabilitySlot: 499 } &&
+            catalog.Count(f => f.CapabilitySlot == 499) == 1 && catalog.Count(f => f.CapabilitySlot == 500) == 1,
+            "Guard toggle and mode use their own exact native slots and command.");
         Check(new[] { 0.0, 1, 2, 3 }.Select(v => FeatureFormatting.Format(guardMode, v)).SequenceEqual(new[] { "Off", "Full", "Lethal only", "Unknown" }),
             "Damage guard mode needs readable labels.");
+        var audioInterval = catalog.Single(f => f.Id == "audio.requests.interval");
+        Check(new[] { 0.0, 1, 2, 17, 24, 25 }.Select(v => FeatureFormatting.Format(audioInterval, v))
+            .SequenceEqual(new[] { "0", "1", "2", "17", "24", "25" }),
+            "Audio request intervals remain numeric instead of inheriting guard mode labels.");
         var playTime = features.Single(f => f.Id == "playtime.total");
         var playTimeSnapshot = new TrainerSnapshot { Connected = true, Status = 1, SceneReady = true };
         playTimeSnapshot.Supported[195 / 64] |= 1UL << (195 % 64);
@@ -183,6 +191,83 @@ internal static class FeatureLayoutUiChecks
         playTimeSnapshot.Valid[195 / 64] |= 1UL << (195 % 64); playTimeSnapshot.Values[195] = 3661.5;
         playTime.Update(playTimeSnapshot);
         Check(playTime.LiveValue == "1:01:01" && playTime.IsReadOnly && !playTime.ShowApplyButton, "The play time row must show h:mm:ss as a readout.");
+
+        // One challenge picker, with coherent status and human-readable ownership.
+        var challengeDefinition = catalog.Single(f => f.Id == "combat.command_challenge");
+        Check(challengeDefinition is { Kind: FeatureKind.Choice, CommandId: 1501, ValueSlot: 501, CapabilitySlot: 501,
+            Arguments.Count: 0, RequiresScene: false, CanSaveInProfile: false, ChangesProgression: false } &&
+            challengeDefinition.Choices.Select(c => (c.Label, c.Value)).SequenceEqual(new[]
+                { ("Off", 0.0), ("Attack blocked", 1.0), ("Magic blocked", 2.0), ("Items blocked", 3.0) }),
+            "Command challenges need one explicit picker with exactly four modes and a cleanup-capable manual command.");
+        var challengeDefinitions = catalog.Where(f => f.Id.StartsWith("combat.command_challenge", StringComparison.Ordinal)).ToArray();
+        Check(challengeDefinitions.Length == 3 && challengeDefinitions.Count(f => f.Kind != FeatureKind.ReadOnly) == 1 &&
+            challengeDefinitions.All(f => CategoryLayout.Place(f.Category) is { Section: "combat", Tab: "Practice" }) &&
+            !catalog.Any(f => f.CommandId == 1502 || f.CapabilitySlot is >= 504 and <= 507 || f.ValueSlot is >= 504 and <= 507),
+            "Challenge ownership must stay internal, with one control and two readouts in Combat Practice.");
+        var challengeHost = new FakeHost();
+        var challengeRows = challengeDefinitions.Select(f => new FeatureVm(f, challengeHost, new Dictionary<string, IReadOnlyList<FeatureChoice>>())).ToArray();
+        var challengeControl = challengeRows.Single(f => f.Id == "combat.command_challenge");
+        var challengeStatus = challengeRows.Single(f => f.Id == "combat.command_challenge_status");
+        var challengeSource = challengeRows.Single(f => f.Id == "combat.command_challenge_source");
+        TrainerSnapshot ChallengeFrame(int mode = 0, int state = 0, int ownerSource = 0, bool effective = false, int reason = 1, bool scene = true)
+        {
+            var frame = new TrainerSnapshot { Connected = true, Status = 1, ProtocolVersion = BridgeProtocol.Version, SceneReady = scene };
+            foreach (int slot in Enumerable.Range(501, 9).Append(GameplayState.PublicationTickSlot))
+            { frame.Supported[slot / 64] |= 1UL << (slot % 64); frame.Valid[slot / 64] |= 1UL << (slot % 64); }
+            frame.Values[501] = mode; frame.Values[502] = state; frame.Values[503] = ownerSource;
+            frame.Values[504] = ownerSource == 2 ? 123 : 0; frame.Values[506] = 456;
+            frame.Values[508] = effective ? 1 : 0; frame.Values[509] = reason;
+            frame.Values[GameplayState.PublicationTickSlot] = unchecked((uint)Environment.TickCount);
+            return frame;
+        }
+        void ShowChallenge(TrainerSnapshot frame) { foreach (var row in challengeRows) row.Update(frame); }
+        ShowChallenge(ChallengeFrame());
+        Check(challengeControl.IsAvailable && challengeControl.SelectedChoice?.Value == 0 && challengeStatus.LiveValue == "Off" &&
+            challengeSource.LiveValue == "None", "A fresh idle challenge must show Off and no owner.");
+        challengeControl.SelectedChoice = challengeControl.Choices.Single(c => c.Value == 2);
+        Check(challengeHost.Calls.Count == 0, "Choosing a challenge must wait for explicit Apply.");
+        challengeControl.ApplyCommand.Execute(null);
+        Check(challengeHost.Calls.Count == 1 && challengeHost.Calls[0].Command == 1501 && challengeHost.Calls[0].Arguments.SequenceEqual([2.0]),
+            "A manual challenge sends only its selected mode, without Twitch ownership arguments.");
+        ShowChallenge(ChallengeFrame(2, 1, 1, true, 0));
+        Check(challengeControl.LiveValue == "Magic blocked" && challengeStatus.LiveValue == "Blocking commands" &&
+            challengeSource.LiveValue == "Trainer", "A retained and effective manual challenge must show its actual mode and source.");
+        ShowChallenge(ChallengeFrame(2, 1, 1, false, 6));
+        Check(challengeStatus.LiveValue == "Paused · Base form required" && challengeControl.LiveValue == "Magic blocked",
+            "Entering a Drive Form must show paused enforcement while preserving the retained challenge mode.");
+        ShowChallenge(ChallengeFrame(2, 2, 1, false, 10, false));
+        challengeControl.SelectedChoice = challengeControl.Choices.Single(c => c.Value == 0);
+        Check(challengeStatus.LiveValue == "Restoring…" && challengeControl.IsAvailable && challengeControl.ApplyCommand.CanExecute(null),
+            "Manual Off must remain available during cleanup, including while a scene is unavailable.");
+        challengeControl.ApplyCommand.Execute(null);
+        Check(challengeHost.Calls.Count == 2 && challengeHost.Calls[1].Arguments.SequenceEqual([0.0]), "Manual cleanup must send Off.");
+        ShowChallenge(ChallengeFrame(3, 1, 2, true, 0));
+        Check(!challengeControl.IsAvailable && !challengeControl.ApplyCommand.CanExecute(null) && challengeControl.LiveValue == "Items blocked" &&
+            challengeSource.LiveValue == "Twitch reward" && challengeControl.Availability.Contains("Twitch live effects", StringComparison.Ordinal),
+            "A Twitch-owned challenge needs a clear owner label and must lock the manual picker and Apply.");
+        ShowChallenge(ChallengeFrame(3, 2, 2, false, 10, false));
+        Check(!challengeControl.ApplyCommand.CanExecute(null) && challengeStatus.LiveValue == "Restoring…",
+            "Twitch cleanup must not become a manual release opportunity.");
+        foreach (var badFrame in new[] { ChallengeFrame() with { ProtocolVersion = 3 }, ChallengeFrame() with { Connected = false },
+            ChallengeFrame() with { ErrorCode = 1 } })
+        {
+            ShowChallenge(badFrame);
+            Check(challengeRows.All(f => f.LiveValue == "—") && !challengeControl.ApplyCommand.CanExecute(null),
+                "An older, disconnected or failed bridge must not leave actionable challenge data.");
+        }
+        foreach (int slot in Enumerable.Range(501, 9))
+        {
+            var missing = ChallengeFrame(); missing.Valid[slot / 64] &= ~(1UL << (slot % 64)); ShowChallenge(missing);
+            Check(challengeRows.All(f => f.LiveValue == "—") && !challengeControl.IsAvailable,
+                "Missing challenge fields must hide the whole coherent status: " + slot);
+        }
+        var staleChallenge = ChallengeFrame(); staleChallenge.Values[GameplayState.PublicationTickSlot] = unchecked((uint)Environment.TickCount - 2000);
+        ShowChallenge(staleChallenge);
+        Check(challengeRows.All(f => f.LiveValue == "—") && !challengeControl.ApplyCommand.CanExecute(null), "Stale challenge data must clear the status and disable Apply.");
+        var unknownChallenge = ChallengeFrame(); unknownChallenge.Values[509] = 12; ShowChallenge(unknownChallenge);
+        Check(challengeRows.All(f => f.LiveValue == "—"), "An unknown challenge reason must not look like Off or effective enforcement.");
+        Check(new[] { double.NaN, -1, 1.5, 4 }.All(v => FeatureFormatting.Format(challengeDefinition, v) == "Unknown"),
+            "Unknown challenge modes must not be formatted as a known restriction.");
 
         // Switches apply as soon as they are flipped and snap back when the game rejects them.
         var toggle = features.First(f => f.IsToggle && f.Definition.ValueSlot >= 0 && !f.Definition.RequiresScene);
@@ -240,6 +325,8 @@ internal static class FeatureLayoutUiChecks
             if (value >= 0) fullSnapshot.Valid[value / 64] |= 1UL << (value % 64);
             feature.RefreshPresentation(); feature.Update(fullSnapshot);
         }
+        foreach (var feature in features.Where(f => f.Id.StartsWith("combat.command_challenge", StringComparison.Ordinal)))
+            feature.Update(ChallengeFrame(2, 1, 2, false, 4));
         var groupTemplate = (DataTemplate)app.Resources["FeatureGroupTemplate"];
         var renders = new List<object>();
         foreach (var descriptions in new[] { false, true })
@@ -272,6 +359,12 @@ internal static class FeatureLayoutUiChecks
                         Check(buttons.Count(b => ReferenceEquals(b.Command, feature.ApplyCommand)) == (feature.ShowApplyButton ? 1 : 0),
                             (feature.IsReadOnly ? "Readouts must have no action button: " : "Controls need exactly one apply button: ") + feature.Name);
                         Check(mine.OfType<CheckBox>().Count(c => c.Visibility == Visibility.Visible) == (feature.IsToggle ? 1 : 0), "Only switches show a toggle: " + feature.Name);
+                        if (feature.Id == "combat.command_challenge")
+                            Check(mine.OfType<ComboBox>().Count(c => c.Visibility == Visibility.Visible && !c.IsEnabled && c.Items.Count == 4) == 1,
+                                "The rendered Twitch-owned challenge must have one disabled four-mode picker.");
+                        if (feature.Id == "combat.command_challenge_status")
+                            Check(texts.Single(t => t.Name == "FeatureLiveValue") is { Text: "Paused · Waiting for a playable scene", TextWrapping: TextWrapping.Wrap,
+                                TextTrimming: TextTrimming.None }, "The full paused reason must wrap visibly instead of being truncated.");
                         if (feature.HasArguments)
                             Check(all.Count(e => e is TextBlock t && feature.Arguments.Any(a => ReferenceEquals(t.DataContext, a) && t.Text == a.Name)) == feature.Arguments.Count,
                                 "Every command argument needs a labelled input: " + feature.Name);

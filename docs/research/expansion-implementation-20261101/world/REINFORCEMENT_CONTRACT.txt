@@ -1,0 +1,171 @@
+Ordinary-enemy reinforcement: bounded implementation contract, 2026-11-02
+
+Identity and scope
+Original PE SHA2569002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+REA native-view SHA9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+is the parent's existing private analysis input, not an assertion that the retail
+PE was modified. All native evidence is static; no live actor or script ran.
+
+Positive evidence
+1. The ordinary type4 factory route3DF930 allocates3408 bytes and calls419E30.
+   The constructor chain ends at3B3200, which initially zeros Actor+1472 and
+   registers the Actor before derived construction is complete. The constructor
+   itself does not establish an enemy STATUS. Base birth409AB0 is only RET.
+2. Original descriptor7528E8 points at vtable5D2D68. The actual init slot+8 is
+   419AE0 ->4117D0 ->3DACB0 ->3B44D0.4117D0 first selects target mode2.
+   This corrects an initial unverified assumption of a direct419AE0->3DACB0 edge.
+3. Normal3BFD30 calls that init slot while Actor+2488 lacks0x80.3B44D0 finds
+   BARtype3 in Actor+2336, allocates a VM owned by Actor at+1456, invokes Event0
+   with one encoded Actor argument, then selects Entry1 and sets+2488 bit0x80.
+   Normal update419AF0 ->3DBBF0 ->3D3730 follows.3E6470 is a BAR18 effect setup,
+   and3DCD70 a targeting-state routine; neither is the missing script initializer.
+4. Six frozen loose-asset scripts contain bank2/index9 from an Event0-rooted
+   syntactic CFG. Concrete complete prefix/return models are closed only for:
+     M_EX010, objectID301, STATUS parameterID33, script length9798,
+       SHA40342dd8921bf4ff956eb8c5bb70591fa9c493d09565978ec585156f1f051d14.
+     M_EX050, objectID303, STATUS parameterID35, script length11176,
+       SHA9f4b536718659b8d2f68dea037b14d2a1043c58fdbfc5f1f02a4911a4578785a.
+   Work+4 stores the incoming Actor. The STATUS adapter receives[Work+0,ID,0].
+   Full Event0 returns normally after exactly one STATUS bind and26/27 distinct
+   action registrations. All256 possible byte values from native1:23 are checked:
+   010 has539/540 instructions,050 has564/565. Native1:97 on050 only returns
+   encoded Actor+296; it does not invoke another actor or allocate anything.
+   The model explicitly summarizes native1:5/6/7/23 and2:9; native effects,
+   actual allocations and numeric floating-point equivalence are not executed.
+   500 remains excluded pending native1:211;020/060/950 use other work offsets.
+5.431A70 ->411350 releases an old STATUS if any, calls3C0280(ID), stores
+   Actor+1472 and STATUS+616.3C0280 decrements free count2A23950, selects a632-byte
+   slot using free indices2A23810, calls3C0010 and3C2240 with3EBF30(ID).
+   There is no safe empty-pool branch.3EBF30 bsearches sorted92-byte rows at
+   [2AE57C0]+8/count+4 and falls back toID69; admission must find the exact33/35.
+   STATUS+624 retains encoded parameter-row identity.3C2240 chooses a12-byte
+   level row at[2AE5978]+12*(paramWORD+2-1), or[2AE5980] for zero level, and
+   also reads system table[2AE5760]+300. These resource ranges must be admitted.
+6. Factory budget3DFA06 is not an integer actor-count test. ASM loads unsigned
+   object byte+84 into ECX then converts to XMM0 float.3A1F00 compares
+   float[2A0F7DC]-float[2A0F830] against that cost. Preserve the native test.
+
+Resource preconditions for implementation
+- Only an eligible currently locked living type4 source with exact object row,
+  descriptor and original script digest. Hash once on explicit spawn, not idle.
+- Resource cache head29F33C8, packed next+112, range116; name+4 must terminate
+  before+72.39E1E0 returns the FIRST matching name (and any ID for argument-1).
+ 39CC40 has no safe null-result path, increments WORD+2, returns QWORD+88.
+  Require bounded acyclic traversal, exact first matching payload equal to the
+  source's retained BARs, byte+1==3, idDWORD+72<10000, positive nonoverflowing
+  refcount, and writable refcount. Three retained source resources are Actor
+  +2336(model),+2344(animation/audio bank),+2352(mset), selected by3E6120.
+-3E0160 aggregates1<<39DBB0(resource status). Constructor waits through39D250
+  if any bit outside0xC is set. Native status2/3 means loaded. Require each
+  selected resource already loaded before entering factory; do not introduce
+  resource streaming or path lookup calls in a snapshot. Native status2 means
+  state byte3 with zero reference count; status3 means the same byte3 with a
+  positive reference count. A currently retained source must have status3.
+- Paths:3E0B50 formats obj/<model>.mdlx; chosen models have no B_CA040 exception.
+ 3E0BD0 formats obj/<mset> for these plain IDs.3E0AB0 selects .a.fm for language
+ 0/7, otherwise language-specific existing .a.<language> or .a.us fallback.
+  A loaded source pointer alone does not prove which future name lookup wins;
+  matching selection is still required. Non-fm languages use actual3E0AB0 with
+  a private128-byte output buffer at explicit Start, after module pins, bounded
+  suffix, package count1..16, receiver ranges and nonblocking file semaphore
+  probe. It must return the selected model's locale path or its US fallback.
+  This preserves ordinary German/French/etc. US fallbacks without requiring
+  two impossible cache aliases.3A09B0 is a JMP thunk to3F95F0, not a RET stub.
+ 3F95F0 ->1063D0 ->106940 searches packages then may use FindFirstFileA. Native
+  package count zero would sleep; reject before the call. The native lookup and
+  factory can take their normal locks or perform file I/O. No absolute zero-wait
+  guarantee is claimed for an explicit spawn; idle publication makes no calls.
+- The native41EA20 caller owns engine mutex index1 around factory.12FFD0(1)
+  returns HANDLE at8BAFC0;0FDBB0 waits INFINITE. The bridge instead tries the same
+  handle with WaitForSingleObject(...,0), balances recursive ownership, and
+  releases/rejects WAIT_ABANDONED. Factory and normal Init run before releasing.
+- Validate80-entry STATUS pool freelist: count within bounds, all free indices
+  unique0..79, reserve at least4, selected slot writable. Only one spawn/init
+  may consume this checked state synchronously under that engine owner scope;
+  there is no multi-frame gap between the capacity check and Event0 allocation.
+- VM global2A250A0 is initialized by026820 from9BA888, the fixed TASK_MANAGER
+  allocated by14F600 in8CC5B0/0x20000. Manager+8 is its allocator, vtable5B13E8
+  Allocate+8 is14F740 forwarding to MemoryAllocator vtable5B2BB0/19C2B0.
+  Admission validates this exact owner, underlying static arena, live block
+  links, extent/alignment, owner/backlinks, two trailer markers, cached cursor,
+  total accounting and largest contiguous gap. The field heap receives the
+  same bounded checks. Check-only scanning holds the actual AC0FD8 semaphore
+  through a nonblocking acquisition; it releases before native allocations.
+  VM budget covers persistent112-byte VM, doubled work words+16, stack/temp
+  allocations and temporary Event0 stacks, plus another copy and4096 headroom.
+  Field admission requires128KiB contiguous and256KiB aggregate free capacity.
+  These are conservative admission limits, NOT reserved allocations or a proof
+  against every concurrent allocator consumer. Holding the binary semaphore
+  through native Allocate would deadlock; arbitrary heap replacement is refused.
+  A universal no-OOM guarantee and general modded allocation closure are not
+  claimed. The exact native allocator retains its own normal failure behavior.
+
+Ruhestand / retirement: significant correction
+Do NOT call3B45C0 directly to request retirement. It is the finalization(+72)
+path and does not repeat Actor+1464 reference admission. Direct use could bypass
+native outstanding-reference handling. The ordinary enemy request slot+56 is
+419B40 ->3D36D0 ->3B4700: it stops/marks owned attacks and sets request0x10000000.
+Then the normal3BFD30 calls slot+64 and only on admission slot+72. Original
+Enemy slots+64/+72 are419B90->3DAC30 and419BA0->411800.411800 first passes a
+nonnull Actor+2536 binding to3FFD90(binding,actor), then calls3B45C0.
+The documented admission uses3DAC30 (refcount, bindings, voice) before3B45C0,
+which clears request and sets0x80000;3BF300 moves it to the dead list and destroys
+it on a later pass.3BF4C0 can run two passes in one cleanup: later pass != later
+frame. Never call a destructor or write0x80000 directly.
+The bridge only requests slot56 while no death bit4 is set, with current actor
+generation/list/scene, exact model row, coherent STATUS/VM ownership, validated
+attack contacts, bounded motion list and safe reference counter. Outstanding
+sound handles, cleanup callback or Actor+3380 delay the request. Thus TTL/Stop
+may remain in state3 until native prerequisites finish. Nonzero packed links
+that decode to null are rejected rather than counted as a completed traversal.
+Normal kills still follow the ordinary native reward branch40B5A0/3F8310 and
+may grant EXP or drops; this feature does not suppress native progression.
+
+Implementation boundaries
+Maximum3 owned leases, native generation/list/scene validation before any action.
+An initialized STATUS+VM and native init bit must be confirmed before outcome2.
+The factory's return is never that receipt. Init419AE0 runs synchronously once
+for a fresh Actor missing bit0x80. The Event0 model proves selected scripts
+normally return, register26/27 actions and bind exactly one STATUS33/35. Startup
+checks confirm the actor-backed VM/work+4 wrapper, work-relative action table,
+stack regions, exact script identity and action count. Active100ms polling uses
+a lighter owner/status/script binding check without rescanning action names.
+TTL, heartbeat and StopAll request normal retirement; loss of scene/heap clears
+only metadata, with no dereference or write to an old Actor. Ownership must stay
+visible until native release, including effects whose end request is uncertain.
+Native Start680 is[seconds1..120,ownerLo,ownerHi,bridgeLo,bridgeHi]; Stop681 is
+[ownerLo,ownerHi,bridgeLo,bridgeHi]. Manual owners use all-zero token arguments.
+Snapshots682..689 give aggregate state/receipt; three eight-slot leases start
+at690,698,706. Each is[state,ownerLo,ownerHi,remaining,modelId,generationLo,
+generationHi,reserved0]. Bridge identity is714/715. Maximum3 includes retiring
+leases. SourceActor pointers are internal and are never accepted over the wire.
+
+Reproducible evidence
+artifacts/rea-implementation-20261101/world/inspect_enemy_descriptor.py
+artifacts/rea-implementation-20261101/world/enemy-descriptor.json
+artifacts/rea-implementation-20261101/world/inspect_spawn_status.py
+artifacts/rea-implementation-20261101/world/spawn-status-scripts.json
+artifacts/rea-implementation-20261101/world/trace_spawn_status.py
+artifacts/rea-implementation-20261101/world/spawn-complete-event0.json
+Fresh REA dossiers: sibling scripts/functions/. Frozen native summaries and
+source hashes: docs/research/bdx-rebind-operands-20261008,app-timer-dispatch-
+20261008,actor-rebind-context-20261008,drive-skeleton-guard-20261007,
+actor-contact-retirement-20261013,actor-destruction-boundary-20261013.
+
+Implementation and validation
+src/KH2Trainer.Bridge/ReinforcementAdmission.inl and ReinforcementPins.inl.
+ReinforcementFeatures.inl lifecycle is implemented by the script agent.
+generate_reinforcement_pins.py reads the unchanged original PE and independently
+SHA-verified loose assets.64 full native bodies/13676 bytes plus20974 original
+script bytes are pinned. Runtime script admission uses exact byte comparison,
+which is stronger than merely trusting a named asset or cached digest.
+ReinforcementAdmissionTests:97 checks,0 failures, private synthetic memory only.
+Both supported models have positive full admission and initialized-VM fixtures;
+negative cases cover edited scripts/objects, BAR length/count/packed pointers,
+cache order/payload/state/refcount/cycle/truncated links, STATUS freelist reserve,
+parameter fallback, heap integrity/capacity/busy locks, locale branch selection,
+native path receiver/bootstrap rejection, VM ownership and delayed retirement.
+For both models, adding a valid later action registration changes the full
+startup count check but preserves AliveBinding, so polling does not cancel an
+otherwise coherent reinforcement merely because its live script added actions.
+No KH2 process, save, input, live allocation or Twitch account was operated.

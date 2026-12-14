@@ -18,7 +18,7 @@ public readonly record struct LockOnPairSnapshot(bool Available, uint ScaleBits,
 
     public static LockOnPairSnapshot FromSnapshot(TrainerSnapshot snapshot, uint now)
     {
-        if (snapshot.ProtocolVersion != 4 || !snapshot.SceneReady || !GameplayState.HasFreshPublication(snapshot, now) ||
+        if (snapshot.ProtocolVersion != BridgeProtocol.Version || !snapshot.SceneReady || !GameplayState.HasFreshPublication(snapshot, now) ||
             !Bits(snapshot, 475, out uint scale) || !Bits(snapshot, 476, out uint distance) ||
             !snapshot.Supports(373) || !snapshot.HasValue(373)) return Unavailable;
         double retain = snapshot.Values[373];

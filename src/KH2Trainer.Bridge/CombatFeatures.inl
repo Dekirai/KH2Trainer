@@ -132,7 +132,7 @@ void CombatSnapshot(const TrainerContext& c) {
     const bool effective=combat::GuardContext(c);
     const bool lethal=effective&&combat::guard.mode==combat::GuardLethalOnly;
     const uint64_t owner=effective?combat::guard.owner:0;
-    // Toggles show the effective guard of either owner in their own mode; 483 is 0 off, 1 full, 2 lethal-only.
+    // Toggles show the effective guard of either owner in their own mode; 500 is 0 off, 1 full, 2 lethal-only.
     SnapshotValue(106,effective&&!lethal?1:0);
     SnapshotValue(combat::LethalGuardSlot,lethal?1:0);
     SnapshotValue(combat::GuardModeSlot,lethal?2:effective?1:0);

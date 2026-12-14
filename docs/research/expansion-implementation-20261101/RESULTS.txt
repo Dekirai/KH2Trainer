@@ -1,0 +1,109 @@
+KH2 Trainer 0.12.26 – REA-Erweiterung
+Stand: 2026-11-02. Die vollständigen Paketprüfungen stehen im Ordner Validation.
+
+Neue Funktionen
+
+1. Kamera: Orbit um einen festen Fokus, einzelne Orbit-/Dollyschritte und eine
+   einmalige Distanzvorgabe für die normale Verfolgerkamera. Der normale
+   Kollisionspfad bleibt bei der Distanzvorgabe aktiv. Linker/rechter Orbit und
+   nahe/weite Kamera sind auch als Twitch-Rewards eingebaut.
+2. Kampf: aktuell zulässige Beschwörungen, Partner-Limits und die angebotene
+   Kampfreaktion anfordern; einen geeigneten Gegner auf einen Verbündeten
+   ablenken; ein gerade bestehendes geeignetes Angriffsobjekt zurückziehen.
+   Beschwörungen/Limits verwenden ihre normalen Voraussetzungen. Die vorhandenen
+   freien Drive-Formen sind eine separate Funktion.
+3. Gegnertraining: aktuelle registrierte Aktion erneut anfordern und ihren
+   tatsächlichen Skriptnamen anzeigen; geeignete normale Gegner einmal schieben
+   oder heranziehen. Die Bewegung läuft durch die normale Spielphysik.
+4. Missionscombo: aktuelle Missionscombo erhöhen oder zurücksetzen. Der bisherige
+   Höchstwert bleibt erhalten. Dies ist nicht Soras Angriffskette.
+5. Gummi: begrenzte seitliche/vertikale Turbulenz mit nativer Drehreaktion.
+6. Bild: echte weiße/schwarze Überblendung sowie zeitweise Rotation des gerenderten
+   Bildes. Flashbang bleibt auf Helligkeit 5000; die Weißblende ist ein eigener
+   Mechanismus. Story- und Verwandlungseffekte haben Vorrang.
+7. Sound: einen vorhandenen Index der geladenen Effektbank spielen. Ein eigener
+   Sound endet spätestens nach drei Sekunden; fremde Spielsounds bleiben erhalten.
+8. Temporäre Gegnerverstärkung: zusätzliche Gegner desselben Typs wie das
+   anvisierte Ziel. Unterstützt werden die zwei geprüften Typen M_EX010 und
+   M_EX050 mit bereits geladenen Ressourcen; höchstens drei Zusatzgegner und
+   maximal 120 Sekunden je Auftrag. Ihr normales Entfernen kann länger dauern.
+   Ein Sieg kann normale EXP und Drops geben. Manuelles Stoppen betrifft nur
+   manuell erzeugte Gegner, Twitch verwaltet seine eigenen Gegner getrennt.
+
+Zusätzliche interessante Erkenntnisse
+
+Der Bilddreheffekt gehört zum vorhandenen Screen-Compositor. Die Drehung lässt
+sich deshalb getrennt von Soras Kamera nutzen. Geteilte Effektwerte dürfen jedoch
+nicht dauerhaft übernommen werden: Drive- und Storysequenzen verwenden sie
+ebenfalls. Der Trainer setzt seine Parameter nur während des normalen Draws und
+gibt sie direkt danach zurück. Ein Twitch-Erfolg benötigt einen bestätigten Draw.
+Siehe combat/screen-spin-implementation-report.txt.
+
+Ein Gegnerkonstruktor allein erzeugt noch keinen korrekt initialisierten Gegner.
+STATUS und Aktionsregistrierungen entstehen durch Event0 des Gegnerskripts.
+Für M_EX010 und M_EX050 wurden die vollständigen Event0-Pfade modelliert: je
+genau eine STATUS-Bindung und 26 bzw. 27 Aktionsregistrierungen. Die Modelle prüfen
+alle 256 Werte einer eingelesenen nativen Bytebedingung; sie sind keine beobachtete
+Spielausführung. Andere Gegnertypen sind daraus nicht pauschal freigegeben.
+Siehe world/REINFORCEMENT_CONTRACT.txt und die zugehörigen Modellzeugen.
+
+Auch das Entfernen eines Gegners hat mehrere Stufen. Der Anforderungsweg stoppt
+seine laufenden Systeme; danach prüft das Spiel verbleibende Referenzen, bevor
+es finalisiert. Ein direkter Finalizeraufruf wäre keine gleichwertige Abkürzung.
+Diese Unterscheidung ist für begrenzte Trainingsgegner und spätere Wellen relevant.
+
+Für Gegnerbewegung existieren unterschiedliche Felder: Ein Sollbewegungsvektor
+kann von der Gegneraktion wieder überschrieben werden. Ein separater Einmalimpuls
+wird dagegen durch die normale Physik verarbeitet und anschließend genullt.
+Der Trainer verwendet diesen zweiten Weg. Eine bestätigte Updategrenze beweist
+keine bestimmte sichtbare Strecke: Kollision und spätere Aktionen wirken weiter.
+Siehe scripts/report.txt.
+
+Der scheinbar passende Zielzeiger eines Gegners ist nicht zwingend sein AI-Ziel.
+Ein untersuchter Zeiger wirkt auf Todes-/Belohnungsverarbeitung; ein anderer
+gehört zur Zielauswahl. Die Ablenkung nutzt nur den geprüften Auswahlpfad.
+Genies Beschwörungslogik enthält außerdem einen Nullteilerfall, wenn keine
+passende Form freigeschaltet ist. Die neue Anfrageprüfung schließt ihn aus.
+Siehe combat/implementation-report.txt.
+
+Bei der Leistungsprüfung wurde eine quadratische Suche in der Angriffsobjektliste
+entfernt. Ohne Angriffsobjekte des Zielgegners entfällt die globale Liste komplett;
+sonst ist die Prüfung begrenzt und linear. Neue Anzeigen nutzen den vorhandenen
+100-ms-Snapshot. Daraus wird kein gemessener Live-FPS-Gewinn abgeleitet.
+
+Was die Analyse nicht belegt
+
+Die Untersuchung ist auf konkrete Mechanismen und ihre verwendeten Grenzen
+gerichtet. Sie behauptet weder vollständiges Verständnis aller Spielfunktionen
+noch, dass es nichts Interessantes mehr zu finden gibt. Freie Bossphasen,
+beliebige Spawns, universelle Ressourcen-Nachladung, dauerhafte Kamerakollisions-
+abschaltung und zusätzliche Cheats allein aufgrund von Debuglabels sind nicht
+als allgemeine Funktionen belegt und werden nicht als solche angeboten.
+
+Es fand kein Live-Test in KH2 und kein Test mit echten Twitch-Einlösungen statt.
+Die Tests verwenden private Speicherobjekte und unsichtbare Oberflächen-Fixtures.
+Ein angenommener Kampfbefehl ist keine bestätigte sichtbare Animation; eine
+verbrauchte Gegneraktion ist kein bestätigter Animationsabschluss. Die EXE und
+der Spielstand des Nutzers werden durch diese Prüfungen nicht verändert.
+
+Quellen und Identität
+
+Original-SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Die private Analyseansicht unterscheidet sich nur durch acht COM-Headerbytes
+bei Dateioffset0x260. Code- und Datenbereiche sind identisch. Sie wurde nicht
+ausgeführt und wird nicht als Ersatz für die Spiel-EXE ausgeliefert.
+
+evidence/manifest.json enthält die übernommenen Dossiers mit SHA256 und
+Evidence-IDs. evidence/implementation/original-instruction-verification.json
+prüft die erfassten Instruktionsköpfe unabhängig gegen die Originaldatei.
+Lücken, Datenbereiche und unbekannte Abdeckung bleiben ausdrücklich enthalten.
+Der spätere REA-Sitzungsexport enthält nur Aufrufe nach dem Werkzeugneustart;
+die früheren Einzeldossiers werden getrennt aufbewahrt.
+
+Die neue Runde umfasst 158 erfasste native Funktionen mit 7658 unabhängig
+decodierten Instruktionsköpfen. Das ist eine begrenzte Untersuchungsmenge und
+keine Aussage über den Anteil vollständig verstandener Spielfunktionen.
+
+Vor dem Verbinden mit 0.12.26 muss KH2 neu gestartet werden, damit die neue
+Bridge mit dem erweiterten Protokoll geladen wird.

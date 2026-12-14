@@ -72,8 +72,12 @@ int main() {
         (shared.supportedCapabilities[492/64]&(uint64_t(1)<<(492%64)))!=0&&
         (shared.supportedCapabilities[493/64]&(uint64_t(1)<<(493%64)))!=0&&
         (shared.supportedCapabilities[498/64]&(uint64_t(1)<<(498%64)))!=0&&
-        (shared.supportedCapabilities[499/64]&(uint64_t(1)<<(499%64)))==0,
-        "shipping capabilities485..498 are advertised and adjacent499 remains reserved");
+        (shared.supportedCapabilities[499/64]&(uint64_t(1)<<(499%64)))!=0&&
+        (shared.supportedCapabilities[500/64]&(uint64_t(1)<<(500%64)))!=0&&
+        (shared.supportedCapabilities[501/64]&(uint64_t(1)<<(501%64)))!=0&&
+        (shared.supportedCapabilities[509/64]&(uint64_t(1)<<(509%64)))!=0&&
+        (shared.supportedCapabilities[510/64]&(uint64_t(1)<<(510%64)))==0,
+        "shipping capabilities485..509 are advertised and adjacent510 remains reserved");
     At<unsigned>(ComboRva+68)&=~2u;TrainerFrame();
     Check((At<unsigned>(ComboRva+68)&2)==0,"an acknowledged wire sequence cannot replay the request");
     for(float timer:{10.f,50.f}) {

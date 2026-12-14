@@ -7,7 +7,7 @@ public static class MovementProtocol
 {
     public const uint Magic = 0x31564F4D;
     public const ushort Schema = 1;
-    public const int RequiredBridgeVersion = 4, Command = 1466, CapabilitySlot = 466;
+    public const int RequiredBridgeVersion = BridgeProtocol.Version, Command = 1466, CapabilitySlot = 466;
     public const int RequestOffset = 1024, ResponseOffset = 1152, RequestSize = 128, ResponseSize = 192;
 
     public static bool ValidValue(int field, float value) => float.IsFinite(value) && field switch

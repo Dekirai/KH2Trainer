@@ -91,7 +91,7 @@ internal static class MovementProtocolTests
 
     private static void SnapshotChecks(Action<bool, string> check)
     {
-        var s = new TrainerSnapshot { Connected = true, SceneReady = true, Status = 1, ProtocolVersion = 4 };
+        var s = new TrainerSnapshot { Connected = true, SceneReady = true, Status = 1, ProtocolVersion = BridgeProtocol.Version };
         void Slot(int n, double v) { s.Values[n] = v; s.Valid[n / 64] |= 1UL << (n % 64); s.Supported[n / 64] |= 1UL << (n % 64); }
         Slot(456, 1); Slot(457, 2); Slot(458, 0); Slot(459, 1); Slot(463, 100);
         Slot(466, 1); Slot(467, (uint)Identity.Generation); Slot(468, (uint)(Identity.Generation >> 32));
@@ -119,7 +119,7 @@ internal static class MovementProtocolTests
     {
         public readonly int Pid = Random.Shared.Next(10000000, int.MaxValue);
         public readonly MemoryMappedFile Map; public readonly MemoryMappedViewAccessor View;
-        public Fixture(int version = 4)
+        public Fixture(int version = BridgeProtocol.Version)
         {
             Map = MemoryMappedFile.CreateNew(BridgeProtocol.MappingPrefix + Pid, BridgeProtocol.MappingSize);
             View = Map.CreateViewAccessor(); View.Write(0, BridgeProtocol.Magic); View.Write(4, version); View.Write(12, 1);
@@ -142,7 +142,8 @@ internal static class MovementProtocolTests
 
     private static async Task TransportChecks(Action<bool, string> check)
     {
-        using (var old = new Fixture(3)) Reject(() => { using var ignored = new BridgeConnection(old.Pid); }, "protocol4 host rejects old bridge rather than falling back", check);
+        foreach (int version in new[] { 3, 4 })
+            using (var old = new Fixture(version)) Reject(() => { using var ignored = new BridgeConnection(old.Pid); }, $"expanded protocol rejects old bridge version{version} rather than falling back", check);
         using var f = new Fixture(); var client = new MovementClientSession();
         using var bridge = new BridgeConnection(f.Pid, client);
         await RejectAsync(() => bridge.ExecuteAsync(1466, []), "generic command1466 is prohibited", check);
@@ -179,7 +180,7 @@ internal static class MovementProtocolTests
         check(next.PendingMovement == reconnect, "same client preserves outstanding publication across reconnect");
         f.Complete(reconnect); check((await next.ResolveMovementAsync(reconnect)).Acknowledged, "reconnect copies late receipt before any new publication");
         await RejectAsync(() => next.ResolveMovementAsync(reconnect), "settled or foreign handle cannot steal another result", check);
-        check(next.ReadSnapshot().ProtocolVersion == 4, "snapshot exposes negotiated protocol version");
+        check(next.ReadSnapshot().ProtocolVersion == BridgeProtocol.Version, "snapshot exposes negotiated protocol version");
         using var ambiguousCancellation = new CancellationTokenSource();
         var ambiguousTask = next.ExecuteMovementAsync(Acquire(), ambiguousCancellation.Token); var ambiguous = await f.AwaitRequest(reconnect.Sequence);
         ambiguousCancellation.Cancel(); await ambiguousTask; f.Complete(ambiguous, new byte[192]);

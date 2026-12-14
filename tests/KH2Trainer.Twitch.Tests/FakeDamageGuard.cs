@@ -36,7 +36,7 @@ internal sealed partial class FakeGame
             return new(true, new(MovementInstance, MovementGeneration), state, mode, mode != DamageGuardMode.Off ? guardOwner : 0);
         }
     }
-    // Each manual toggle shows only its own mode; slot 483 names the mode of whichever owner holds the guard.
+    // Each manual toggle shows only its own mode; slot 500 names the mode of whichever owner holds the guard.
     private void PublishGuard(DamageGuardMode mode)
     {
         Set("player_damage_guard", mode == DamageGuardMode.Full ? 1 : 0);

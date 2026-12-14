@@ -1,0 +1,89 @@
+Enemy reinforcements: managed host, UI and Twitch integration
+2026-11-02
+
+Implemented host contract
+Start1680 sends duration1..120, ownerLow,ownerHigh,bridgeLow,bridgeHigh.
+Stop1681 sends ownerLow,ownerHigh,bridgeLow,bridgeHigh. Manual controls expose
+only duration; empty stop arguments select the native manual-owner scope.
+Native admission is restricted to the currently locked, already loaded eligible
+M_EX010/301 or M_EX050/303. No UI supplies arbitrary object IDs or memory pointers.
+Friendly enemy-name mappings were not proven, so product wording claims two
+supported enemy types rather than inventing names. Native maximum is three
+occupied leases total, including initializing and departing objects.
+
+ReinforcementSnapshot decodes all three stride8 entries690/698/706 and bridge
+714/715 from one fresh protocol5 publication. States0empty,1initializing,2active,
+3retiring; each entry contains owner64,remainingseconds,objectID,generation64 and
+reservedzero. Empty entries must be entirelyzero. Nonempty entries require
+object301/303,nonzerouniquegeneration; nonzeroowners must beunique,manualzero may
+appear more than once. Only state2 may report nonzero remaining time, bound120s.
+Aggregate682count/687initializing/688retiring/689manual must match entries;
+ready683 cannot be true at full capacity.684serial/685outcome are observed but
+never used to confirm a particular redemption, since another request may
+overwrite the global last result.686 is intentionally unsupported.
+
+Ownership and uncertain commands
+Each Twitch redemption creates one cryptographically random nonzero64-bit owner.
+The host records current bridge identity before publishing the start, never
+retries that start, and only fulfills after its own owner is observed in state2.
+It then records that lease's64-bit generation. Initialization or an ACK alone
+does not prove successful delivery. Failed or unconfirmed starts refund and
+retain owner-specific cleanup intent.
+
+Cleanup sends an ordered owner-specific1681 even when an earlier snapshot shows
+no entry: a timed-out start may still be queued behind the missing ACK. A stop
+exception, absent publication, disconnect or state3 leaves cleanup durable.
+Only acknowledged stop plus fresh owner absence, or positive evidence of another
+bridge/generation, retires that intent. A new bridge/generation is left untouched.
+Active useful time pauses during observation gaps. Native retirement or absence
+ends the host effect; no maintain path respawns the enemy. Cleanup continues
+while player control is unavailable and beyond the ordinary restoration timeout.
+
+The single new timed reward is enemy-reinforcements, default30s,max120s,cost1800,
+with no extension. Existing same-group scheduling queues another redemption.
+Native capacity remains3 so manual leases and one Twitch owner can coexist.
+StopAll releases only the actual Twitch owner and refunds waiting redemptions.
+Manual dismissal cannot release Twitch leases.
+
+Gameplay semantics shown to users
+World's lifecycle review confirms normal kill rewards are not suppressed:
+419B40 normal-death path calls40B5A0/3F8310. Therefore the manual action is marked
+ChangesProgression=true and the reward ChangesSaveData=true. Both user-facing
+descriptions say defeating reinforcements can grant normal EXP and drops.
+No quantities or encounter-script outcomes are promised. Normal living TTL
+retirement does not itself invoke the native killed-enemy reward branch.
+
+Files
+Core: ReinforcementSnapshot.cs; removed unusedNativeRequestKind.Reinforcement7.
+Twitch: ReinforcementEffectLease.cs,ReinforcementEffectContext.cs; IGameControl
+typedproperty, EffectContext durable cleanup/Restore, EffectEngine lifecycle
+integration, ExpansionEffectCatalog definition.
+App: TrainerGameControl coherent decoder, FeatureVm fresh ownership admission,
+navigation tabCombat/Reinforcements,8 catalog entries and result labels.
+
+Validation
+Core executable:3936 passed,0 failed. Includes missing/unsupported/nonfinite
+fields, all3positions and4states,duplicateowners/generations,manualconcurrency,
+emptyentryzeros,aggregateconsistency,stale/protocol/disconnect/uptimewrap.
+Twitch executable:3880 passed,0 failed. Includes fullcatalog/defaultprompt
+validation inEnglish/German,initializeddelivery,manualcoexistence,capacity,
+missingreadiness,accepted-only/pendinginit,late/lostACK,orderedstop,durableretiring
+cleanup/loading,observationgaps,bridge/generationreplacement,disconnect,
+samegroupqueue/StopAll and revalidationfailure.
+Actual TrainerGameControl adapter tests preserve fullUInt64 halves, read one
+coherent publication, refresh after uncertainACK and reject disconnected cache.
+Full offscreenUI:456features,100rewards,zero bindingerrors/windows. Expansion
+subset:150checks,65entries,8renders includingCombat/Reinforcements. Manual
+duration-only1680 and ownerless1681 payloads are asserted; Twitch/manual cleanup
+separation,retiringownership,missingidentity andreadyflags are checked.
+
+Logs:
+artifacts/rea-implementation-20261101/combat/reinforcement-core-tests.txt
+artifacts/rea-implementation-20261101/combat/reinforcement-twitch-tests.txt
+artifacts/rea-implementation-20261101/combat/reinforcement-ui/report.json
+
+All checks are isolated synthetic-memory/host fixtures and offscreenWPF.
+No KH2 startup/attach/injection, real Twitch redemption or save write occurred.
+Native implementation/production closure belongs to the coordinated script/world
+agents and is documented separately. The host tests do not substitute for live
+enemy behavior or final gameplay/performance validation.

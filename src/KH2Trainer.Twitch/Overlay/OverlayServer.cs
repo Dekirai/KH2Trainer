@@ -8,7 +8,7 @@ namespace KH2Trainer.Twitch;
 
 public sealed record OverlayEffect(string Key, string Title, string Viewers, string? Detail, double Remaining, double Duration, string Color, bool Image, bool Starting);
 public sealed record OverlayQueued(string Id, string Key, string Title, string Viewer, string Status, string Color, bool Image);
-public sealed record OverlayEvent(long Time, string Key, string Text, string Color, bool Image);
+public sealed record OverlayEvent(long Time, string Key, string Text, string Color, bool Image, bool WrapText = false);
 public sealed record OverlayState(IReadOnlyList<OverlayEffect> Active, IReadOnlyList<OverlayQueued> Queue, IReadOnlyList<OverlayEvent> Events);
 
 /// <summary>

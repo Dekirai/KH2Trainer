@@ -1,0 +1,108 @@
+Neue Trefferfenster-Funktionen: konkrete Zulassung statt alter Timer-Restores
+02.11.2026. Forschung für die nächste Integration; v0.12.27 bleibt unverändert.
+
+Der aktuelle Katalog enthält509 Einträge. Die Profile attack.brush/dice/card
+ändern ausgewählte globale atkp-Zeilen; combat.mechanics_* verändert echte
+Trefferbewegung beziehungsweise wiederholt natürlich gestartete Kontaktaktionen.
+Keine dieser Funktionen steuert das empfängerbezogene Gruppenfenster oder die
+vier nativen Freigabetimer. Die vorliegende Runde schließt dafür neue Grenzen.
+
+1. Exakte IDs und Ownerbindung
+
+3CF400 arbeitet auf dem globalen Belegtbitmap2A24AD0 und dem Umlaufzähler2A24AF8.
+Bei gültigem Umlaufzähler0..254 vergibt es eine freie ID1..255; nach256 belegten
+Versuchen liefert es0. Das ist kein allgemeiner NULL-Fehlerpfad:3CF830 speichert
+die0 ohne eigene Prüfung nachATTACK+32. In einer Timerzelle bedeutet ID0 zugleich
+frei; deshalb kann ein solcher Kontakt ein ID-Bit setzen, dessen Timer nie als
+belegt verarbeitet wird. Neue Eingriffe müssen0 und IDs>255 ausschließen.
+Explizit übergebene IDs setzenATTACK+8 Bit0x400; ihre Lebenszeit ist nicht die
+automatisch vergebene ID-Lebenszeit und wird für die geplanten Controls abgelehnt.
+
+3CF490 ist der getrennte Gruppennummer-Erzeuger: Er erhöht den gespeicherten Wert
+und springt bei signedErgebnis>0x10000000 auf256. Das ist nicht der ID-Pool.
+Die native Initialisierung dieses Zählers wird hier nicht zusätzlich behauptet.
+Parametertabellenbyte44 kann eine feste Gruppe liefern; incomingGruppe255
+umgeht den Gruppenfenstertest, ohne alle ID-Sperren auszuschalten.
+
+Neue3D2440-Evidenz schließt den Owner:3D2DA0 ruft3D2440(Actor+3088,Actor).
+3D2440 ruft3CF0F0(manager+136,Actor), also genauActor+3224. Der Konstruktor
+registriert diese84-Byte-Struktur in2A24AC0/8 über packedNext+80 und schreibt
+den codierten Actor an+0. Er leert ID-Bitmap, Gruppe, Zähler, Fenster und die
+vier Slot-IDs. Er nullt NICHT alle freien Timerfloats. Ein Validator darf daher
+nicht verlangen, dass ein freier Slot zusätzlich einenFloat0 besitzt.
+
+2. Ein abgewiesener Kontakt kann trotzdem die Timer verändern
+
+3CF600 entscheidet das Acceptbyte zunächst anhand Kategorie, ID-Bit und Gruppe.
+Nur bei Accept1 verändert es Gruppen-/Serienzähler und setzt beiOwner1736&4
+Fenster+44 auf30. Danach laufen die Auswahl3EB230, die erste freie Timerzelle
+und die ID-Bitsetzung unabhängig von Accept weiter. Ein Accept0 ist deshalb
+kein Beweis, dass die Liste unberührt blieb. Geplante Änderungen greifen nur
+nach bestätigtemAccept1; sie verändern weder das Acceptbyte noch den Zeilenreturn.
+
+Die vier Zellen haben relativeOffsets48/52,56/60,64/68,72/76. Eine nichtnull
+Parametertimer-WORD38 belegt den ersten freien ID-Slot. Sind alle vier belegt,
+entsteht kein fünfter Timer, das ID-Bit wird aber dennoch gesetzt. Timer0 bedeutet
+ebenfalls keine erneute Freigabe, nicht einen besonders schnellen Wiederholtreffer.
+
+3. ID-Reuse macht einen späteren Timer-Restore unsicher
+
+Die bereits originalgebundene3CFB10-Destruktion gibt beiBit0x400==0 das globale
+ID-Bit frei und löscht über3CF7F0 die Empfangsbits. Der Actor-Sweep ist gefiltert:
+Actor1736&2 muss gesetzt und288&0x10080000 muss frei sein.3CF7F0 löscht nur das
+Bit; alte Timerzellen bleiben bestehen. Wird dieselbe dynamische ID vor deren
+Ablauf erneut vergeben, können zwei Timer derselben ID vorliegen. Der alte kann
+das neue Empfangsbit vorzeitig löschen. Das Modell zeigt diesen lokalen Ablauf
+unter explizit angenommener Wiedervergabe; es behauptet keine im Spiel beobachtete
+Fehlersequenz. Ein späterer Vergleich allein vonSlot-ID undTimerwert beweist
+keine Angriffsgeneration und reicht für einen Trainer-Restore nicht aus.
+
+4. Drei konkret umsetzbare Eingriffe
+
+Als Grenze eignet sich ausschließlich der direkteCall bei3D23FC→3CF600 innerhalb
+des echten Actor-Kontaktwegs3D23C0, nach der normalen3D2060-Zulassung und vor dem
+Hit-Erzeuger3D12C0. RCX istActor+3224, RDX der aktuelleAngriff, R8 dasAcceptbyte;
+RAX bleibt die native ausgewählte Parameterzeile. Rückkehradresse ist3D2401.
+Ein Wrapper muss Original genau einmal aufrufen und lokale Vorher/Nachher-Werte
+prüfen. Der späte Descriptor-Hitcallback sieht diese Entstehungsgrenze nicht.
+
+- Gruppenfenster: ausschließlich frisch nativ gesetztes30 mitFaktor0..4 ändern.
+  Ohne tatsächlichenOwnerflag4 undAccept1 keineÄnderung. Gleiche/incoming255-Gruppe,
+  Kategorieausnahmen, ID-Sperren und Motion10..39-Pause bleiben native Regeln.
+- Wiederholabstand: nur einen nachweislich frisch belegten Slot auf25..100Prozent
+  verkürzen, Minimum1nativeEinheit. KeineVerlängerung mit vergrößertem Alt-ID-Fenster.
+- Einmaltreffer: den frisch angelegten Slot wieder freigeben, sein ID-Bit jedoch
+  stehenlassen. Die normale dynamischeAttack-Destruktion beendet diese Sperre.
+  Nicht die gesamteListe nullen und keinehistorischeZelle später restaurieren.
+
+FürTimeränderungen muss derselbeID-Wert vor dem Originalaufruf in keinem dervier
+Slots stehen; der vorher erste freieSlot muss hinterher genauID undausgewählten
+WORD38-Float enthalten. ID1..255, globaleBelegung, eindeutigeslebendesAttackobjekt,
+Bit0x400frei, typedActor-/Listenbindung undGeneration bleiben weitereZulassungen.
+DieSession begrenzt zukünftigeTransformationen; bereits native übernommeneWerte
+werden beiStop nicht in einen inzwischen wiederverwendetenSlot zurückgeschrieben.
+
+Die5-ByteCALL-Instruktion überquert eine16-Byte-Grenze. Ein ungesicherterMehrbyte-
+Patch ist daher kein zulässigerShortcut. Vorgesehen ist nur das ersteByte als
+Breakpoint, mit gepinntemVEH/Modul, exakt emuliertemCALL-Stackeintritt, Original-
+Displacementprüfung, besitzspezifischer1-Byte-CAS-Rücknahme und Inflight-Routing.
+Diese Architektur ist ein Implementierungsplan, noch kein Forschungstestresultat.
+Die Implementierung samt Tests erhält eigene next-implementation-Belege.
+
+Prüfung
+
+17Dossiers (5neu,12wiederverwendet),865 gemeldeteInstruktionsköpfe unabhängig aus
+demOriginalPEdecodiert;4ältereFunktionsbereiche bytegleich;10direkteCallkanten
+geprüft. REA liefert keine vollständigenFunktionsbereichs-/transitivenClosure-
+Garantien.65.400 lokaleModellprüfungen:65.280 begrenzteAllocatorfälle,18Control-
+Verläufe,64Guardkombinationen sowie konkreteAblehnungs-/Reuse-/Slotgrenzen.
+Modelle führen keinen nativenSpielcode aus; keinLive-Timing oder tatsächlicher
+Gameplayfehler wird daraus behauptet. Kein Produkt-/Save-/Twitch-Eingriff.
+
+Repro aus Repository:
+  py -3 -B artifacts/rea-next-20261102/combat/model_contact_windows.py
+  py -3 -B artifacts/rea-next-20261102/combat/verify_contact_windows.py
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Nachweise: artifacts/rea-next-20261102/combat/contact-models.json undverification.json.

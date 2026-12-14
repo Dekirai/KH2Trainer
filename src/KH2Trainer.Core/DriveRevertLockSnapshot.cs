@@ -9,7 +9,7 @@ public readonly record struct DriveRevertLockSnapshot(bool Available, int State,
 
     public static DriveRevertLockSnapshot FromSnapshot(TrainerSnapshot snapshot, uint now)
     {
-        if (snapshot.ProtocolVersion != 4 || !GameplayState.HasFreshPublication(snapshot, now) ||
+        if (snapshot.ProtocolVersion != BridgeProtocol.Version || !GameplayState.HasFreshPublication(snapshot, now) ||
             !Integer(snapshot, 488, 2, out uint state) ||
             !Integer(snapshot, 489, uint.MaxValue, out uint ol) || !Integer(snapshot, 490, uint.MaxValue, out uint oh) ||
             !Integer(snapshot, 491, uint.MaxValue, out uint bl) || !Integer(snapshot, 492, uint.MaxValue, out uint bh)) return Unavailable;

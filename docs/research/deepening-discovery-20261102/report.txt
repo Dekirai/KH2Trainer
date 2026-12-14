@@ -1,0 +1,205 @@
+KH2: konkrete Trefferfolgen, Animationssignale und Gegnerstart
+Weitere Untersuchung vom 2. November 2026 nach followup-discovery-20261102
+
+Diese Runde vertieft die vorherigen Ansatzpunkte anhand konkreter Originaldaten.
+Es wurden keine Trainerfunktionen hinzugefügt. Die Ergebnisse unterscheiden
+statisch belegte Abläufe, Modelle und weiterhin erforderliche Laufzeitprüfungen.
+
+1. Tatsächliche Mehrfachtrefferfolgen aus der Originaldatei
+
+Die native Ladefolge ist nun bis zu 00battle.bin, BAR-Typ2/Tag atkp und dem
+Zeiger auf die 48-Byte-Zeilen nachvollzogen. Der Eintrag enthält 2.713 Zeilen
+in 2.222 Gruppen; 430 Gruppen bestehen aus mehreren Zeilen. Die vollständige
+Datei entspricht dem bereits geprüften Originalpaket. Die neue Untersuchung
+wertet die konkreten Zeilen aus, statt ihre Wirkung nur aus dem Code abzuleiten.
+
+Beispiele mit rohen Tabellenkeys, nicht mit geratenen Namen von Angriffen:
+
+  Key 0:553: Wiederholungswerte 16,14,12,10,10,8,8,6,6,6,4,... .
+             Diese originale Folge beschleunigt die Wiederfreigabe schrittweise.
+  Key 0:53:  Vier Stufen mit Timer 4, danach Timer 0 und anderer Schadenskoeffizient.
+  Key 0:23:  Koeffizienten 50,0,25,0,25,... bei Timer 8.
+  Key 0:40:  Abwechselnd Koeffizient 25 und 0 bei Timer 10.
+
+Die Zeitwerte sind native Einheiten; Koeffizienten sind keine direkten HP-Zahlen.
+Timer 0 bedeutet hier: keinen neuen Wiederholungstimer eintragen. Das bereits
+gesetzte Attack-ID-Bit wird dadurch nicht sofort frei. Unter den dokumentierten
+Modellbedingungen kann die Serie deshalb enden, bis ein anderer nativer Pfad
+den Eintrag freigibt. Ein Nullkoeffizient kann im normalen Schadenszweig einen
+Ausgangsschaden von 0 liefern, während ein Hitdatensatz mit Reaktions- und
+Effektinformationen weiterhin entsteht. Ein Kontakt ist dadurch nicht automatisch
+wirkungslos.
+
+Außerdem ist ein Sonderfall für korrekte Anzeigen belegt: Bei Key 0:1078 bleibt
+die Basiszeile in manchen Fällen ausgewählt, obwohl eine einfache Prüfung auf
+gerade/ungerade Zähler sie ausschließen würde. Das native Verfahren prüft nur
+Folgezeilen und behält sonst seine Basis. Ein unabhängiges Gegenmodell stimmt
+für 35.552 Gruppen-/Zählerfälle überein, einschließlich möglicher bsearch-Gleichstände.
+
+Die ausgewählte Tabellenzeile wurde bis zum Hitdatensatz verfolgt: Zeilenverweis,
+Schadensberechnung sowie ursprünglicher und wirksamer Reaktionscode sind getrennt.
+Die sichtbare Combozahl, der Tabellenkey und der Empfängerzähler sind verschiedene
+Größen; dazwischenliegende andere Treffer können die Auswahl verändern.
+
+Mögliche Funktionen: ein genauer Mehrfachtreffer-Analyzer, eine Vorschau der
+originalen Trefferfolge oder später begrenzte Änderungen von Wiederholungstempo
+und Abschlussstufe. Die globale Tabelle ist gemeinsam genutzt und enthält auch
+Reaktions-/Ressourcenwerte. Ein pauschaler Tabellentausch wäre deshalb kein
+isolierter Geschwindigkeitsregler. Sichtbare Angriffnamen und die vollständige
+Bedeutung aller 48 Bytes bleiben offen.
+
+2. M_EX950: vorbereitete Varianten und echte Animationsereignisse
+
+Die btl_brush-/btl_dice-/btl_card-Aktionen sind unterschiedlich vorbereitet.
+Brush beginnt mit Laufbewegung und fordert seinen Angriff nur in einem
+Zufallszweig an. Card beginnt mit einer Schrittaktion und besitzt getrennte
+Zufallsentscheidungen für Pause und Angriff. Dice verwendet zuerst die Folge
+move_fly, fly_fall und atk_dice. Ein unmittelbarer atk-Aufruf bildet diese Abläufe
+nicht vollständig nach.
+
+Der zuvor als zusätzliche Motion betrachtete Native1:13 legt tatsächlich eine
+Motion in eine Warteschlange. atk_dice kann Motion154 hinter Motion202 einreihen.
+Die gerade angezeigte Motion-ID beschreibt deshalb nicht automatisch die
+gesamte noch ausstehende Aktion. Die Skriptbedingungen lesen außerdem zwei
+verschiedene Animationssignal-Bytes: ein Intervallsignal und ein Punktsignal.
+Im untersuchten originalen Dice-Ablauf sind das Intervall [0,168) und ein
+Hide-Punkt bei 132 konkret belegt; sie sind Animationswerte, keine Sekundenangaben.
+Normale und Fly-Motionbanken sowie die relevanten nativen Sprungtabellenzeilen
+wurden dafür separat geprüft. Die Hide-/Show-Aufrufe betreffen den Modellzustand;
+aus ihren Namen wird keine allgemeine Sichtbarkeitsfunktion abgeleitet.
+
+Mögliche Funktionen: die nächste natürliche Kampfroutine eines Gegners wählen,
+Training einzelner
+Angriffsphasen und eine Anzeige von Vorbereitung, Motion-Warteschlange und
+Triggerzustand. Dafür müssen Unterbrechungen und der zugehörige Cleanup beachtet
+werden. Ein Callback kann eine Aktionsfolge beeinflussen; ein gestarteter
+Skripteintrag beweist weder einen ausgeführten Angriff noch dessen Abschluss.
+
+3. Zusätzliche Verstärkungen: was nach Event0 noch benötigt wird
+
+M_EX020 fordert in Event1 appear_shadow an, M_EX060 appear. M_EX060 liest dabei
+einen weiteren Parameter bei Actor+2556 und wählt seine Folgeaktion entsprechend.
+Das ist ein anderer Parameter als der bereits untersuchte Event0-Wert bei+2552.
+
+Die Erscheinungsvariante liest zudem ein Byte aus einem gebundenen Datensatz
+bei Actor+2544. Fehlt dieser Datensatz, liefert der Getter -1. Die genaue Herkunft
+dieser Bindung ist in dieser Runde nicht vollständig geschlossen; sie wird nicht
+als bewiesener beliebiger Raumdatensatz ausgegeben. Nur Typ und Position eines
+geladenen Gegners zu übernehmen reproduziert seine Erscheinungsvariante nicht
+zuverlässig und überträgt die dafür verwendeten Zusatzparameter nicht.
+
+Die originalen Motionbanken von M_EX020/M_EX060 sind neu vollständig gegen
+die installierten Pakete verglichen. Sieben ausgewählte Motion-Einträge und ihre
+Trigger-Einträge wurden in den Originalbanken geprüft; einige Trigger-Einträge
+sind leer. Das belegt die Dateien, noch keine vollständige Ressourcenabdeckung,
+erfolgreiche Bindung oder Bewegung eines neu erzeugten Actors.
+
+Auch der native Updateweg wurde genauer getrennt: Beim passenden Enemy-Descriptor
+führt Slot32 über419B10 zu3B4460. Dort wird zunächst die Parent-VM abgearbeitet;
+nur wenn sie nicht beendet ist, folgt der Actioncontroller. Ein anderer allgemeiner
+Descriptor benutzt3B2D60; dieser Vergleich wurde ausdrücklich nicht mit dem
+Enemy-Callback gleichgesetzt. Weitere Updatebedingungen können einen Tick
+verhindern. Abgeschlossene Initialisierung bedeutet daher nicht automatisch
+sofortige KI-Ausführung.
+
+Die bestehenden Startprüfungen decken Menü- und Cutscenezustände bereits ab.
+Neu herausgearbeitet wurden insbesondere die typabhängige Enemy-Update-Maske,
+spätere Zustandswechsel, Erscheinungsparameter und konkrete erste Motionpfade.
+Mögliche Funktionen: weitere gezielt vorbereitete Verstärkungen und bessere
+Diagnosen, weshalb ein erzeugter Gegner wartet oder seine Startaktion nicht
+fortsetzt. Erfolgreiche Allokation, Ressourcenbindung, Szene und Entfernen
+benötigen weiterhin eigene Implementierungs- und Laufzeitprüfungen.
+
+4. Gruppensignale: unmittelbare Wirkung, wartende Wirkung und Abbruch
+
+Die frühere Untersuchung fand den globalen 64er-Pool und einen verzögerten
+Signalslot je Actor. Die folgenden zusätzlichen Einzelheiten sind jetzt in
+einem begrenzten Zustandsmodell dokumentiert:
+
+  - Zwei verzögerte Signale überschreiben denselben Empfängerslot. Das spätere
+    ersetzt Name, Ursprung und Restzeit; sie laufen nicht unabhängig parallel.
+  - Der unmittelbare Signalweg schreibt diesen wartenden Slot selbst nicht um.
+    Ein vorheriges verzögertes Signal kann deshalb weiterhin ausstehen. Effekte
+    des aufgerufenen Callbacks müssen separat berücksichtigt werden.
+  - Ohne passenden Controllertick beziehungsweise ohne Registrierung schreitet
+    dessen Verzögerung nicht fort. Das ist keine unabhängige Echtzeituhr.
+  - Bei Ablauf wird der Name nach dem Callbackversuch gelöscht. Es gibt keine
+    allgemeine native Bestätigung, dass die gewünschte Aktion angenommen wurde.
+  - Die lokalen Aktions-Cleanup-Routinen3CAEC0/3CA530 räumen bei vorhandenem Child
+    diesen und seinen Record auf, zeigen aber kein Löschen des wartenden
+    Signalslots. Ein Aktionsabbruch ist damit
+    kein belegter generischer Signalabbruch.
+  - Der globale Verteiler endet am ersten leeren Poolslot. Einzelne Einträge
+    blind auf null zu setzen kann spätere Einträge unerreichbar liegenlassen.
+    Das Gegenmodell zeigt dies; es behauptet nicht, dass die normalen nativen
+    Producer selbst solche Lücken erzeugen.
+
+Der Actor-Konstruktor setzt den Signalnamen auf null. Alte Ursprung-/Timerwerte
+in einem inaktiven Slot beweisen keinen aktiven Auftrag. Umgekehrt beweist
+dieses Namens-Gate keine gültige Lebenszeit eines fremden Ursprungswrappers.
+Eine allgemeine generationgebundene Invalidierung aller solchen Verweise
+wurde nicht erschlossen. Der Destruktorvergleich und die breite Feldsuche sind
+begrenzt; indirekte und gemeinsame Cleanupwege bleiben möglich.
+
+Mögliche Funktionen: eine trainerseitige, begrenzte Warteschlange für passende
+Gegnerrewards mit eigener Zustandsanzeige und Lebenszeitprüfung. Das verhindert
+missverständliche Erfolgsmeldungen und vermeidet, den nativen Pool für einzelne
+Reward-Abbrüche ungeprüft umzubauen. Das Modell führt keine Enginecallbacks aus.
+
+Prüfung, Nachweise und Grenzen
+
+45 neue REA-Funktionsdossiers, 2.225 eindeutige gemeldete Instruktionsköpfe aus
+der Original-EXE unabhängig dekodiert. Alle Listings sind vollständig paginiert.
+42 Listings stimmen in ihrer Ausdehnung mit dem eingefrorenen Inventar überein.
+Bei3D43B0,40D810 und40DD70 endet das neue Listing früher; die Inventarbereiche
+umfassen weitere Bytes. Diese Unterschiede sind gespeichert und werden nicht
+als vollständig bewiesene Funktionskörper ausgegeben. REA meldet seine
+vollständigen Body-Range-Facets weiterhin als nicht verfügbar.
+
+Die Teilberichte enthalten zusätzlich wiederverwendete bytegebundene Dossiers,
+Originalpaketvergleiche, konkrete Tabellen- und Sprungtabellennachweise sowie
+eng definierte Modelle. Zähler aus überlappenden Teilprüfungen werden nicht
+zu einer vermeintlichen Gesamtzahl unabhängig verstandener Funktionen addiert.
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Analyseansicht SHA256:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+Die einzige zugelassene Differenz liegt in den acht COM-Verzeichnisbytes bei
+Dateioffset 0x260; Code und Daten sind vollständig identisch.
+
+Alle 2.692 Dateien des v0.12.26-Paketmanifests und 330 aktuelle Produkt-/Build-/
+Testquelldateien stimmen mit der veröffentlichten Fassung überein. Auch alle
+182 Dateien des eingefrorenen vorherigen Forschungsmanifests sind unverändert.
+Es gab keine Spielausführung, Injektion, Saveänderung oder Twitch-Auslösung.
+
+Die erste REA-Sitzung verlor ihre private Eingabedatei; zwei Xref-Anfragen
+scheiterten mit ENOENT und zählen nicht als Beleg für fehlende Referenzen.
+Nach exportierten Ergebnissen wurde eine zweite Sitzung geöffnet. Beide Bundles
+und Snapshots sind gespeichert. Das Schließen meldete erneut cleanup_incomplete;
+REA zeigt anschließend open=false und cleanup_pending=true. Eine vollständige
+Freigabe seiner privaten Analysearbeitsverzeichnisse ist deshalb nicht bestätigt.
+Es wurden keine fremden Prozesse oder Sessions beendet.
+
+Detailberichte relativ zu diesem Verzeichnis:
+  combat/report.txt und combat/findings.json
+  scripts/ und world/ enthalten die weiteren Detailberichte und Prüflisten.
+
+Gesamte neue Evidenz relativ zum Repository:
+  artifacts/rea-deepening-20261102/functions/ und xrefs/
+  artifacts/rea-deepening-20261102/original-verification.json
+  artifacts/rea-deepening-20261102/signal-model.json
+  artifacts/rea-deepening-20261102/product-unchanged.json
+  artifacts/rea-deepening-20261102/previous-research-unchanged.json
+  artifacts/rea-deepening-20261102/session1-bundle.json
+  artifacts/rea-deepening-20261102/session2-bundle.json
+
+Reproduktion aus dem Repository:
+  py -3 artifacts/rea-deepening-20261102/verify_round.py
+  py -3 artifacts/rea-deepening-20261102/model_signals.py
+Die Teilberichte nennen ihre eigenen Paket-, Skript- und Tabellenprüfungen.
+
+Die vier Fragen dieser Runde sind damit enger beantwortet, aber nicht als
+vollständige Analyse der EXE abgeschlossen. Besonders offen bleiben konkrete
+Spielnamen der Attackkeys, übergreifende Ursprungslaufzeiten, sichere Eingriffs-
+grenzen und das tatsächliche Verhalten neu erzeugter Gegner im laufenden Spiel.

@@ -1,0 +1,129 @@
+KH2 – Erweiterte REA-Analyse und neue Mod-Möglichkeiten
+Stand: 1. November 2026
+
+Ergebnis
+Die vorherigen vier neuen Trainerfunktionen waren keine vollständige Auswertung der Möglichkeiten. Diese Runde erschließt weitere konkrete Mechanismen und korrigiert mehrere naheliegende, aber falsche Schlussfolgerungen. Besonders interessant sind Beschwörungen, Partner-Limits, Gegner-Aktionsfolgen, begrenzte Trainingswellen, Kamerafahrten, Missionscombo-Eingriffe und Gummi-Turbulenzen.
+
+Es handelt sich um statisch belegte Ansatzpunkte für weitere Entwicklung. Keine der unten vorgeschlagenen neuen Funktionen wurde in dieser Runde in die Trainer-EXE eingebaut oder im laufenden Spiel getestet. Der bestehende Build v0.12.25 bleibt unverändert. Bereits vorhandene Drive-, HP-, Tempo-, Kartenwechsel- und Gummi-Angriffsfunktionen werden nicht erneut als neue Entdeckungen gezählt.
+
+Was jetzt konkret mehr bekannt ist
+- Die neue Limit-Kette verbindet Tabellenzeilen mit tatsächlichen Teilnehmer-, Welt-, Fähigkeits- und Ressourcenprüfungen.
+- Die Beschwörungsfolge wurde bis zum wartenden Auftrag, der Actor-Erzeugung und dem Aufräumen verfolgt. Ein spezieller Befehl besitzt eine echte Division-durch-null-Voraussetzung.
+- Vier bisher unbeschriebene BDX-Adapter sind genauer erklärt: Objekt erzeugen, benannte Aktion einreihen, Aktionsbelegung prüfen und horizontalen Richtungsvektor setzen.
+- Gegner-Ziellinks wurden erstmals mit ihren verschiedenen Verbrauchern verbunden. Einer der vermeintlichen Zielschalter greift zusätzlich in die Todes-/Belohnungsverarbeitung ein.
+- Kamera-, Missionscombo- und Gummi-Mechaniken wurden mit ihren tatsächlichen Verbrauchern und mehreren Abbruchbedingungen geprüft.
+- Die 28 Entwickler-Flag-Bezeichnungen wurden den Originalbytes und dem Menü zugeordnet. Ein vorhandener Name ist kein Nachweis eines noch funktionierenden Cheats.
+
+Möglichkeiten für Trainer und Twitch
+
+1. Beschwörungen direkt anfordern
+   Mod: eine derzeit zulässige Beschwörung auswählen.
+   Reward: Zuschauer fordert eine passende Beschwörung oder eine Auswahl aus den gerade zulässigen Beschwörungen an.
+   Belegt: 3DE460 -> 3DE610 -> 3DE9B0, mit Befehl-zu-Typ-Tabelle 3E6BE0. Der native Auftrag wartet auf Ressourcen, erzeugt einen 4008 Byte großen Beschwörungs-Actor und verwendet appear/appear_skip. Der zugehörige Aufräumpfad gibt Sperren wieder frei.
+   Neu gegenüber dem Trainer: echte Anforderung einer Beschwörung; bisher gibt es dafür vor allem Zeit-/Level-/EXP-Eingriffe.
+   Noch nötig: konkrete Namen aus der ausgelieferten Tabelle, vollständige Zulässigkeitsprüfung, Umgang mit bereits aktiver Beschwörung und Raumwechsel während des wartenden Auftrags.
+   Wichtiger Fund: Befehl89 teilt durch die Anzahl geeigneter freigeschalteter Formen. Ist diese Anzahl null, fehlt im untersuchten Pfad eine Nullprüfung. „Jede Beschwörung überall erzwingen“ ist daher kein zulässiger Schluss aus der gefundenen Funktion.
+
+2. Partner-Limits gezielt auslösen
+   Mod: derzeit verfügbare Limits passend zur vorhandenen Gruppe anbieten.
+   Reward: Zuschauer wählt einen gültigen Partner-Limit-Angriff.
+   Belegt: 64-Byte-Datensätze, Menüaufbau 3E7B30 und Prüfungen 3E75D0/3E81A0/3E7E10. Es gibt bis zu drei Pflichtteilnehmer, eine optionale Weltbindung und Fähigkeiten-/Ressourcenbedingungen.
+   3E7C80 lädt Limit-Ressourcen vor; Befehl609 bereitet vier besondere Einträge vor. Diese Funktion ist kein Auslöser. Der gemeinsam genutzte Pfadpuffer verlangt Ausführung im richtigen Spielkontext.
+   Noch nötig: den konkreten Limit-Befehl über den regulären Ausführungspfad vollständig schließen. Fehlende Partner oder Assets lassen sich nicht durch bloßes Entsperren des Menüs ersetzen.
+
+3. Reaktionskommando-Assistent
+   Mod: eine tatsächlich angebotene und gültige Kontext-/Reaktionsaktion automatisch annehmen.
+   Reward: „Nächstes gültiges Reaktionskommando ausführen“, mit kurzer Ablaufzeit.
+   Belegt: 3B2340 prüft aktuellen Eintrag, Bereitschaft, Kontext und Steuerbarkeit; 3B22D0 prüft die Zulässigkeit vor der Anforderung.
+   Noch nötig: Kampfaktionen von Story-/Interaktionskommandos trennen, verschwundene Angebote verwerfen, Ziel-Lebenszeit prüfen und Mehrfachauslösung verhindern. Keine beliebigen Reaktions-IDs erfinden.
+
+4. Boss- und Gegneraktionen gezielt üben
+   Mod: ausgewählte Aktionen eines bestimmten Gegners samt passender Folgeaktion reproduzierbar anfordern.
+   Reward: einen vorher geprüften Spezialangriff oder Ablauf dieses Gegners wählen.
+   Neu belegt: BDX1:9 -> 3CAB00 stellt benannte Aktionen in einen Ring mit 16 Plätzen, davon 15 nutzbar. BDX1:10 meldet eine belegte Queue oder einen aktiven Eintrag. Voller Ring, fehlender Name oder Sperrbit können die Anforderung verwerfen.
+   In gespeicherten Scripts beobachtet: B_AL100_1ST „fear“ -> „move_back“; B_NM000 „move_escape“ -> „move_return“; M_EX950 „revenge_shout“ -> „mode_revenge“. Die Namen sind echte Scriptdaten; ihre genaue sichtbare Wirkung wurde nicht im Spiel demonstriert.
+   Noch nötig: Freigabeliste pro Gegnertyp und Script, gültige Kampfphase, geladene Bewegungen/Effekte und verträgliche Übergänge. Eine Aktion kann weitere Scripts, Geschosse und Flags verändern; das lässt sich nicht einfach durch Zurückschreiben eines alten Werts rückgängig machen.
+
+5. Zusätzliche Gegner und Trainingswellen
+   Mod: begrenzte Wellen geeigneter Gegner in einem vorbereiteten Raum.
+   Reward: zusätzliche, bereits ressourcenseitig unterstützte Gegner.
+   Neu konkretisiert: BDX1:0 -> 3DF930 ist ein Scriptzugang zu einer typabhängigen Objektfabrik. Die Fabrik prüft bestimmte IDs/Flags und einen Ressourcen-Budgetpfad und wählt anhand des Objekttyps verschiedene Konstruktoren.
+   Noch nötig: gültige Objekt-/Ressourceneinträge, AI und Effekte, sichere Position, Obergrenze, normale Entfernung und Auswirkungen auf Missions-/Belohnungsscripts. Die Adapter-Defaultposition (0,0,0,1) ist kein brauchbarer universeller Spawnpunkt. Manche Tabellenzugriffe sind nicht lokal gegen NULL abgesichert.
+   Ein universeller Boss-Spawner in beliebigen Räumen ist damit nicht belegt.
+
+6. Kamera-Orbit und Kamerafahrten
+   Mod: Kamera um einen festen Fokus kreisen lassen und radial heran-/wegfahren.
+   Reward: eine kurze, begrenzte Kreisfahrt um Sora oder einen geeigneten Fokus.
+   Belegt: 19D5A0 dreht das Auge um das unveränderte Ziel; 19DF80 skaliert den Abstand zwischen Auge und Ziel. Dies unterscheidet sich von der vorhandenen freien Kamera, deren Yaw/Pitch das Ziel um das Auge dreht.
+   Noch nötig: Kamera-Zuständigkeit, Grenzwerte, Ende bei Szenenwechsel und Integration vor dem normalen Kameraaufbau. Diese Vektorhelfer allein garantieren keine Kollisionsbehandlung. Ein vollständiger Fotomodus bei pausiertem Spiel ist nicht nachgewiesen.
+
+7. Nah-/Weitansicht mit normaler Verfolgung
+   Mod: Kamera-Presets, die Sora weiterhin regulär folgen.
+   Reward: zeitweise sehr nahe oder weiter entfernte Ansicht innerhalb geprüfter Grenzen.
+   Belegt: 1654D0 begrenzt die Distanz; 164520 berechnet dazu eine nichtlineare Höhenkurve. Das ist echte Kamerageometrie, nicht nur FOV.
+   Noch nötig: aktive Kamera-Eigentümerschaft, aktuelle Preset-Grenzen und der weitere Hindernis-/Kollisionspfad. Den kompletten Kamera-Update zusätzlich aufzurufen wäre keine saubere Lösung.
+
+8. Missionscombo brechen oder unterstützen
+   Mod/Reward: „Combo Breaker“ setzt den aktuellen Missionszähler zurück; „Combo-Rettung“ könnte einen zulässigen Zähler unterstützen.
+   Belegt: 3FB910 -> 3FA860 setzt den aktuellen COMBOCOUNTER-Zählerstand zurück und lässt den Rekord stehen. 3FB250 -> 3FA790 erhöht den Zähler, begrenzt ihn und kann bei neuem Rekord einen HUD-/Schwellenpfad auslösen.
+   Dies ist der registrierte Combo-Zähler einer Mission oder eines Minispiels, nicht Soras normale Angriffskette.
+   Noch nötig: konkret unterstützte Mission mit passendem registriertem Zähler, Lebenszeit und Grenzwerten. Für Erhöhung sind die zusätzlichen HUD-/Callback-Pfade relevant; Reset ist enger abgegrenzt. Eine universelle Combo-Schutzfunktion ist noch nicht bewiesen.
+
+9. Gummi-Turbulenzen
+   Mod/Reward: seitlicher Stoß mit Taumeln und natürlichem Auslaufen.
+   Belegt: 1FD7E0/200CE0 setzen einen seitlichen Reaktionsimpuls; 1FFE80 verbraucht ihn mit verbleibender Zeit/Gesamtzeit und räumt beim Ablauf auf. 200440 setzt die Drehachse.
+   Neu gegenüber vorhandenen Gummi-Rewards: tatsächliche Bewegungsstörung statt HP-, Munitions- oder Angriffsänderung.
+   Konkrete Grenzen: fehlende Vibrationsdaten können in 20FDC0 zu einem ungültigen Zugriff führen. Anfänglich null/negative/NaN-Dauer kann den Aufräumpfad überspringen. Die Spin-Einrichtung verändert den gemeinsamen Zufallsgenerator und wählt daraus das Vorzeichen der Drehung. Daher nur geprüfte Ressourcen und positive endliche Parameter.
+
+10. Weißblende und Schwarzblende
+    Mod/Reward: eine kontrollierte weiße oder schwarze Vollbild-Überblendung.
+    Belegt: separate native Overlay-Familie mit weiß/schwarz, Alpha0..128 und Zustandsfolge in 156F10. Sie ist unabhängig vom Helligkeits-Preview-Wert des aktuellen Flashbang.
+    Neu geprüft: der voll eingeblendete Zustand kann 14DE30 aufrufen. Dessen Flag8CC594 wird in 14E380 als Renderanforderung verbraucht, mit RessourceB66638 und zeitabhängigem Anstieg/Abfall; das Flag wird wieder gelöscht.
+    Noch nötig: die zusätzliche Textur-/Owner-Bedeutung, Vorrang nativer Lade-/Cutscene-Blenden und zuverlässiges Ausblenden bei Abbruch. Eine deutlich sichtbare Alternative ist technisch begründet, aber noch kein im Spiel bestätigter Ersatz für Flashbang.
+
+11. Spielinterne Sound-Rewards
+    Mod/Reward: kuratierte Klangsignale aus einer tatsächlich geladenen Spielbank abspielen.
+    Frisch bestätigt: BDX0:65 / 41E830 -> 1DD170 -> 1DF790 setzt Bank2, gewählte Nummer, ID0 und feste weitere Parameter.
+    Dies ist eine erneut geprüfte Lücke im Produkt, keine neu entdeckte Audio-Engine. Der aktuelle Katalog bietet Stummschalten, aber keinen entsprechenden gezielten One-Shot-Reward.
+    Noch nötig: unterstützte Soundnummern, geladene Bank, Wiedergabe-Handle und Verhalten bei Bankwechsel. Aus einer Nummer allein wurde kein hörbarer Soundname erfunden.
+
+Weitere Ansätze, noch mit wesentlichen offenen Punkten
+12. Gegner ablenken: Actor+3392 wird von echten Zielauswahlfunktionen gelesen. Der vermeintliche Setter411300 schreibt aber zugleich+3384, das in Todes-/Belohnungspfaden verarbeitet wird. Für einen Taunt muss die Zielauswahl getrennt werden; tatsächliche AI-Aufrufer und Gegnertypen sind noch offen.
+13. Rettungsimpuls gegen laufende Angriffe: 3D0EB0 markiert ausgewählte aktive Kontaktobjekte anhand ihrer Listenmitgliedschaft; die Funktion selbst prüft keinen gegnerischen Angriffstyp. 3CFF40 führt später die native Stilllegung aus. Das verhindert keine neuen Angriffe. Besitzerzellen können wiederverwendet werden, während ein alter Destruktor sie noch löscht; Auswahl, Typ- und Besitzprüfung sind hier entscheidend.
+14. Gerichteter Bewegungsimpuls: BDX1:2 / 3B9C60 berechnet eine horizontale Richtung, schreibt Actor+16/+28 und gibt die ursprüngliche Entfernung zurück. Es ist keine reine Distanzabfrage. Die späteren Verbraucher sind noch offen; sichtbares Schubsen/Anziehen wird deshalb nicht als fertige Fähigkeit behauptet.
+15. Weitere Bildverarbeitung: 3F7880/15F250 zeigen gemeinsame Effektzustände. Der sichtbare Stil ist nicht geklärt; Bezeichnungen wie Blur oder Vignette wären derzeit geraten.
+
+Entwicklermenü: was die Namen wirklich aussagen
+Der native Menüaufbau39EE10 bietet 28 Checkboxen. 39FA90 zeichnet ihre Bezeichnungen, 39F270 setzt Bits bei749804. In der Tabelle stehen beispielsweise „stop enemy“, „infinity item“, „anytime mickey“, „free ability“ und „gentle friend“.
+Die diesmal untersuchten direkten Referenzen des Flagworts zeigen jedoch hauptsächlich Prüfungen der hohen Bits25/26/27 sowie Menü-/Konfigurationszugriffe. Für die genannten niedrigen Bits wurde kein tatsächlicher Gameplay-Verbraucher nachgewiesen. Indirekte Leser sind mit dieser Suche nicht vollständig ausgeschlossen. Deshalb sind diese Labels keine neu freischaltbaren, bereits funktionierenden Cheats.
+Zusätzlich sind „player attack“, „friend attack“ und „enemy attack“ als Einsteller vorhanden; die isolierten Felder74980C/D/E verweisen in dieser Untersuchung nur aus dem Widgetaufbau. Auch das ist keine bewiesene Angriffspolitik.
+
+Priorität für die nächste Entwicklung
+Am besten als kleine, klar begrenzte Schritte: Kamera-Orbit, gültiges Reaktionskommando und Missionscombo-Reset in einer ausdrücklich unterstützten Mission. Für umfangreichere Gameplay-Funktionen: normale Beschwörungsanforderung und gültige Partner-Limits. Danach gegnerspezifische Trainingsaktionen und begrenzte Wellen. Gummi-Turbulenzen und native Blenden benötigen ihre konkret gefundenen Ressourcen-/Eigentümerprüfungen.
+Jeder Kandidat hat einen echten Anknüpfungspunkt; keiner erhält allein durch die statische Analyse den Status „fertig“ oder „laufzeitgetestet“.
+
+Prüfumfang und Nachvollziehbarkeit
+65 unterschiedliche Prozeduren wurden in dieser Runde frisch über REA/IDA erfasst. Hinzu kommen gezielte Querverweise und Scriptkontexte aus53 gespeicherten Varianten. Die Originalbytes der erfassten Instruktionsköpfe wurden unabhängig mit Capstone dekodiert. Zwei verbleibende Funktionsenden wurden als Sprungtabellen einschließlich Zieladressen und Padding geprüft.
+Diese Zahlen bedeuten weder65 vollständig verstandene Systeme noch eine vollständige Analyse der gesamten EXE. Ein angefragter Start14EAE0 war im neuen IDA-Datenbestand keine Funktion; dieser Fehlschlag bleibt dokumentiert.
+
+Original:
+E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-\KINGDOM HEARTS II FINAL MIX.exe
+SHA256: 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+
+REA importierte zunächst nur den verwalteten Teil des gemischten PE. Für die native Analyse wurde ausschließlich in einer privaten Kopie das acht Byte große COM-Verzeichnis bei Dateioffset0x260 geleert. Alle Code-/Datenbereiche sind identisch zum Original; die Kopie wurde nicht ausgeführt. Original-EXE und Spielstände wurden nicht verändert.
+REA liefert hier keine vollständigen typisierten Referenzkanten, indirekten Aufrufziele oder CFGs. Leere nicht unterstützte Bereiche sind unbekannt, kein Abwesenheitsbeweis.
+
+Dateien im selben Ordner:
+- input/provenance.json: Original-/Kopienidentität und genaue Headeränderung.
+- functions/: einzelne frische REA-Dossiers mit Pseudocode, Assembly, Rohantworten und Einschränkungen.
+- xrefs/: frische Querverweisantworten.
+- original-byte-verification.json und verify_original.py: unabhängige Originalprüfung, Tabellen und Fehlergrenzen.
+- combat/report.txt und candidate-ledger.json: Kampf-/Beschwörungs-/Limit-Details.
+- world/findings.txt und world/original-verification.json: Kamera-/Missions-/Gummi-Details und zweite Byteprüfung.
+- scripts/report.txt, evidence-index.json und action-seed-script-context.json: Script- und Effekt-Details.
+- research-checklist.json: geprüfte Fragen, Ergebnisse und Restlücken.
+- rea-evidence-bundle.json: Export der gesammelten REA-Evidenz.
+- manifest.json: Dateihashes dieser Forschungsrunde.
+
+Die Untersuchung findet weitere nutzbare Möglichkeiten. Sie liefert keinen seriösen Grund für die Behauptung, in KH2 sei nun nichts Nennenswertes mehr zu finden.
+

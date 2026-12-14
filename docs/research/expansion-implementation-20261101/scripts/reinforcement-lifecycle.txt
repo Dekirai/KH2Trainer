@@ -1,0 +1,123 @@
+Temporäre Gegnerverstärkung: Besitz und Lebenszyklus, 2026-11-02
+
+Original PE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+REA-Native-View SHA256:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+Statische REA-/Originalbytebelege und synthetische Fixtures, kein Live-Test.
+
+Funktionsumfang
+
+680 erzeugt genau eine zeitlich besessene Verstärkung vom aktuell manuell
+gelockten, lebenden und zugelassenen gewöhnlichen Gegner. Die native Fabrik
+3DF930 erhält ausschließlich die geprüfte Objekt-ID301 oder303 sowie die
+geprüfte Position/Ausrichtung. Der Nutzer gibt keine Objekt-ID, Speicheradresse
+oder Skripteingabe an. Native Kampf-, Treffer-, Todes- und Missionsfolgen bleiben
+Teil des Spiels. Es gibt höchstens drei eigene Leases einschließlich noch nicht
+bestätigter Initialisierung und ausstehendem Ruhestand.
+
+Der echte Descriptor-Init419AE0 wird unmittelbar nach erfolgreicher Konstruktion
+unter demselben nicht blockierend erworbenen Mutex aufgerufen. Er führt über
+4117D0/3DACB0/3B44D0 zum Original-Event0 und setzt das native Initbit selbst.
+Erst ein bestätigter VM-/STATUS-/Parameterzustand ergibt State2 und Outcome2.
+Die Zeit von1..120Sekunden beginnt ab dieser Bestätigung. Twitch verwendet
+30Sekunden als Vorgabe und einen eigenen Hostbesitz bis zum nativen Ende.
+
+Die detaillierten Zulassungen für originale Objekt-/Scriptbytes, geladene
+Ressourcen, STATUS-/VM-Speicher, Init und Ruhestand gehören zur parallelen Datei
+../world/REINFORCEMENT_CONTRACT.txt und ReinforcementAdmission.inl. Dieser Bericht
+behauptet keine vollständige semantische Prüfung aller indirekten Game-Calls.
+
+Wire-Vertrag
+
+1680: [durationSeconds, ownerLow32, ownerHigh32, bridgeLow32, bridgeHigh32].
+1681: [ownerLow32, ownerHigh32, bridgeLow32, bridgeHigh32].
+Übrige Argumente müssen0 sein. Manuell sind Owner und Bridge beide0. Externe
+Owner benötigen den aktuellen command_challenge::bridge; nichtnullige Owner
+sind unter den drei Einträgen eindeutig. Manueller Stop entfernt nur manuelle
+Leases. Reset fordert den Ruhestand sämtlicher Owner an.
+
+682 Gesamtzahl;683 günstiger Bereitschaftshinweis;684 letzte Startserial;
+685 letzter Outcome;686 unbenutzt;687 Initialisierungen;688 Ruhestand ausstehend;
+689 manuelle Leases. Der Bereitschaftshinweis enthält keine Script-Hashes,
+Ressourcen- oder Heaptraversierung und ist keine vorweggenommene Startzusage.
+Jeder tatsächliche Start wiederholt die vollständige Zulassung.
+
+Drei Einträge beginnen690,698,706, jeweils8Werte:
+state,ownerLow32,ownerHigh32,remainingSeconds,objectId,generationLow32,
+generationHigh32,reserved0. State0 bedeutet vollständig leeren Eintrag;
+State1 Initialisierung/unklarer Start, State2 bestätigte Initialisierung,
+State3 Ruhestand angefordert/ausstehend. Restzeit ist nur in State2 sinnvoll;
+in State1/3 ist sie exakt0.714/715 enthalten den aktuellen Bridgebesitz.
+
+Outcomes:0Never,1Accepted,2Initialized,3Changed/Cancelled,4SceneEnded,
+5TimedOut,6Rejected. Eine vor nativer Zulassung verworfene Anfrage verändert
+keinen vorherigen Receipt. Die nichtnullige Serial wird unmittelbar vor dem
+Factory-Aufruf erhöht. Die drei Owner-/Generationseinträge entscheiden über
+Zustellung und Cleanup; der globale letzte Receipt ist kein Ersatz dafür.
+
+Lebenszeit und Abbruch
+
+Vor der Fabrik wird ein gepinnter Metadateneintrag des vorhandenen
+actor_lifetime-Beobachters reserviert. Nach dem Factory-Return muss die Adresse
+neu gegenüber der vollständigen vorherigen Liste sein, in der vollständigen
+aktuellen Liste stehen und exakten Descriptor-/Self-/Objectbezug aufweisen.
+Erst dann wird die reservierte Generation an diesen Actor gebunden. Das pinnt
+ausschließlich Metadaten, niemals nativen Speicher.
+
+Jede spätere Mutation prüft aktuelle Szene, vollständige aktive Actorliste und
+Generation. Listentraversierung ist linear mit einer strikten Grenze2048;
+Zyklen können nicht terminieren und überschreiten somit diese Grenze. Bei
+aktiven Leases erfolgt höchstens ein solcher Durchlauf je100ms, unter dem
+Engine-Mutex. Ohne Lease gibt es keinen Tick-Listenlauf. Bei Ausfall des
+Beobachters, unvollständiger Liste oder unbekanntem Factory-Return bleibt
+Besitz sichtbar. Ein echter Szenen-/Heapwechsel oder positiv beobachtete
+Adresswiederverwendung beendet lediglich die Metadaten, ohne alten Actorzugriff.
+
+TTL, Hostverlust und Stop führen ausschließlich zum normalen Request-Slot56
+419B40/3D36D0. Direkter Aufruf des finalen3B45C0 oder direkte Destruktion findet
+nicht statt. Der native Request ist noch keine Freigabe: State3 bleibt erhalten,
+bis eine vollständige Liste Abwesenheit oder eine echte Generation-/Szenengrenze
+belegt. Code0 auf1681 bedeutet erst dann, dass kein passender Owner mehr geführt
+wird. Native Referenzen können das Ende beliebig verzögern. Der Requestbit wird
+nicht wiederholt gesetzt und ein bereits eingeleiteter Tod erhält keinen
+zusätzlichen Aufruf des potentiell belohnungswirksamen Todespfads.
+
+Ausnahmen werden nicht in Erfolg verwandelt. Der Mutex wird auch bei einer
+Native-Ausnahme freigegeben. Ist der Factory-Return unbekannt, bleibt ein
+unsicherer Owner bis zu einer belegten Szenengrenze stehen. Ein bestätigter Actor
+mit fehlgeschlagener Initialisierung bleibt für den geprüften normalen
+Ruhestand besessen. Unklare Entfernung rechtfertigt weder Refundabschluss noch
+einen automatischen zweiten Spawn.
+
+Prüfung
+
+ReinforcementTests.cpp:185 Checks/0Fehler mit MSVC/std:c++17/EHsc/W4/O2.
+Die Lifecycle-Fixtures ersetzen native Admission bewusst durch synthetische
+Callbacks. Ressourcen-/Heap-/Hashwächter werden getrennt in den vom World-Paket
+bereitgestellten Admission-Fixtures geprüft.
+ReinforcementAdmissionTests.cpp:97 Checks/0Fehler. Eine später zusätzlich
+registrierte gültige Aktion verletzt bei beiden Modellen bewusst die enge
+Startprüfung Initialized, bleibt aber für AliveBinding zulässig; ein aktiver
+Gegner wird deshalb nicht allein wegen dieser normalen AI-Entwicklung beendet.
+Der gemeinsame TrainerBridge.cpp-Produktionspfad einschließlich aller neuen
+Includes kompilierte mit MSVC/std:c++17/EHsc/W4/O2 ohne Warnungen.
+
+Abgedeckt: Host/Thread/Owner/Bridge/64BitOwnergrenzen; max3; manueller und globaler
+Stop; NativeNull-/Fremdadressreturn; fehlende Initbestätigung; Factory-/Init-/
+Retirement-Ausnahmen; Mutexfreigabe und Contention; ungebundene Generation;
+Adresswiederverwendung; Szenenwechsel; Loading; Hostverlust; TTL ab Bestätigung;
+natürlicher Tod; mehrere Stopaufrufe; keine vorzeitige Entfernungsquittung;
+vollständig genullte leere Snapshotzeilen; Serialwrap; ein aktiver Listenlauf
+pro100ms und keine Actorlistenläufe in20leeren Tick-/Snapshotzyklen.
+Die Fixtures verwenden den echten segmentierten Packed-Decoder. Ein von0
+verschiedener Listenlink, der durch eine leere Segmenttabellenzelle zuNULL
+decodiert, macht die Liste ungültig und erzeugt keine Entfernungsquittung.
+Die vollständige128-Namenprüfung läuft nur beim Start; aktive Ticks verwenden
+den leichteren AliveBinding-Vertrag des Admission-Pakets.
+
+Kein KH2-Prozess wurde für diese Arbeit gestartet oder verbunden. Kein Spiel
+wurde injiziert, kein Spielstand geschrieben, keine echte Twitch-Aktion gesendet.
+Sichtbares Gegnerverhalten, Missionsfolgen und reale Framerate sind damit nicht
+praktisch bestätigt. Der gemeinsame Produktionsbuild und die vollständige
+Testregistrierung liegen beim Parent-Agent.

@@ -21,7 +21,13 @@ bool Readable(const void* p,SIZE_T n) {
         m.State==MEM_COMMIT && !(m.Protect&(PAGE_GUARD|PAGE_NOACCESS)) &&
         reinterpret_cast<uintptr_t>(p)+n<=reinterpret_cast<uintptr_t>(m.BaseAddress)+m.RegionSize;
 }
-uintptr_t DecodePacked(uint32_t p){return p?g_base+p:0;}
+bool realPackedDecoder=false;
+unsigned packedReads=0;
+uintptr_t DecodePacked(uint32_t p){
+    ++packedReads;
+    if(!p)return 0;
+    return realPackedDecoder ? At<uintptr_t>(0x2B0D720+((p&0x7fffffffu)>>25)*sizeof(uintptr_t))|(p&0x1ffffffu) : g_base+p;
+}
 #include "../../src/KH2Trainer.Bridge/PlayerRoleSupport.inl"
 #include "../../src/KH2Trainer.Bridge/ActorLifetimeSupport.inl"
 #ifndef ACTOR_LIFETIME_PRODUCTION_COMPILE
@@ -89,7 +95,7 @@ void ResetState() {
 }
 void Setup(unsigned character=1,int form=0,bool mickey=false){
     DWORD old=0;VirtualProtect(reinterpret_cast<void*>(g_base),0x2C00000,PAGE_READWRITE,&old);
-    memset(reinterpret_cast<void*>(g_base),0,0x2C00000);ResetState();g_gameThread=GetCurrentThreadId();
+    memset(reinterpret_cast<void*>(g_base),0,0x2C00000);ResetState();g_gameThread=GetCurrentThreadId();realPackedDecoder=false;
     for(const auto& p:kPins)memcpy(reinterpret_cast<void*>(g_base+p.rva),p.bytes,p.count);
     At<uintptr_t>(kActionTable)=g_base+kAction;At<uintptr_t>(kAction)=g_base+kActionVtable;
     At<uintptr_t>(0x750300)=g_base+kSoraSlot;At<uintptr_t>(0x7523B8)=g_base+kMickeySlot;
@@ -106,8 +112,79 @@ uint64_t Adopt(){
     Check(Install(context),"complete observer install");
     const auto gen=ObserveCurrent(context);Check(gen!=0,"valid current Actor adopted");return gen;
 }
+uint32_t Packed(uintptr_t p){
+    const uintptr_t region=p&~uintptr_t(0x1ffffff);
+    for(unsigned i=1;i<63;++i){auto& base=At<uintptr_t>(0x2B0D720+8*i);
+        if(!base||base==region){base=region;return 0x80000000u|(i<<25)|uint32_t(p&0x1ffffff);}}
+    return 0;
+}
+void RealPackedFixture(){
+    Setup();
+    for(const uintptr_t actor:{Actor,Second}){
+        for(const uintptr_t offset:{uintptr_t(0),uintptr_t(8),uintptr_t(2704)}){
+            auto& p=At<uint32_t>(actor+offset);if(p)p=Packed(g_base+p);}
+        const uintptr_t status=At<uintptr_t>(actor+1472);
+        *reinterpret_cast<uint32_t*>(status+616)=Packed(g_base+actor);
+    }
+    realPackedDecoder=true;
+}
+void MalformedPackedLists(){
+    RealPackedFixture();
+    Check(player_role::Listed(context.player)&&player_role::Inspect(context).role==player_role::Sora,
+        "actual segment decoder accepts coherent two-actor list and zero terminator");
+    auto generation=Adopt();Check(Resolve(generation)==context.player,"actual packed player generation resolves");
+    for(const unsigned segment:{0u,63u})for(const uintptr_t node:{Actor,Second}){
+        RealPackedFixture();generation=Adopt();Check(Pin(generation),"packed-list generation pinned before malformed successor");
+        const auto original=At<uint32_t>(node+2704);const uint32_t invalid=0x80000000u|(segment<<25);
+        At<uintptr_t>(0x2B0D720+8*segment)=0;At<uint32_t>(node+2704)=invalid;
+        Check(invalid!=0&&DecodePacked(invalid)==0,"nonzero actual packed successor decodes to null");
+        Check(!player_role::Listed(context.player),"unresolved packed successor cannot terminate a valid actor list");
+        Check(player_role::Inspect(context).role==player_role::Unknown,"malformed later list cannot classify current player");
+        Check(!ObserveCurrent(context)&&!Resolve(generation)&&!IsRetired(generation),
+            "malformed list prevents adoption and resolution without inventing actor death");
+        At<uint32_t>(node+2704)=original;
+        Check(ObserveCurrent(context)==generation&&Resolve(generation)==context.player,
+            "restored coherent list preserves the existing generation");
+        Unpin(generation);
+    }
+    realPackedDecoder=false;
+}
 void Constructor(uintptr_t actor){
     testReturnOverride=g_base+kBirthReturn;BirthHook(g_base+kAction,actor);testReturnOverride=0;
+}
+void CheckGroupResolution(){
+    RealPackedFixture();
+    const uint64_t firstGeneration=Adopt();
+    SwitchCurrent(Second,Pool+632);
+    const uint64_t secondGeneration=ObserveCurrent(context);
+    const uintptr_t first=g_base+Actor,second=g_base+Second;
+    ActorGeneration bindings[]={{secondGeneration,second},{firstGeneration,first},{secondGeneration,second}};
+    packedReads=0;
+    Check(MatchesAll(bindings)&&packedReads==2,
+        "group resolves in a single complete list traversal, allowing repeated queries and reverse order");
+
+    bindings[2].actor=first;
+    Check(!MatchesAll(bindings),"one mismatched actor invalidates the whole group");
+    bindings[2]={0,second};
+    Check(!MatchesAll(bindings),"zero generation cannot participate in a group");
+    bindings[2]={secondGeneration,second};
+    const auto secondLink=At<uint32_t>(Actor+2704);
+    At<uint32_t>(Actor+2704)=0;
+    Check(!MatchesAll(bindings)&&!IsRetired(secondGeneration),"missing member is rejected without retiring its watch");
+    At<uint32_t>(Actor+2704)=secondLink;
+    At<uint32_t>(Second+2704)=Packed(first);
+    Check(!MatchesAll(bindings),"cycle after the last requested member invalidates the entire group");
+    At<uint32_t>(Second+2704)=0xfe000000u;
+    Check(!MatchesAll(bindings),"unresolved packed tail after all members invalidates the entire group");
+    At<uint32_t>(Second+2704)=0;
+    Check(MatchesAll(bindings),"next request reads the repaired list");
+    Constructor(second);
+    const uint64_t replacement=ObserveCurrent(context);
+    Check(replacement!=secondGeneration&&!MatchesAll(bindings),"same-address replacement cannot satisfy stale generations");
+    bindings[0].generation=bindings[2].generation=replacement;
+    Check(MatchesAll(bindings),"matching newly observed generations resolve after replacement");
+    At<BYTE>(kPins[0].rva)^=1;
+    Check(!MatchesAll(bindings)&&Status()==Fault,"group resolution rechecks observer integrity on the next call");
 }
 DWORD WINAPI ForeignBirth(void*) {
     testReturnOverride=g_base+kBirthReturn;BirthHook(g_base+kAction,g_base+Actor);return 0;
@@ -128,6 +205,8 @@ bool InvokeRaisingDeath(){
 int main(){
     g_base=reinterpret_cast<uintptr_t>(VirtualAlloc(nullptr,0x2C00000,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE));
     if(!g_base)return 2;
+    MalformedPackedLists();
+    CheckGroupResolution();
     // Actual shared role helper, all supported form variants.
     for(int form=0;form<=6;++form){
         Setup(1,form);auto g=Adopt();Check(Status()==Observing&&Ready(),"ready status");

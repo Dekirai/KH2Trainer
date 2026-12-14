@@ -221,6 +221,9 @@ public sealed class TwitchService : IRedemptionSink, IAsyncDisposable
             foreach (var reward in remote.Where(r => !used.Contains(r.Id)))
             {
                 var effect = EffectCatalog.All.FirstOrDefault(e => settings.Rewards.GetValueOrDefault(e.Key)?.TwitchRewardId is null && TitleMatches(e, reward.Title));
+                // A title match after settings loss is insufficient consent to change a save.
+                if (effect != null && (EffectCatalog.IsTrainingGift(effect.Key) || effect.Key == EffectCatalog.SupportDrawKey) &&
+                    settings.Rewards.GetValueOrDefault(effect.Key)?.Enabled != true) effect = null;
                 if (effect != null)
                 {
                     var setting = settings.For(effect.Key);
@@ -599,7 +602,11 @@ public sealed class TwitchService : IRedemptionSink, IAsyncDisposable
     private void RebuildKeys()
     {
         rewardKeys.Clear();
-        foreach (var (key, reward) in settings.Rewards) if (reward.TwitchRewardId is { } id) rewardKeys[id] = key;
+        foreach (var (key, reward) in settings.Rewards)
+        {
+            if (key == EffectCatalog.SupportDrawKey && !reward.Enabled) continue;
+            if (reward.TwitchRewardId is { } id) rewardKeys[id] = key;
+        }
     }
 
     private void Save() { try { saveSettings(); } catch (Exception error) { log("Twitch: settings could not be saved: " + error.Message); } }

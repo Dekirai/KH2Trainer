@@ -1,0 +1,126 @@
+KH2 Trainer – Runde 31: zielgebundene Gegner-Stasis
+Stand: 2026-11-02. Original-SHA-256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+
+Ergebnis und Abgrenzung
+Die neue Aktion hält den normalen Updatezweig eines aktuell markierten, lebenden,
+initialisierten Enemy-Actors für 1–30 Sekunden an. Sie bindet sich an genau diese
+Actor-Generation; spätere Änderungen der Zielmarkierung übertragen sie nicht.
+Erst ein tatsächlich zusätzlich unterdrückter nativer Update bestätigt den Effekt.
+Ein vorhandener nativer/globaler Stopp wird niemals als Trainerwirkung gezählt.
+Twitch kann damit den markierten Gegner vorübergehend anhalten. Bereits erzeugte
+Projektile, andere Actors und außerhalb dieses Zweiges arbeitende Systeme werden
+nicht entfernt oder pauschal eingefroren. Das ist keine Unverwundbarkeit.
+
+Neuer Originalbeleg
+Bank7:0 (53F2A0) führt über3DBAA0/3B6730 in40A920. Es ist kein Orb- oder
+PAX-Erzeuger, sondern ein Producer der lokalen Stop-Einträge bei Actor+1612.
+40A910 liest deren aggregiertes Bit1. 3BAAD0 verbindet dieses Bit mit drei
+weiteren nativen Anhaltegründen. 3BFD30 ruft erst40A830 (native Restzeiten), dann
+am RVA3BFDD5 genau3BAAD0 auf. Ein wahrer Rückgabewert überspringt den normalen
+Actor-Updatezweig; die native Nachbearbeitung bleibt erhalten.
+40A920 ist kein sicherer allgemeiner Setter: bei vier belegten Einträgen und
+einer anderen angeforderten ID kann der ausgewählte Eintrag NULL bleiben und
+anschließend beschrieben werden. Zudem können andere native Producer dieselbe
+ID auffrischen. Die Umsetzung belegt daher keine dieser Stop-IDs und schreibt
+keine Actor-Timer oder globalen Stop-Bits.
+
+Korrektur der früheren Probenzuordnung:537DC0 gehört laut eingefrorenem
+Descriptorinventar zu Bank8:0, nicht Bank10. Sein Float-/Targetpfad ist für die
+Stasis nicht erforderlich. Die neue Funktion ist keine Variante von Orbit,
+ScreenSpin, Reise, Orb-Pull oder bestehenden Kampfwerten.
+
+Scheduler, Aufruf und Veröffentlichung
+Die direkten Codeverweise auf3BFD30 sind3BF641 und3BF6BF in3BF5E0. Dieser
+Scheduler iteriert Actors seriell und setzt CurrentActor2A17248. 3BF810 registriert
+3BF5E0 via14F770 in Manager2A17180 und den Wrapper3BF550 im Spielmanager716868.
+3BF550→14FC20→14FD60 führt die Callbacks synchron aus.14F770 setzt Task+112=0;
+für genau beide relevanten Tasks prüft die Zulassung weiterhin diesen direkten
+Modus und ihre eindeutige Listenmitgliedschaft/Manager-Rückverweise.
+Die alternative Schedulerstrecke ist durch135250/135470 als CreateFiber und
+SwitchToFiber auf dem laufenden Thread belegt; sie ist kein Worker-Thread-Pool.
+MyApp Update14EB70 ruft den Hauptmanager synchron auf. Die Bridge bearbeitet
+Kommandos nach Rückkehr dieses Updates auf ihrem festgestellten Spielthread.
+
+Der direkte CALL wird durch einen erreichbaren RX-Stub auf den Bridge-Callback
+umgeleitet. Der Stub ist nur mov rax,callback; jmp rax und verändert weder Stack
+noch Rücksprungadresse. Das originale Prädikat wird genau einmal aufgerufen.
+Keine INT3-/VEH-Route, kein kopierter Funktionsprolog, kein dauerhaftes RWX.
+Veröffentlichung/Rücknahme erfolgen ausschließlich am geprüften Post-Update-
+Punkt: CurrentActor0, keine laufenden Manager-Tasks, richtiger Spielthread.
+Das gesamte Originalfenster3BFDD0..3BFDDf ist16-Byte-ausgerichtet und wird mit
+CMPXCHG16B verglichen/ersetzt. Nur der enthaltene CALL ändert sich; seine fünf
+Bytes liegen bei Cachezeilenoffset21..25. Anschließend werden Seitenschutz und
+Instruction-Cache bestätigt. CAS allein wäre ohne diesen Schedulervertrag
+kein Beweis für sichere gleichzeitige Instruktionsausführung.
+RX-Stub, Bridge-Modul und Originalmodul bleiben nach Veröffentlichung resident.
+Späte Callbackaufrufe leiten daher auch nach Reset/Bridgewechsel korrekt an das
+Original weiter, ohne Besitz neu anzunehmen. Fremde Fenster-/Stubänderungen
+werden nicht überschrieben. Unsichere Rücknahme bleibt als Cleanup sichtbar.
+
+Lebensdauer und Grenzen
+Nur der passende native CurrentActor, exakte Rücksprungadresse, gepinnte Actor-
+und Spielergeneration, STATUS-Serial, Objektbindung und unveränderte Szene dürfen
+den zusätzlichen Stopp anwenden. Fremde Actors werden direkt weitergeleitet.
+Tod/HP0, native Retirementflags sowie die tatsächlichen Retirementbedingungen
+Actor2732==0 bzw.Actor2568==0 mit2488bit0x10 haben Vorrang. Die sonst unterhalb
+des Stop-Gates liegende native Retirement-Slot56-Ausführung bleibt möglich.
+Heartbeatverlust, Szenenwechsel, fremder Hook, Generation-/Bridgewechsel oder
+Fehler beenden den Besitz. Vor der ersten Anwendung gibt es höchstens3 Sekunden
+Vorbereitung; die gewählte Laufzeit beginnt bei der ersten Anwendung. Kein Retry
+derselben abgeschlossenen Ownership und keine Verlängerung durch Wiederholung.
+Callbackfehler geben den nativen Originalwert zurück; ein Fehler im Original
+selbst wird nach balanciertem Callbackzustand weiterhin normal propagiert.
+
+Kein permanenter Listen-/Code-Scan im Leerlauf. Nur explizite Zulassung prüft
+Actor- und Schedulerlisten vollständig. Aktiver Vollcheck höchstens100ms.
+Die schnelle Fremdactorroute benötigt keinen Lock und keinen Listenscan. Der
+ausgewählte Actor hat die zusätzlichen Lebensdauer-/Kontextprüfungen. Gleichwertige
+fremde ABA-Manipulationen und willkürliche Änderungen des Engineschedulers bleiben
+außerhalb des belegten Originalvertrags.
+
+Protokoll
+1940Start:[Sekunden,ownerLo,ownerHi,bridgeLo,bridgeHi];1941Stop:vier Besitzwörter.
+Manuell sind alle Besitzwörter0. State942:0Idle/1Preparing/2Active/3Cleanup.
+943Ready,944Restsekunden,945/946Owner,947/948Bridge,949/950ActorGeneration,
+951tatsächlich unterdrückte Callbacks,952Endgrund,953Objekt-ID.
+Endgründe:0None,1Deadline,2ContextChanged,3ForeignHook,4Stopped,5Reset,
+6HostLost,7Fault,8PrepareTimeout,9NativeStop,10Retired.
+State1/3 haben Restzeit0; State2 hat mindestens einen AppliedCallback. Idle
+setzt Owner/Generation/Remaining/Applied/ObjectID auf0. Cleanup behält die
+Identität bis zum bestätigten Ende; ein fremdes Stop-Token ist erfolgreiches No-op.
+
+Prüfung
+17 Originalspans,3160 Bytes,837 Instruktionsköpfe; exakt gebundene CALLs
+3BF641→3BFD30,3BF6BF→3BFD30,3BFDD5→3BAAD0 und das vollständige16-Byte-Fenster.
+TargetStasisTests:233 Prüfungen,0 Fehler (native Modul-Lifecycle mit synthetischen
+Originalcallbacks, echten Layout-/Listenwächtern und gezielten Mutations-Seams).
+TargetStasisRouterTests:2047 Prüfungen,0 Fehler (echte private RX-CALLs/Stack,
+einmaliges Forwarding, CAS-Konflikt, fremder Thread, Rücknahme, Seitenschutz-/
+Flushfehler, SEH nach Veröffentlichung, residenter Spätaufruf, manipulierte Stubs).
+StasisOriginalProbe:1924 Prüfungen,0 Fehler. Ausschließlich das Originalprädikat
+3BAAD0 und seine drei geschlossenen lesenden Verbraucher wurden in privater
+synthetischer Imagekopie ausgeführt; kein echter Actor-Update oder Spieleprozess.
+Der isolierte Routervergleich ergab in einem Lauf3,72ns Basis bzw.6,80ns direkte
+Weiterleitung. Das misst nur diesen privaten Aufruf, nicht ganze Spiel-Frames,
+den gebundenen Actor-Guard, das tatsächliche Rendern oder Live-FPS.
+Produktionscompile /W4 ohne Warnungen. Keine Live-Sicht-/FPS-Prüfung vorgenommen.
+Alle Aussagen über vollständige Bytes beziehen sich auf die konkret genannten
+Inventarspans; REA meldet keine vollständigen Funktionskörperbereiche. Weder der
+Funktionszähler noch diese Tests beweisen alle Laufzeitpfade des Spiels.
+
+Reproduktion (Repo als Arbeitsverzeichnis)
+py -3 -B artifacts/rea-round31-20261102/world/verify_stasis.py
+pwsh -NoProfile -File artifacts/rea-round31-20261102/world/compile.ps1
+pwsh -NoProfile -File artifacts/rea-round31-20261102/world/compile.ps1 -Source StasisOriginalProbe.cpp -Run
+Die beiden registrierten TargetStasis-Suites sind zusätzlich im normalen nativen
+Test-Runner enthalten; Einzelbuilds können compile.ps1 -Source <absoluter cpp-Pfad>
+-Run verwenden. Generator generate_stasis_pins.py ist getrennt und schreibt den
+Header neu; verify_stasis.py liest ihn nur und vergleicht das Original.
+
+Belegablage
+artifacts/rea-round31-20261102/world/{pin-proof.json,verification.json,native-bin}
+Frische Root-REA-Dossiers: functions/{3BAAD0,3BFD30,3BF5E0,3BF858,40A830,
+40A910,40A920,135250,135470}, jeweils0x140-Präfix und.json.
+3BF858 ist eine Anfrage innerhalb der kanonischen Funktion3BF810.
+Ältere Studien, Pakete, Originaldateien und Spielstände bleiben unverändert.

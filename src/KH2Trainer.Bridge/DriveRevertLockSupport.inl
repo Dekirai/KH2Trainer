@@ -111,7 +111,9 @@ struct Binding {
     BYTE allocation[12]{},barHeader[16]{},entryBytes[16]{},tableHeader[8]{},rowBytes[48]{};
 };
 struct Lease { unsigned state=0; uint64_t owner=0; Binding binding{}; uint16_t added=0,expected=0; } lease{};
-bool ReadBinding(Binding& out) {
+// Shared read-only terminal-root lookup. Callers supply only their fixed,
+// independently validated root IDs; command arguments never select a row.
+bool ReadRootBinding(Binding& out,uint16_t root) {
 #ifdef KH2_DRIVE_TESTS
     ++testScans;
 #endif
@@ -134,10 +136,10 @@ bool ReadBinding(Binding& out) {
         const unsigned id=Field<uint16_t>(r,0);
         if(i && id<=previous)return false;
         previous=id;
-        if(id==5)row=r;
+        if(id==root)row=r;
     }
-    // A terminal id5/kind5 root requires no unsafe native alias traversal.
-    if(!row || (row&1) || Field<uint16_t>(row,2)!=5)return false;
+    // A terminal id==kind root requires no unsafe native alias traversal.
+    if(!row || (row&1) || Field<uint16_t>(row,2)!=root)return false;
     const int entries=Field<int>(bar,4);uintptr_t entry=0;
     for(int i=0;i<entries;++i) {
         const uintptr_t e=bar+16+SIZE_T(i)*16;
@@ -153,6 +155,7 @@ bool ReadBinding(Binding& out) {
     out.rowBytes[44]=out.rowBytes[45]=0;
     return true;
 }
+bool ReadBinding(Binding& out) { return ReadRootBinding(out,5); }
 bool Same(const Binding& a,const Binding& b) {
     return a.bar==b.bar && a.table==b.table && a.row==b.row && a.entry==b.entry && a.bytes==b.bytes &&
         !memcmp(a.allocation,b.allocation,sizeof(a.allocation)) && !memcmp(a.barHeader,b.barHeader,sizeof(a.barHeader)) &&

@@ -1,0 +1,174 @@
+KH2 — weitere REA-/IDA-Untersuchung nach v0.12.26
+Stand: 2. November 2026
+
+Die neue Runde erschließt zusätzliche Mechaniken für Kampftraining, Twitch-
+Effekte und Gegnerverstärkung. Die unten genannten Mods sind Vorschläge auf
+Basis belegter Spielmechanik; sie sind noch nicht in den Trainer eingebaut.
+
+1. Rückstoß echter Treffer steuern
+
+Der bereits eingebaute Push/Pull-Impuls und der Rückstoß eines echten Treffers
+laufen über verschiedene Puffer. Beim Treffer wird eine Richtung samt Stärke
+gespeichert. Die normale Bewegung übernimmt den Beitrag, berücksichtigt dabei
+ihre Zustandsbedingungen und Kollisionen und lässt ihn über mehrere Updates
+abklingen. Ein negativer Skriptwert kann die Richtung umkehren. Ein Wert von 0
+bedeutet wegen eines zusätzlichen STATUS-Wertes nicht automatisch null Rückstoß.
+
+Daraus könnten "Wuchtige Treffer", "Standfest" und umgekehrter Treffer-Rückstoß
+entstehen. Standfest würde den Rückstoß verändern, während HP-Schaden weiterhin
+möglich bleibt. Lebenszeit, native Treffergrenze und Sonderbewegungen müssen bei
+einer Implementierung berücksichtigt werden; geteilte STATUS-Daten dürfen nicht
+pauschal überschrieben werden.
+
+2. Mehrfachtreffer und Schutzfenster verstehen und getrennt steuern
+
+Das Spiel unterscheidet bereits getroffene Attack-IDs, eine Angriffgruppe und
+vier Wiederholungstimer. Ein Timer für andere Angriffgruppen ist davon getrennt.
+Die Verbindung von der Zulassungsentscheidung über die Trefferflags bis zum
+Auslassen der HP-Verarbeitung ist nachvollzogen. Das verhindert nicht zwingend
+alle Kontakt-, Effekt- oder Skriptfolgen. Die oft auftauchende Zahl 30 ist native
+Spielzeit und wurde nicht als 30 Sekunden ausgegeben.
+
+Möglich wären begrenzte kürzere/längere Trefferpausen sowie eine Trainingsanzeige,
+warum ein Angriff nicht erneut trifft. Das ist genauer als ein pauschaler
+Unverwundbarkeitsschalter. Ein Restore muss den ursprünglichen Angriff erkennen;
+ein inzwischen neu belegter Timerplatz darf nicht verändert werden.
+
+3. Native Varianten einer Trefferfolge anzeigen
+
+Bei aufeinanderfolgenden Treffern derselben Gruppe wählt die Engine unter
+bestimmten Bedingungen weitere Zeilen ihrer Angriffparametertabelle. Dabei
+spielen Schwellen und gerade/ungerade Wiederholungen eine Rolle. Das ist ein
+anderer Zähler als die sichtbare Missionscombo.
+
+Ein Treffer-Analyzer könnte die tatsächlich gewählte Variante anzeigen.
+Veränderte Trefferfolgen sind als spätere Mod denkbar, benötigen aber weitere
+Zuordnung konkreter Angriffdaten und der übrigen Parameterwirkungen.
+
+4. Gegneraktionen und Gruppenrufe gezielter auslösen
+
+Die untersuchten Skripte unterscheiden einen Aktionsstart, ein Aktionsende,
+Warteschlangen und priorisierte Wechsel. Eine benannte Aktion ist deshalb nicht
+automatisch eine unabhängig aufrufbare Animation.
+
+Beim M_EX950 führen bestimmte Trefferereignisse und eine Zufallsentscheidung in
+den revenge_shout-/mode_revenge-Pfad. Das ist keine einfach belegte HP-Schwelle.
+Der Ruf verteilt ein benanntes Signal an Figuren. Pro Empfänger existiert nur
+ein wartender Signalslot; spätere Signale können ihn überschreiben. Die Zahl 30
+in diesem Aufruf bestimmt eine zufällige Verzögerung in nativer Zeit. Sie ist
+weder eine bewiesene Reichweite noch eine Dauer in Sekunden. Der Empfänger
+sucht seinen registrierten Callback; dieser kann eine priorisierte Aktion
+anfordern. Daraus wäre eine kontrollierte "Wutwelle" für passende Gegner denkbar.
+
+Für B_AL100_1ST ist eine fear-/move_back-Sequenz mit bedingten nativen
+Bewegungsaufrufen nachvollzogen. B_NM000s move_escape-/move_return-Paar gehört zu einer
+Arena-Phase mit HP-/STATUS-Änderungen und weiteren Figuren. Es eignet sich nicht
+ohne diese Bedingungen als beliebiger Boss-Teleport. Ein Gegnertrainer müsste
+diese Voraussetzungen je Aktion sichtbar berücksichtigen.
+
+5. Vier weitere Gegnertypen für Verstärkungen vorbereiten
+
+Für M_EX020, M_EX060, M_EX500 und M_EX950 sind die Startskripte nun mit ihren
+unterschiedlichen Layouts modelliert. Diese Modelle erklären bisherige
+Initialisierungslücken; sie belegen noch keinen erfolgreichen Spawn im Spiel.
+Die vorhandenen Verstärkungen M_EX010/M_EX050 bleiben die bereits unterstützten
+Typen. Die neuen Kandidaten können den Pool künftig erweitern, sobald Ressourcen,
+native Erzeugung, Szene, Bewegung und Entfernung praktisch geprüft sind.
+
+Zwei ähnlich aussehende Bit 14-Schreiber haben unterschiedliche Bedeutung:
+M_EX060 setzt bedingt ein Feld für Geometrie-/Trefferkanäle. M_EX500 setzt ein
+anderes Feld, das über die originale patn-Tabelle ausgewählte Trefferreaktionen
+umordnet. Für den Index hit+39=5 schreibt die betrachtete Originalzeile den
+Reaktionswert 3 nach hit+38. Die übrigen betrachteten Indizes 0..18 enthalten
+0xFF; spätere aktive Tabellenzeilen können das Ergebnis wieder überschreiben.
+Namen wie "Superarmor" oder "Godmode" sind damit allein nicht belegt.
+Die verschiedenen Felder dürfen nicht zusammengelegt werden.
+
+6. Alte Entwicklermenü-Beschriftungen kritisch nachgeprüft
+
+"stop enemy", "infinity item", "anytime mickey", "free ability" und "gentle
+friend" stehen tatsächlich in der Originaldatei. Das allein belegt keine aktive
+Cheatfunktion. Die neue, begrenzte Suche nach Zugriffen auf den 60-Byte-Konfigblock
+verwendet 36.451 eingefrorene Funktionsbereiche und dekodiert 1.284.087 eindeutige
+Instruktionsköpfe. Sie findet 58 direkte Zugriffe und keine zusätzlichen rohen
+RVA-/Pointerkandidaten im untersuchten Muster. Für die niedrigen Checkboxbits
+ist weiterhin kein zusätzlicher konkreter Gameplay-Verbraucher erschlossen.
+
+Die nachgewiesenen direkten Verbraucher des Hauptworts benutzen die hohen
+Masken 0x02000000, 0x04000000 und 0x08000000. UI-Callbacks, das Speichern und Laden
+des ganzen Blocks und die drei Attack-Einstellbytes sind getrennt dokumentiert.
+Berechnete Aliase, fremde Module, nicht erfasste Codebereiche und Laufzeitkopien
+werden durch diese Suche nicht ausgeschlossen. Es wird kein endgültiger Beweis
+behauptet, dass alle übrigen Optionen in jeder Situation wirkungslos sind.
+
+Der BATTLE-REPORT-Selektor ist erneut nachvollzogen, war aber schon früher
+aufgezeichnet und wird nicht als neuer Fund gezählt. Der Aufbau dieser Anzeige
+hat weitere Nebenwirkungen, darunter Achievement-Anfragen anhand des echten
+Spielstands. Daraus wird kein isolierter kosmetischer Vorschauknopf abgeleitet.
+
+Prüfstand und Grenzen
+
+86 erfolgreiche neue REA-Dossiers beschreiben 85 verschiedene kanonische
+Funktionen. 4.824 eindeutige gemeldete Instruktionsköpfe wurden unabhängig aus
+der Original-EXE dekodiert. Die Listings sind vollständig paginiert und decken
+jeweils den passenden eingefrorenen Inventarbereich ohne Lücken ab. REA liefert
+aber keine vollständigen Body-Range-Facets; gemeinsame Tails, indirekte Aufrufe
+und vollständige Semantik werden daraus nicht automatisch erschlossen.
+
+Die breite Konfigsuche und die gezielte semantische Untersuchung sind zwei
+unterschiedliche Prüfungen. 36.451 gescannte Funktionsbereiche bedeuten nicht,
+dass 36.451 Funktionen inhaltlich vollständig verstanden wurden. Die Zählung
+umfasst auch erneute Prüfungen bekannter Helfer und ist keine Zahl neuer Mods.
+
+Original-EXE SHA-256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Die private Analyseansicht unterscheidet sich ausschließlich innerhalb der
+acht COM-Verzeichnisbytes bei Dateioffset 0x260. Sämtlicher Code und alle Daten
+sind identisch. Diese Ansicht wurde nicht als Spiel ausgeführt.
+
+Alle 2.692 Dateien des veröffentlichten v0.12.26-Manifests stimmen weiterhin.
+330 aktuelle Produkt-, Build- und Testquelldateien entsprechen dem ausgelieferten
+Source.zip. Keine neue Trainerfassung, keine Spiel-/Save-Schreibzugriffe,
+keine Live-Injektion und keine Twitch-Auslösung gehören zu dieser Runde.
+
+REA-Sitzungen und Einschränkung beim Abschluss
+
+Die erste Analyseverbindung verlor nach einer Anfrage ihre bestätigte
+Analysebereitschaft. Die betroffenen Fehler-/Teilergebnisse werden aufbewahrt
+und sind nicht als erfolgreiche Dossiers gezählt. Die zweite Verbindung lieferte
+die erfolgreichen Folgeabfragen. Beide Evidence-Bundles wurden exportiert.
+Beim Schließen meldet REA cleanup_incomplete; anschließend ist open=false,
+aber cleanup_pending=true. Der Provider bestätigt die Freigabe seiner privaten
+Arbeitsverzeichnisse nicht. Das ist keine bestätigte Aussage, dass noch ein
+IDA-Worker läuft. Es wurden keine fremden IDA-Prozesse beendet. rea doctor
+bestätigt die IDA-Registrierung; es repariert oder verifiziert diesen Abschluss
+nicht. Eine zusätzliche lesende Registryprüfung fand keine exakte Zuordnung
+eines verbleibenden Workers zu unseren beiden privaten Eingaben. Das erste
+Arbeitsverzeichnis war inzwischen entfernt, das zweite noch vorhanden. Der
+Abschluss bleibt daher unverifiziert. Ergebnisse und Diagnose sind gespeichert.
+
+Nachweise und Wiederholung
+
+Teilberichte relativ zu diesem Verzeichnis:
+  combat/report.txt und combat/findings.json
+  scripts/ und world/ enthalten die zugehörigen Detailberichte und Modelle.
+
+Forschungsartefakte relativ zum Repository:
+  artifacts/rea-followup-20261102/functions/ und xrefs/
+  artifacts/rea-followup-20261102/original-verification.json
+  artifacts/rea-followup-20261102/product-unchanged.json
+  artifacts/rea-followup-20261102/debug-reference-scan.json
+  artifacts/rea-followup-20261102/debug-config-review.json
+  artifacts/rea-followup-20261102/rea-session-1-bundle.json
+  artifacts/rea-followup-20261102/rea-session-2-bundle.json
+
+Die unabhängige Gesamtprüfung startet vom Repository aus mit:
+  py -3 artifacts/rea-followup-20261102/verify_followup.py
+Die Konfigsuche und Zusammenfassung lassen sich separat wiederholen mit:
+  py -3 artifacts/rea-followup-20261102/scan_debug_references.py
+  py -3 artifacts/rea-followup-20261102/review_debug_config.py
+
+Die aussichtsreichsten anschließenden Arbeiten sind eine reine Trefferanzeige,
+ein begrenzter Multiplikator für echten Treffer-Rückstoß und die getrennte
+Validierung der vier zusätzlichen Verstärkungstypen. Gruppenrufe und Arena-
+Bossaktionen benötigen stärker auf den jeweiligen Gegner zugeschnittene Grenzen.

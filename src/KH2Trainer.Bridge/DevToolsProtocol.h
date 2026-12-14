@@ -6,8 +6,8 @@
 // Local\\KH2Trainer_<decimal PID>. All integers are little-endian 32-bit.
 namespace kh2dev {
 constexpr LONG kMagic = 0x4B483254;
-constexpr LONG kVersion = 4;
-constexpr unsigned kValueCount = 512;
+constexpr LONG kVersion = 5;
+constexpr unsigned kValueCount = 1024;
 constexpr unsigned kMaskWordCount = kValueCount / 64;
 constexpr SIZE_T kMappingSize = 16384;
 constexpr DWORD kTimestamp = 0x669E384A;
@@ -83,8 +83,8 @@ struct SharedState {
     volatile LONG snapshotSequence; // 2048
     LONG sceneReady; // 2052
     uint64_t validValues[kMaskWordCount]; // 2056
-    uint64_t supportedCapabilities[kMaskWordCount]; // 2120
-    double values[kValueCount]; // 2184
+    uint64_t supportedCapabilities[kMaskWordCount]; // 2184
+    double values[kValueCount]; // 2312
     BYTE reservedTail[1912];
 };
 static_assert(sizeof(wchar_t) == 2, "Windows UTF-16 protocol");
@@ -95,9 +95,10 @@ static_assert(offsetof(SharedState, commandIssuedAt) == 628, "Command timestamp 
 static_assert(offsetof(SharedState, resultText) == 640, "Result offset");
 static_assert(offsetof(SharedState, snapshotSequence) == 2048, "Snapshot offset");
 static_assert(offsetof(SharedState, validValues) == 2056, "Valid mask offset");
-static_assert(offsetof(SharedState, supportedCapabilities) == 2120, "Supported mask offset");
-static_assert(offsetof(SharedState, values) == 2184, "Values offset");
-static_assert(sizeof(SharedState) == 8192, "Protocol layout");
+static_assert(offsetof(SharedState, supportedCapabilities) == 2184, "Supported mask offset");
+static_assert(offsetof(SharedState, values) == 2312, "Values offset");
+static_assert(sizeof(SharedState) == 12416, "Protocol layout");
+static_assert(sizeof(SharedState) <= kMappingSize, "Protocol fits mapping");
 }
 
 // Test-only validation entry point. `mappedImage` must be a mapped PE image,

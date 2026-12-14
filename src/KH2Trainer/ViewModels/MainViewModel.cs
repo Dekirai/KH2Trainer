@@ -29,7 +29,8 @@ public sealed class MainViewModel : Observable, IFeatureHost, ITwitchHost, ITwit
     private readonly Dictionary<string, FeatureVm> byId;
     private readonly Dictionary<string, string> categoryLocations = new(StringComparer.Ordinal);
     private readonly List<string> activity = [];
-    private TrainerSnapshot snapshot = TrainerSnapshot.Disconnected;
+    private volatile TrainerSnapshot snapshot = TrainerSnapshot.Disconnected;
+    TrainerSnapshot ITwitchHost.LastPublication => snapshot;
     private int pollCount;
     private double? lastShortcutSequence;
     private bool busy, connecting, isActivityOpen, notificationIsError, wasConnected;
@@ -190,7 +191,9 @@ public sealed class MainViewModel : Observable, IFeatureHost, ITwitchHost, ITwit
         settings = UserSettings.Load(settingsPath);
         using (var stream = DataResources.Open("features.json")) Catalog = FeatureCatalog.Load(stream);
         var lookups = LoadLookups();
-        features.AddRange(Catalog.Select(f => new FeatureVm(f, this, lookups)));
+        var magic = new MagicPlannerVm();
+        var shortcutView = new ShortcutLoadoutVm();
+        features.AddRange(Catalog.Select(f => new FeatureVm(f, this, lookups, magic, shortcutView)));
         byId = features.ToDictionary(f => f.Id, StringComparer.Ordinal);
         QuickActions = QuickActionIds.Select(id => byId.GetValueOrDefault(id)).OfType<FeatureVm>().ToArray();
         resetCommand = byId.GetValueOrDefault("trainer.reset")?.Definition.CommandId ?? -1;

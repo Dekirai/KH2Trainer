@@ -32,11 +32,40 @@ internal static class Program
         var audioRequests=AudioRequestUiChecks.Run(Path.Combine(output,"AudioRequests"),app);
         var gummiRequest=GummiRequestUiChecks.Run();
         var chaosComfort=ChaosComfortUiChecks.Run(Path.Combine(output,"ChaosComfort"),app);
+        var mechanics=MechanicsUiChecks.Run();
+        var contactWindows=ContactWindowUiChecks.Run();
+        var gummiMechanics=GummiMechanicsUiChecks.Run();
+        var runtimeRules=RuntimeRulesUiChecks.Run();
+        var gaugeAndGummiInput=GaugeAndGummiInputUiChecks.Run();
+        var orbPull=OrbPullUiChecks.Run();
+        var stasisAndLaser=StasisAndLaserUiChecks.Run();
+        var sidecarRoute=SidecarRouteUiChecks.Run();
+        var jafarRoute=JafarRouteUiChecks.Run();
+        var driveRolls=DriveRollUiChecks.Run();
+        var journal=JournalUiChecks.Run(app);
+        var synthesisPlanner=SynthesisPlannerUiChecks.Run(Path.Combine(output,"Synthesis"));
+        var minigameJournal=MinigameJournalUiChecks.Run();
+        var merchants=MerchantGuideUiChecks.Run(Path.Combine(output,"Merchants"));
+        var shortcuts=ShortcutUiChecks.Run(Path.Combine(output,"Shortcuts"));
+        var magic=MagicUiChecks.Run(Path.Combine(output,"Magic"));
+        var movementGrowth=MovementGrowthUiChecks.Run(Path.Combine(output,"MovementGrowth"));
+        var abilities=AbilityUiChecks.Run(Path.Combine(output,"Abilities"));
+        var partyLevels=PartyLevelUiChecks.Run(Path.Combine(output,"PartyLevels"));
+        var levelRoadmap=LevelRoadmapUiChecks.Run(Path.Combine(output,"LevelRoadmap"));
+        var worldLevels=WorldLevelUiChecks.Run(Path.Combine(output,"WorldLevels"));
+        var battleBonus=BattleBonusUiChecks.Run(Path.Combine(output,"BattleBonus"));
+        var enemyExperience=EnemyExperienceUiChecks.Run(Path.Combine(output,"EnemyExperience"));
+        var accessoryAp=AccessoryApUiChecks.Run(Path.Combine(output,"AccessoryAp"));
+        var elementScan=ElementScanUiChecks.Run(Path.Combine(output,"ElementScan"));
+        var formTraining=FormTrainingUiChecks.Run(Path.Combine(output,"FormTraining"));
+        var chestChecklist=ChestChecklistUiChecks.Run(Path.Combine(output,"ChestChecklist"));
+        var materialSources=MaterialSourcesUiChecks.Run(Path.Combine(output,"MaterialSources"));
+        var expansion=ExpansionUiChecks.Run(Path.Combine(output,"Expansion"),app);
         if(app.Windows.Count!=0 || app.MainWindow!=null || app.StartupUri!=null)
             throw new InvalidDataException("Offscreen verification created an application window or startup target.");
         if(bindingLog.ToString().Length>0)throw new InvalidDataException(bindingLog.ToString());
         var report=new { success=true,sourceIsSynthetic=true,bindingErrors=0,
-            diagnostics,featurePages,twitch,gameplayAdapter,colorState,missionCounters,audioRequests,gummiRequest,chaosComfort,applicationType=app.GetType().FullName,windowCount=app.Windows.Count,
+            diagnostics,featurePages,twitch,gameplayAdapter,colorState,missionCounters,audioRequests,gummiRequest,chaosComfort,contactWindows,gummiMechanics,runtimeRules,gaugeAndGummiInput,orbPull,stasisAndLaser,sidecarRoute,jafarRoute,driveRolls,journal,synthesisPlanner,minigameJournal,merchants,materialSources,magic,shortcuts,movementGrowth,abilities,partyLevels,levelRoadmap,worldLevels,battleBonus,formTraining,enemyExperience,accessoryAp,elementScan,chestChecklist,expansion,mechanics,applicationType=app.GetType().FullName,windowCount=app.Windows.Count,
             scope="Offscreen feature pages (sections, tabs, control rows and readouts), Twitch page (setup, rewards, live queue) and Game Messages views. Navigation completeness, switch behavior, diagnostic states, all 66 diagnostic texts/captions and bindings checked. No visible window, game process, input or gameplay test." };
         File.WriteAllText(Path.Combine(output,"report.json"),JsonSerializer.Serialize(report,new JsonSerializerOptions {WriteIndented=true}));
         Console.WriteLine(JsonSerializer.Serialize(report));return 0;

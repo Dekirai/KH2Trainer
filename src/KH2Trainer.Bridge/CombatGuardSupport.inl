@@ -4,7 +4,8 @@
 constexpr uintptr_t SoraDescriptor=0x750300,SoraTable=0x5CBA28,SoraDamageSlot=0x5CBB10,SoraDamage=0x404EE0;
 constexpr uintptr_t MickeyDescriptor=0x7523B8,MickeyTable=0x5D15A0,MickeyDamageSlot=0x5D1688,MickeyDamage=0x415410;
 constexpr unsigned OwnedGuardSlot=472,GuardOwnerLowSlot=473,GuardOwnerHighSlot=474;
-constexpr unsigned LethalGuardSlot=482,GuardModeSlot=483;
+// Audio request diagnostics own482..484; keep the guard on its own wire slots.
+constexpr unsigned LethalGuardSlot=499,GuardModeSlot=500;
 using DamageFn=intptr_t (__fastcall*)(uintptr_t,uintptr_t,int,unsigned,BYTE);
 enum GuardHookState { GuardUninstalled=0,GuardInstalled=1,GuardFault=2 };
 enum GuardMode { GuardFull=0,GuardLethalOnly=1 };

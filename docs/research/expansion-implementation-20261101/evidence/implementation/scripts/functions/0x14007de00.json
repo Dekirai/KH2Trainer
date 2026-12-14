@@ -1,0 +1,711 @@
+{
+  "evidence_id": "ev_403d26c36c8413f731ac64ec349d6cef7292fd3e4bc049f1a6aea01677683e34",
+  "subject": {
+    "name": "kh2-native-view.exe",
+    "digest": {
+      "sha256": "9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc"
+    },
+    "local_path": "C:\\Users\\shinz\\source\\repos\\KH2Trainer\\artifacts\\rea-expansion-20261101\\input\\kh2-native-view.exe",
+    "format": "pe",
+    "architecture": "x86_64"
+  },
+  "provider": {
+    "id": "ida",
+    "name": "IDA MCP adapter",
+    "version": "1"
+  },
+  "analysis_profile": {
+    "provider": {
+      "id": "ida",
+      "name": "IDA MCP adapter",
+      "version": "1"
+    },
+    "parameters": {
+      "version_scope": "rea-ida-adapter",
+      "engine_version": null,
+      "upstream_distribution_version": null,
+      "mode": "headless",
+      "compatibility_profile": "database-supervisor",
+      "database_revision": null,
+      "cache_policy": "live",
+      "registration_digest": "76066e29e7af2a15a27ac569d45dae2518a07b46cc72c21e5f105c8a3992c461"
+    },
+    "digest": "92f25f29c96f897fbb78beda1ad4c436199356d6acf9c84a9fadf52db08440de"
+  },
+  "predicate_type": "rea.analysis",
+  "operation": "analyze_function",
+  "parameters": {
+    "procedure": "0x14007de00"
+  },
+  "raw_result": {
+    "upstream": {
+      "name": "ida-pro-mcp",
+      "version": "1.0.0"
+    },
+    "metadata_before": {
+      "status": "ok",
+      "uptime_sec": 116.286,
+      "idb_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-46effd367d13ef3ec3336691360c9530\\kh2-native-view.exe.i64",
+      "module": "kh2-native-view.exe",
+      "input_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-46effd367d13ef3ec3336691360c9530\\kh2-native-view.exe",
+      "imagebase": "0x140000000",
+      "auto_analysis_ready": true,
+      "hexrays_ready": true,
+      "strings_cache_ready": true,
+      "strings_cache_size": 14761
+    },
+    "metadata_after": {
+      "status": "ok",
+      "uptime_sec": 116.356,
+      "idb_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-46effd367d13ef3ec3336691360c9530\\kh2-native-view.exe.i64",
+      "module": "kh2-native-view.exe",
+      "input_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-46effd367d13ef3ec3336691360c9530\\kh2-native-view.exe",
+      "imagebase": "0x140000000",
+      "auto_analysis_ready": true,
+      "hexrays_ready": true,
+      "strings_cache_ready": true,
+      "strings_cache_size": 14761
+    },
+    "observations": [
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x14007de00"
+          ],
+          "database": "rea-97bd6cf4-a47d-4aa9-aabf-65de280dfcb5"
+        },
+        "result": [
+          {
+            "query": "0x14007de00",
+            "fn": {
+              "addr": "0x14007de00",
+              "name": "sub_14007DE00",
+              "size": "0xba"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "disasm",
+        "arguments": {
+          "addr": "0x14007de00",
+          "offset": 0,
+          "max_instructions": 100,
+          "database": "rea-97bd6cf4-a47d-4aa9-aabf-65de280dfcb5"
+        },
+        "result": {
+          "addr": "0x14007de00",
+          "asm": {
+            "name": "sub_14007DE00",
+            "start_ea": "0x14007de00",
+            "segment": ".text",
+            "lines": [
+              {
+                "addr": "14007de00",
+                "instruction": "push rdi",
+                "label": "sub_14007DE00"
+              },
+              {
+                "addr": "14007de02",
+                "instruction": "sub rsp, 30h"
+              },
+              {
+                "addr": "14007de06",
+                "instruction": "mov [rsp+38h+var_18], 0FFFFFFFFFFFFFFFEh"
+              },
+              {
+                "addr": "14007de0f",
+                "instruction": "mov [rsp+38h+arg_10], rbx"
+              },
+              {
+                "addr": "14007de14",
+                "instruction": "mov rbx, rcx"
+              },
+              {
+                "addr": "14007de17",
+                "instruction": "lea rax, [rcx+0Ch]"
+              },
+              {
+                "addr": "14007de1b",
+                "instruction": "mov [rsp+38h+arg_0], rax"
+              },
+              {
+                "addr": "14007de20",
+                "instruction": "lea rcx, CriticalSection; lpCriticalSection",
+                "comments": [
+                  "lpCriticalSection"
+                ],
+                "refs": [
+                  {
+                    "addr": "0x142b81278",
+                    "name": "CriticalSection"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de27",
+                "instruction": "call cs:__imp_EnterCriticalSection",
+                "refs": [
+                  {
+                    "addr": "0x14057b2d8",
+                    "name": "__imp_EnterCriticalSection"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de2d",
+                "instruction": "nop"
+              },
+              {
+                "addr": "14007de2e",
+                "instruction": "mov ebx, [rbx+8]"
+              },
+              {
+                "addr": "14007de31",
+                "instruction": "lea rdi, stru_142B81BD0",
+                "refs": [
+                  {
+                    "addr": "0x142b81bd0",
+                    "name": "stru_142B81BD0"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de38",
+                "instruction": "mov [rsp+38h+arg_8], rdi"
+              },
+              {
+                "addr": "14007de3d",
+                "instruction": "mov cs:byte_142B81BF8, 1",
+                "refs": [
+                  {
+                    "addr": "0x142b81bf8",
+                    "name": "byte_142B81BF8"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de44",
+                "instruction": "mov rcx, rdi; lpCriticalSection",
+                "comments": [
+                  "lpCriticalSection"
+                ]
+              },
+              {
+                "addr": "14007de47",
+                "instruction": "call cs:__imp_EnterCriticalSection",
+                "refs": [
+                  {
+                    "addr": "0x14057b2d8",
+                    "name": "__imp_EnterCriticalSection"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de4d",
+                "instruction": "nop"
+              },
+              {
+                "addr": "14007de4e",
+                "instruction": "test ebx, ebx"
+              },
+              {
+                "addr": "14007de50",
+                "instruction": "jz short loc_14007DE8B",
+                "refs": [
+                  {
+                    "addr": "0x14007de8b",
+                    "name": "loc_14007DE8B"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de52",
+                "instruction": "mov ecx, ebx"
+              },
+              {
+                "addr": "14007de54",
+                "instruction": "shr rcx, 14h"
+              },
+              {
+                "addr": "14007de58",
+                "instruction": "imul rcx, cs:qword_142B812B8",
+                "refs": [
+                  {
+                    "addr": "0x142b812b8",
+                    "name": "qword_142B812B8"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de60",
+                "instruction": "add rcx, cs:qword_142B812B0",
+                "refs": [
+                  {
+                    "addr": "0x142b812b0",
+                    "name": "qword_142B812B0"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de67",
+                "instruction": "mov rax, cs:qword_142B81318",
+                "refs": [
+                  {
+                    "addr": "0x142b81318",
+                    "name": "qword_142B81318"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de6e",
+                "instruction": "lea rdx, xmmword_142B81300",
+                "refs": [
+                  {
+                    "addr": "0x142b81300",
+                    "name": "xmmword_142B81300"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de75",
+                "instruction": "cmp [rax+rcx+10h], rdx"
+              },
+              {
+                "addr": "14007de7a",
+                "instruction": "jnz short loc_14007DE8B",
+                "refs": [
+                  {
+                    "addr": "0x14007de8b",
+                    "name": "loc_14007DE8B"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de7c",
+                "instruction": "cmp [rcx+20h], ebx"
+              },
+              {
+                "addr": "14007de7f",
+                "instruction": "jnz short loc_14007DE8B",
+                "refs": [
+                  {
+                    "addr": "0x14007de8b",
+                    "name": "loc_14007DE8B"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de81",
+                "instruction": "mov rax, [rcx]"
+              },
+              {
+                "addr": "14007de84",
+                "instruction": "call qword ptr [rax+40h]",
+                "label": "loc_14007DE84"
+              },
+              {
+                "addr": "14007de87",
+                "instruction": "mov ebx, eax"
+              },
+              {
+                "addr": "14007de89",
+                "instruction": "jmp short loc_14007DE8D",
+                "refs": [
+                  {
+                    "addr": "0x14007de8d",
+                    "name": "loc_14007DE8D"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de8b",
+                "instruction": "xor ebx, ebx",
+                "label": "loc_14007DE8B"
+              },
+              {
+                "addr": "14007de8d",
+                "instruction": "cmp cs:byte_142B81BF8, 0",
+                "label": "loc_14007DE8D",
+                "refs": [
+                  {
+                    "addr": "0x142b81bf8",
+                    "name": "byte_142B81BF8"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de94",
+                "instruction": "jz short loc_14007DEA0",
+                "refs": [
+                  {
+                    "addr": "0x14007dea0",
+                    "name": "loc_14007DEA0"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de96",
+                "instruction": "mov rcx, rdi; lpCriticalSection",
+                "comments": [
+                  "lpCriticalSection"
+                ]
+              },
+              {
+                "addr": "14007de99",
+                "instruction": "call cs:__imp_LeaveCriticalSection",
+                "refs": [
+                  {
+                    "addr": "0x14057b2d0",
+                    "name": "__imp_LeaveCriticalSection"
+                  }
+                ]
+              },
+              {
+                "addr": "14007de9f",
+                "instruction": "nop"
+              },
+              {
+                "addr": "14007dea0",
+                "instruction": "lea rcx, CriticalSection; lpCriticalSection",
+                "label": "loc_14007DEA0",
+                "comments": [
+                  "lpCriticalSection"
+                ],
+                "refs": [
+                  {
+                    "addr": "0x142b81278",
+                    "name": "CriticalSection"
+                  }
+                ]
+              },
+              {
+                "addr": "14007dea7",
+                "instruction": "call cs:__imp_LeaveCriticalSection",
+                "refs": [
+                  {
+                    "addr": "0x14057b2d0",
+                    "name": "__imp_LeaveCriticalSection"
+                  }
+                ]
+              },
+              {
+                "addr": "14007dead",
+                "instruction": "mov eax, ebx"
+              },
+              {
+                "addr": "14007deaf",
+                "instruction": "mov rbx, [rsp+38h+arg_10]"
+              },
+              {
+                "addr": "14007deb4",
+                "instruction": "add rsp, 30h"
+              },
+              {
+                "addr": "14007deb8",
+                "instruction": "pop rdi"
+              },
+              {
+                "addr": "14007deb9",
+                "instruction": "retn"
+              }
+            ],
+            "stack_frame": [
+              {
+                "name": "var_18",
+                "offset": "0x20",
+                "size": "0x8",
+                "type": "_QWORD"
+              },
+              {
+                "name": "__return_address",
+                "offset": "0x38",
+                "size": "0x8",
+                "type": "_UNKNOWN *"
+              },
+              {
+                "name": "arg_0",
+                "offset": "0x40",
+                "size": "0x8",
+                "type": "_QWORD"
+              },
+              {
+                "name": "arg_8",
+                "offset": "0x48",
+                "size": "0x8",
+                "type": "_QWORD"
+              },
+              {
+                "name": "arg_10",
+                "offset": "0x50",
+                "size": "0x8",
+                "type": "_QWORD"
+              }
+            ],
+            "return_type": "__int64",
+            "arguments": [
+              {
+                "name": "arg0",
+                "type": "_QWORD"
+              }
+            ]
+          },
+          "instruction_count": 46,
+          "total_instructions": null,
+          "cursor": {
+            "done": true
+          }
+        }
+      },
+      {
+        "tool": "decompile",
+        "arguments": {
+          "addr": "0x14007de00",
+          "offset": 0,
+          "max_lines": 100,
+          "database": "rea-97bd6cf4-a47d-4aa9-aabf-65de280dfcb5"
+        },
+        "result": {
+          "addr": "0x14007de00",
+          "code": "// Hidden C++ exception states: #wind=2\n__int64 __fastcall sub_14007DE00(__int64 a1)\n{\n  unsigned int v2; // ebx\n  _DWORD *v3; // rcx\n  unsigned int v4; // ebx\n\n  EnterCriticalSection(&CriticalSection); /*0x14007de27*/\n  v2 = *(_DWORD *)(a1 + 8); /*0x14007de2e*/\n  byte_142B81BF8 = 1; /*0x14007de3d*/\n  EnterCriticalSection(&stru_142B81BD0); /*0x14007de47*/\n  if ( v2 /*0x14007de7f*/\n    && (v3 = (_DWORD *)(qword_142B812B0 + qword_142B812B8 * ((unsigned __int64)v2 >> 20)),\n        *(__int128 **)((char *)v3 + qword_142B81318 + 16) == &xmmword_142B81300)\n    && v3[8] == v2 )\n  {\n    v4 = (*(__int64 (__fastcall **)(_DWORD *))(*(_QWORD *)v3 + 64LL))(v3); /*0x14007de87*/\n  }\n  else\n  {\n    v4 = 0; /*0x14007de8b*/\n  }\n  if ( byte_142B81BF8 ) /*0x14007de94*/\n    LeaveCriticalSection(&stru_142B81BD0); /*0x14007de99*/\n  LeaveCriticalSection(&CriticalSection); /*0x14007dea7*/\n  return v4; /*0x14007deaf*/\n}",
+          "line_count": 27,
+          "total_lines": 27,
+          "truncated": false,
+          "cursor": {
+            "done": true
+          },
+          "refs": [
+            {
+              "addr": "0x14057b2d8",
+              "name": "__imp_EnterCriticalSection"
+            },
+            {
+              "addr": "0x142b81278",
+              "name": "CriticalSection"
+            },
+            {
+              "addr": "0x142b81bf8",
+              "name": "byte_142B81BF8"
+            },
+            {
+              "addr": "0x142b81bd0",
+              "name": "stru_142B81BD0"
+            },
+            {
+              "addr": "0x142b812b0",
+              "name": "qword_142B812B0"
+            },
+            {
+              "addr": "0x142b812b8",
+              "name": "qword_142B812B8"
+            },
+            {
+              "addr": "0x142b81318",
+              "name": "qword_142B81318"
+            },
+            {
+              "addr": "0x142b81300",
+              "name": "xmmword_142B81300"
+            },
+            {
+              "addr": "0x14057b2d0",
+              "name": "__imp_LeaveCriticalSection"
+            }
+          ]
+        }
+      },
+      {
+        "tool": "callees",
+        "arguments": {
+          "addrs": [
+            "0x14007de00"
+          ],
+          "limit": 500,
+          "database": "rea-97bd6cf4-a47d-4aa9-aabf-65de280dfcb5"
+        },
+        "result": [
+          {
+            "addr": "0x14007de00",
+            "callees": [
+              {
+                "addr": "0x14057b2d8",
+                "name": "__imp_EnterCriticalSection",
+                "type": "external"
+              },
+              {
+                "addr": "0x14057b2d0",
+                "name": "__imp_LeaveCriticalSection",
+                "type": "external"
+              }
+            ],
+            "more": false
+          }
+        ]
+      }
+    ]
+  },
+  "normalized_result": {
+    "procedure": {
+      "address": "0x14007de00",
+      "name": "sub_14007DE00",
+      "classification": null,
+      "body": {
+        "available": false,
+        "reason": "IDA MCP does not report complete function body ranges."
+      },
+      "signature": "__int64 sub_14007DE00(_QWORD arg0)",
+      "locals": []
+    },
+    "pseudocode": "// Hidden C++ exception states: #wind=2\n__int64 __fastcall sub_14007DE00(__int64 a1)\n{\n  unsigned int v2; // ebx\n  _DWORD *v3; // rcx\n  unsigned int v4; // ebx\n\n  EnterCriticalSection(&CriticalSection); /*0x14007de27*/\n  v2 = *(_DWORD *)(a1 + 8); /*0x14007de2e*/\n  byte_142B81BF8 = 1; /*0x14007de3d*/\n  EnterCriticalSection(&stru_142B81BD0); /*0x14007de47*/\n  if ( v2 /*0x14007de7f*/\n    && (v3 = (_DWORD *)(qword_142B812B0 + qword_142B812B8 * ((unsigned __int64)v2 >> 20)),\n        *(__int128 **)((char *)v3 + qword_142B81318 + 16) == &xmmword_142B81300)\n    && v3[8] == v2 )\n  {\n    v4 = (*(__int64 (__fastcall **)(_DWORD *))(*(_QWORD *)v3 + 64LL))(v3); /*0x14007de87*/\n  }\n  else\n  {\n    v4 = 0; /*0x14007de8b*/\n  }\n  if ( byte_142B81BF8 ) /*0x14007de94*/\n    LeaveCriticalSection(&stru_142B81BD0); /*0x14007de99*/\n  LeaveCriticalSection(&CriticalSection); /*0x14007dea7*/\n  return v4; /*0x14007deaf*/\n}",
+    "assembly": [
+      "0x14007de00: push rdi",
+      "0x14007de02: sub rsp, 30h",
+      "0x14007de06: mov [rsp+38h+var_18], 0FFFFFFFFFFFFFFFEh",
+      "0x14007de0f: mov [rsp+38h+arg_10], rbx",
+      "0x14007de14: mov rbx, rcx",
+      "0x14007de17: lea rax, [rcx+0Ch]",
+      "0x14007de1b: mov [rsp+38h+arg_0], rax",
+      "0x14007de20: lea rcx, CriticalSection; lpCriticalSection",
+      "0x14007de27: call cs:__imp_EnterCriticalSection",
+      "0x14007de2d: nop",
+      "0x14007de2e: mov ebx, [rbx+8]",
+      "0x14007de31: lea rdi, stru_142B81BD0",
+      "0x14007de38: mov [rsp+38h+arg_8], rdi",
+      "0x14007de3d: mov cs:byte_142B81BF8, 1",
+      "0x14007de44: mov rcx, rdi; lpCriticalSection",
+      "0x14007de47: call cs:__imp_EnterCriticalSection",
+      "0x14007de4d: nop",
+      "0x14007de4e: test ebx, ebx",
+      "0x14007de50: jz short loc_14007DE8B",
+      "0x14007de52: mov ecx, ebx",
+      "0x14007de54: shr rcx, 14h",
+      "0x14007de58: imul rcx, cs:qword_142B812B8",
+      "0x14007de60: add rcx, cs:qword_142B812B0",
+      "0x14007de67: mov rax, cs:qword_142B81318",
+      "0x14007de6e: lea rdx, xmmword_142B81300",
+      "0x14007de75: cmp [rax+rcx+10h], rdx",
+      "0x14007de7a: jnz short loc_14007DE8B",
+      "0x14007de7c: cmp [rcx+20h], ebx",
+      "0x14007de7f: jnz short loc_14007DE8B",
+      "0x14007de81: mov rax, [rcx]",
+      "0x14007de84: call qword ptr [rax+40h]",
+      "0x14007de87: mov ebx, eax",
+      "0x14007de89: jmp short loc_14007DE8D",
+      "0x14007de8b: xor ebx, ebx",
+      "0x14007de8d: cmp cs:byte_142B81BF8, 0",
+      "0x14007de94: jz short loc_14007DEA0",
+      "0x14007de96: mov rcx, rdi; lpCriticalSection",
+      "0x14007de99: call cs:__imp_LeaveCriticalSection",
+      "0x14007de9f: nop",
+      "0x14007dea0: lea rcx, CriticalSection; lpCriticalSection",
+      "0x14007dea7: call cs:__imp_LeaveCriticalSection",
+      "0x14007dead: mov eax, ebx",
+      "0x14007deaf: mov rbx, [rsp+38h+arg_10]",
+      "0x14007deb4: add rsp, 30h",
+      "0x14007deb8: pop rdi",
+      "0x14007deb9: retn"
+    ],
+    "comments": [],
+    "callers": [],
+    "callees": [
+      {
+        "address": "0x14057b2d8",
+        "name": "__imp_EnterCriticalSection",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      },
+      {
+        "address": "0x14057b2d0",
+        "name": "__imp_LeaveCriticalSection",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      }
+    ],
+    "incoming_references": [],
+    "outgoing_references": [],
+    "referenced_strings": [],
+    "referenced_names": [],
+    "basic_blocks": [],
+    "native_api": null,
+    "native_value_flow": null,
+    "facet_availability": {
+      "pseudocode": {
+        "available": true
+      },
+      "assembly": {
+        "available": true
+      },
+      "comments": {
+        "available": false,
+        "reason": "IDA adapter does not expose typed comments."
+      },
+      "callers": {
+        "available": false,
+        "reason": "Upstream xrefs do not establish direct caller relationships."
+      },
+      "callees": {
+        "available": true
+      },
+      "references": {
+        "available": false,
+        "reason": "IDA adapter does not expose typed reference edges."
+      },
+      "strings_names": {
+        "available": false,
+        "reason": "IDA adapter does not expose function-referenced strings and names."
+      },
+      "cfg": {
+        "available": false,
+        "reason": "IDA adapter does not expose basic blocks."
+      }
+    },
+    "limitations": [
+      "Provider version identifies the REA IDA adapter. IDA engine and upstream distribution versions are unknown unless separately observed; MCP serverInfo is reported independently.",
+      "Results describe the current IDA analysis database. Input identity does not prove an unmodified database; patches, annotations, analysis completeness, and database revision remain unknown.",
+      "Live results are never replayed from analysis snapshots. Target checks before and after a request do not provide an atomic lock against external GUI changes.",
+      "Caller cancellation drains the in-flight MCP request before cleanup; it does not prove that IDA engine work was interrupted.",
+      "Headless workers are released through the upstream database lifecycle. Abrupt termination of REA, its proxy, or the supervisor cannot prove worker cleanup; inspect upstream inventory after an interrupted process.",
+      "Complete function body ranges, typed references, unresolved indirect calls, referenced data, and basic blocks are unavailable in this adapter. Empty unsupported dossier facets are unknown, not observed absence.",
+      "Upstream xrefs classify references as code or data, without proving call edges. Direct callers are unavailable in this profile.",
+      "Stack frame records are not evidence of source locals. Rendered comments do not identify regular versus inline origin."
+    ]
+  },
+  "confidence": "observed",
+  "authority": "shipped-artifact",
+  "environment": null,
+  "limitations": [
+    "Provider version identifies the REA IDA adapter. IDA engine and upstream distribution versions are unknown unless separately observed; MCP serverInfo is reported independently.",
+    "Results describe the current IDA analysis database. Input identity does not prove an unmodified database; patches, annotations, analysis completeness, and database revision remain unknown.",
+    "Live results are never replayed from analysis snapshots. Target checks before and after a request do not provide an atomic lock against external GUI changes.",
+    "Caller cancellation drains the in-flight MCP request before cleanup; it does not prove that IDA engine work was interrupted.",
+    "Headless workers are released through the upstream database lifecycle. Abrupt termination of REA, its proxy, or the supervisor cannot prove worker cleanup; inspect upstream inventory after an interrupted process.",
+    "Complete function body ranges, typed references, unresolved indirect calls, referenced data, and basic blocks are unavailable in this adapter. Empty unsupported dossier facets are unknown, not observed absence.",
+    "Upstream xrefs classify references as code or data, without proving call edges. Direct callers are unavailable in this profile."
+  ],
+  "relationship_coverage": {
+    "status": "unknown",
+    "reason": "Callers: Upstream xrefs do not establish direct caller relationships.",
+    "limited_directions": [
+      "callers"
+    ]
+  },
+  "locations": [
+    {
+      "kind": "artifact-path",
+      "path": "C:\\Users\\shinz\\source\\repos\\KH2Trainer\\artifacts\\rea-expansion-20261101\\input\\kh2-native-view.exe"
+    },
+    {
+      "kind": "address",
+      "address": "0x14007de00"
+    }
+  ],
+  "evidence_links": []
+}

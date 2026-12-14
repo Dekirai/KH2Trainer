@@ -1,6 +1,9 @@
 // Read-only observation for timed rewards. No native calls and no game writes.
 // Include after WorldFeatures.inl and PlayerRoleSupport.inl in TrainerBridge.
 namespace gameplay_state {
+// A validated bridge-owned FIELD_COMMAND wrapper may preserve the normal input
+// path. It supplies an ownership check; every other callback remains unknown.
+bool (*commandFrameHookOwned)(uintptr_t)=nullptr;
 // Mission-clock owner 2 is set by the timer-pause VM command4335D0.
 // It does not stop FIELD_COMMAND input or the field's frame counters.
 constexpr unsigned scriptClockOwner=2;
@@ -593,7 +596,8 @@ State InspectNativeUnsafe(const TrainerContext& c) {
     if(*reinterpret_cast<const uintptr_t*>(controller)!=controllerTable ||
         !Range(controllerTable+16,16) ||
         *reinterpret_cast<const uintptr_t*>(controllerTable+16)!=g_base+0x3F29E0 ||
-        *reinterpret_cast<const uintptr_t*>(controllerTable+24)!=g_base+0x3F2470) {
+        (*reinterpret_cast<const uintptr_t*>(controllerTable+24)!=g_base+0x3F2470 &&
+         (!commandFrameHookOwned || !commandFrameHookOwned(*reinterpret_cast<const uintptr_t*>(controllerTable+24))))) {
         s.blockers|=InputBlocked;UnknownState(s);return s;
     }
     if(*reinterpret_cast<const uintptr_t*>(controller+2784)!=c.player ||
@@ -622,7 +626,7 @@ State Inspect(const TrainerContext& c) {
     __except(EXCEPTION_EXECUTE_HANDLER) { return State{}; }
 }
 } // namespace gameplay_state
-void GameplayStateSnapshot(const TrainerContext& c) {
+gameplay_state::State GameplayStateSnapshot(const TrainerContext& c) {
     const auto s=gameplay_state::Inspect(c);
     SnapshotValue(456,s.known?1:0);
     SnapshotValue(457,static_cast<unsigned>(s.role));
@@ -641,6 +645,7 @@ void GameplayStateSnapshot(const TrainerContext& c) {
         SnapshotValue(494,(flags&0x10000000)?1:0);
         SnapshotValue(495,(flags&0x80000)?1:0);
     }
+    return s;
 }
 void GameplayStateCapabilities() {
     for(unsigned slot=456;slot<=462;++slot) SupportCapability(slot);

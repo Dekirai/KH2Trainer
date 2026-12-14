@@ -48,11 +48,31 @@ internal static class CatalogTests
             game.Set("target_revenge", 25);
             game.Set("gummi.hp", 50);
             game.Set("gummi.special_stock", 2); game.Set("gummi.special_progress", 50);
+            game.Set("gummi.special_phase", 0);
             if (effect.Key == "timer-refill") { game.Set("player.gauge.mode", 2); game.Set("player.gauge.remaining", 20); game.Set("player.gauge.maximum", 100); }
             game.StartMission(120); game.Set("mission.score", 500);
+            MissionBonusRewardTests.SetUpGame(game, effect.Key);
+            if (effect.Key is "material-hunt" or "rare-gear-hunt" or "recipe-lead") game.MaterialField=MaterialHuntRewardTests.CatalogField();
+            if (effect.Key == "drive-training") game.Training = TrainingRewardTests.Frame();
+            if (effect.Key is "movement-ranks" or "jump-check") game.Growth = MovementReportTests.Sample();
+            if (effect.Key == "growth-goal") game.GrowthGoal = MovementReportTests.Goal();
+            if (effect.Key is "mp-gift" or "mp-halving" or "charge-boost" or "spell-check")
+                MagicRewardTests.SetUp(game, effect.Key == "charge-boost");
+            if (effect.Key is "shortcut-check" or "shortcut-swap" or "shortcut-lock") ShortcutRewardTests.SetUp(game);
+            if (effect.Key == "enemy-exp") game.EnemyForecast = EnemyExpRewardTests.Sample();
+            if (effect.Key == "accessory-ap") game.AccessoryGuide = AccessoryApRewardTests.Sample();
+            if (effect.Key is "ap-check" or "support-draw") game.Abilities = AbilityRewardTests.Sample();
+            if (effect.Key == "party-levels") game.PartyProgress = PartyLevelRewardTests.Sample();
+            if (effect.Key == "element-scan") game.Elements = ElementScanRewardTests.Sample();
+            if (effect.Key == "next-ability") game.LevelProgress = NextAbilityTests.Progress();
+            if (effect.Key == "training-world") game.WorldLevels = TrainingWorldTests.Field();
+            if (effect.Key == "battle-bonus") game.BattleBonusField = BattleBonusRewardTests.Field();
+            if (effect.Key == "chest-sweep") game.MaterialField = ChestSweepRewardTests.Field();
             if (effect.Key == "revert") game.Set("player.form.id", 1);
             if (effect.Key is "heal" or "restore-mp" or "full-restore") { game.Set("player.hp", 10); game.Set("player.mp", 10); }
-            var context = new EffectContext(effect, new Redemption("r", effect.Key, "Viewer", "", DateTimeOffset.UtcNow, IsTest: true),
+            if (EffectCatalog.IsTrainingGift(effect.Key))
+                game.CurrentGift = new TrainingGift(412, effect.Key == "form-level-gift" ? 1 : 0, 2);
+            var context = new EffectContext(effect, new Redemption("r", effect.Key, "Viewer", "", DateTimeOffset.UtcNow, IsTest: true) { BoundGift = game.CurrentGift, BoundSupport = game.Abilities?.Offers.FirstOrDefault() },
                 effect.DurationSeconds, effect.Amount, game, map, new Random(7), _ => Task.CompletedTask);
             var readiness = effect.Check?.Invoke(context) ?? Readiness.Ready;
             check(readiness.Kind == ReadinessKind.Ready, $"{effect.Key}: ready in a normal scene ({readiness.Reason})");
@@ -70,6 +90,7 @@ internal static class CatalogTests
             var allowed = new HashSet<string>(effect.Features, StringComparer.Ordinal);
             // Internal token ownership is a protocol operation, not a manually exposed feature.
             if (effect.Group == "form" && effect.Features.Contains("drive.trigger")) allowed.Add("drive.revert_lock");
+            if (effect.Group == "command-challenge") allowed.Add("combat.command_challenge_owned");
             var unlisted = game.Commands.Select(c => c.Feature).Where(f => !allowed.Contains(f)).Distinct().ToArray();
             check(unlisted.Length == 0, $"{effect.Key}: uses only its listed features ({string.Join(", ", unlisted)})");
             if (effect.IsTimed)
@@ -87,6 +108,7 @@ internal static class CatalogTests
         {
             var game = new FakeGame(features);
             game.Set("target_lock_mode", 2); game.Set("target_hp", 500); game.StartMission(120);
+            if (effect.Group == "shortcut-round") ShortcutRewardTests.SetUp(game);
             var before = new Dictionary<int, double>(game.Values);
             var context = new EffectContext(effect, new Redemption("r", effect.Key, "Viewer", "", DateTimeOffset.UtcNow, IsTest: true),
                 effect.DurationSeconds, effect.Amount, game, map, new Random(1), _ => Task.CompletedTask);

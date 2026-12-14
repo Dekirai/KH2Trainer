@@ -1,0 +1,131 @@
+KH2 – weitere Untersuchung von Angriffen, Aktionen und Missionsobjekten
+Stand: 02.11.2026. Ausschließlich neue Offline-Forschung mit REA/IDA.
+
+Diese Runde verbindet zuvor unbenannte Angriffsfelder mit ihren tatsächlichen
+Verbrauchern, ordnet ausgewählte Würfel-/Kartenaktionen konkreten Angriffsdaten
+zu und klärt einen bisher missverständlichen Geschenkbox-Pfad. Es wurde kein
+neuer Trainer gebaut und keine dieser Möglichkeiten im laufenden Spiel getestet.
+Die ausgelieferte Version 0.12.26 und ihre Produktquellen bleiben unverändert.
+
+1. Trefferbewegung lässt sich genauer beeinflussen als durch einen Schadensfaktor
+
+Die vorzeichenbehafteten 16-Bit-Felder der Angriffstabelle bei atkp+12 und +14 werden
+tatsächlich
+für bestimmte Bewegungsreaktionen verwendet. Es handelt sich aber nicht um ein
+einheitliches Feld für alle Treffer. Die Auswahl hängt von der Reaktionsklasse
+ab; ursprüngliche und wirksame Reaktionsklasse können außerdem auseinanderfallen.
+
+Im nachgewiesenen Zweig der Klasse 4 skaliert +14 eine horizontale Richtung, während
+der Wert aus +12 mit umgekehrtem Vorzeichen in die vertikale Bewegung gelangt.
+Nur das Paar 0/0 löst dort die Standardwerte aus. Andere untersuchte Klassen
+verwenden für +12 den besonderen Wert 32767 als Hinweis auf einen Standardwert.
+Weitere Zweige kombinieren die Daten mit Abstand oder Zufall. Ein bloßes Ersetzen
+jeder Null oder jedes 32767 durch einen großen Wert wäre deshalb keine korrekte
+allgemeine Umsetzung.
+
+Möglicher Nutzen: getrennt einstellbare Wegstoß- und Hochschleuderreaktionen,
+ein begrenzter Rückstoß-Reward oder eine Anzeige, warum sich zwei Treffer mit
+ähnlichem Schaden unterschiedlich verhalten. Die Anbindung muss die passende
+Reaktionsklasse und die tatsächlich ausgewählte Tabellenzeile berücksichtigen.
+Dies ist ein neuer Ansatz über Trefferreaktionen; die bereits vorhandene Funktion
+zum direkten Schieben/Ziehen eines Ziels ist davon zu unterscheiden.
+
+2. Angriffsdaten können eine benannte Aktion anfordern
+
+Das vorzeichenbehaftete 32-Bit-Feld bei atkp+24 ist bei einem Wert ungleich null
+ein relativer Verweis auf einen Aktionsnamen. Zwei native Verbraucher reichen
+diesen Namen an den Aktionscontroller des beteiligten Actors weiter. Für einen
+konkreten Enemy-Pfad zwischen zwei Angriffsobjekten wurde auch die indirekte
+Verbindung über Descriptor-Slot 208
+geschlossen: 3D2140 -> 419D90 -> 411060 -> 3EB2D0 -> 3CAE60.
+
+Die Bedingung ist enger als "jeder Treffer startet diese Aktion": Der gezeigte
+Dispatcher überspringt diesen Descriptor-Aufruf bei ATTACK+8 Bit 0x100. Im Handler
+gibt es weitere Bedingungen, darunter Tabellenbyte+19 und die Einmalsperre 0x40.
+Der Handler verwendet die Basiszeile aus ATTACK+48. Die für eine Trefferfolge
+ausgewählte Zeile aus Hit+32 muss damit nicht identisch sein. Die Einmalsperre
+kann auch gesetzt werden, wenn der Aktionsstart nicht erfolgreich war.
+
+Möglicher Nutzen: gezielte Änderungen vorhandener Kontaktreaktionen und ein
+Angriffsdiagnosefenster, das Basiszeile, Folgezeile und angeforderte Aktion getrennt
+anzeigt. Ein frei nutzbarer universeller "Aktion bei jedem Treffer"-Schalter ist
+daraus noch nicht ableitbar. Insbesondere setzt der untersuchte Konstruktor für
+die BDX-2:10-Angriffsobjekte gerade das oben genannte Bit 0x100.
+
+3. Würfel, Karten und Pinsel sind jetzt bis zu konkreten Angriffsschlüsseln gebunden
+
+Für die Originalressourcen von M_EX950 wurden fünf Schlüssel bis zu acht Zeilen
+der Original-Angriffstabelle verfolgt. Die Verbindung umfasst Motion-Ereignisse,
+BDX-Zweige, native Adapter und die Argumentreihenfolge des Angriffskonstruktors:
+
+ - Würfelaktion: Schlüssel 0:629; ein bedingter weiterer Pfad erzeugt 0:630.
+ - Kartenaktion: Schlüssel 0:628 und ein separates kurzlebiges Objekt 0:675.
+ - Pinselaktion: Schlüsselwort 674; sein zusätzlicher Schlüsselanteil kommt aus
+   STATUS+600. Die untersuchte Zeile 0:674 setzt den entsprechenden Statuswert voraus.
+
+Das zusätzliche Kartenobjekt 675 hat in der Originaltabelle Schadenskoeffizient 0
+und Reaktionscode 0. Das Script lässt es einen Yield bestehen, fragt das
+ATTACK-Flag 0x200 ab und fordert seine Beendigung an. Das stützt seine Deutung
+als Kontaktprobe; die tatsächliche Freigabe kann später erfolgen.
+Es wäre falsch, jede erzeugte Angriffsinstanz als zusätzlichen Schadensangriff
+zu präsentieren. Auch die Folgezeilen sind relevant: Bei 628 und 674 wechseln im
+untersuchten Auswahlmodell Koeffizienten 25 und 0; bei 629 folgt auf 100 eine 50.
+Diese Werte sind Tabellenkoeffizienten, keine zugesagten absoluten Schadenswerte.
+
+Möglicher Nutzen: gezielte Varianten dieser vorhandenen Gegneraktionen, sichtbare
+Kontaktbereiche oder Rewards für bestimmte Angriffsmuster. Vor einer Umsetzung
+müssen Ressourcen, Actor-Lebensdauer, Abbruch und tatsächliche Laufzeitbedingungen
+weiter abgesichert werden. Es gibt damit noch keinen beliebigen Angriffsspawner.
+
+4. Die vermeintliche allgemeine Beute-Funktion wirft Missionsgeschenke ab
+
+3F8310 arbeitet mit dem Actor-Zähler+3360 und erzeugt Objekt 2179, PRIZE_BOX_NM.
+Ein Welt-14-Zweig des Erscheinungs-Binders befüllt diesen Zähler aus Byte 49 der
+Erscheinungsdaten, sofern dieses Byte ungleich null ist; null setzt den vorhandenen
+Vorrat hier nicht zurück. Welt 14 ist Halloween Town. Der Abwurf begrenzt positive
+Anforderungen auf den vorhandenen Vorrat. Beim Einsammeln überträgt 3F8770 jeweils
+einen Zählerpunkt an den Empfänger; diese Übertragung erfolgt bereits vor dem
+Abschluss der visuellen Einsammelbewegung.
+
+Die untersuchte originale US-Mission msn/us/NM00_MS202.bar verarbeitet die
+zugehörigen Nachrichten 80/81 als
+Abzug/Zuwachs an Missionszähler 0. Geschenkboxen sind deshalb keine bloße Dekoration.
+Außerdem prüft die Abwurfschleife den Erfolg jeder einzelnen Objekterzeugung nicht,
+bevor sie den Vorrat reduziert. Negative Eingaben haben zusätzliche unerwünschte
+Effekte und wären für einen künftigen Trainer strikt auszuschließen.
+
+Möglicher Nutzen: ein gezielter Reward wie "Geschenke fallen lassen" innerhalb
+einer passenden Mission, eine Anzeige des getragenen Vorrats oder eine eigene
+Sammelherausforderung. Ein neutraler Geschenkregen in beliebigen Welten ist durch
+diese Befunde nicht abgesichert. Die vorhandenen loot.retained-Funktionen benutzen
+andere Status-/Fähigkeitswerte; sie steuern nicht diesen Geschenkzähler.
+
+Nachweise und Grenzen
+
+Die Detailberichte in combat/, scripts/ und world/ enthalten die präzisen
+Adressen, Datenbindungen, Modellannahmen und offenen Fragen. summary.json verknüpft
+die neue Forschung mit den unveränderten vorherigen Runden. manifest.json bindet
+alle Dateien dieser Runde durch SHA-256-Prüfsummen.
+
+Die gemeinsame Prüfung bindet 30 neue Funktionsdossiers mit 1537 berichteten
+Instruktionsköpfen an die Bytes der Original-EXE. Alle Listings sind vollständig
+paginiert; 29 stimmen außerdem mit der bisherigen linearen Inventargröße überein.
+Bei 3D2FE0 werden Listing und anschließende Switchdaten getrennt betrachtet.
+REA/IDA meldet keine vollständigen Funktionskörperbereiche; die Zählung ist keine
+Behauptung vollständiger Kontrollfluss- oder Binärabdeckung. Die lokalen Modelle
+ersetzen ausdrücklich keinen Test im Spiel.
+
+Original-EXE SHA-256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Die private Analyseansicht unterscheidet sich ausschließlich in den acht
+COM-Verzeichnisbytes bei Dateioffset 0x260..0x267 und wurde nicht ausgeführt.
+
+Unverändert geprüft: 2692 Paketdateien von 0.12.26, 330 Produkt-/Build-/Testdateien
+gegen das ausgelieferte Quellarchiv sowie 358 Dateien der beiden vorigen Runden.
+Das REA-Bundle und der Snapshot wurden gespeichert. Die Sitzung wurde geschlossen;
+der Provider meldet open=false und cleanup_pending=false.
+
+Offen bleiben insbesondere die vollständige Zuordnung aller Angriffsschlüssel,
+weitere Reaktionsklassen, unterdrückte/ersetzte Effektereignisse, die vollständigen
+Lebensdauern der Angriffsobjekte und weitere Missionsverbraucher. Die EXE ist damit
+ausdrücklich nicht vollständig oder bis zur Erschöpfung untersucht.

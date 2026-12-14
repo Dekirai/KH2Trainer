@@ -8,7 +8,7 @@ namespace KH2Trainer.Twitch;
 /// bridge's scene, actor and resource checks still protect the game. Effects in one group
 /// change the same part of the game; the engine never runs two of them at once.
 /// </summary>
-public static class EffectCatalog
+public static partial class EffectCatalog
 {
     public static IReadOnlyList<EffectDefinition> All { get; } = Build();
 
@@ -374,8 +374,28 @@ public static class EffectCatalog
             Check = GummiChargeCheck,
             Start = ctx => ctx.RunAsync("gummi.add_special_charge", ctx.Amount),
         },
+        new()
+        {
+            Key = "gummi-air-support", Category = RewardCategory.Help, Cost = 1500, MaxWaitSeconds = 120,
+            RequiresPlayerControl = false,
+            Title = "Gummi Air Support", TitleDe = "Gumi-Luftunterstützung",
+            Prompt = "Requests one strike from the installed Gummi special weapon using its normal stock. Waits for it to be ready; the game decides whether to fire. Refunded outside Gummi missions.",
+            PromptDe = "Fordert einmal die Gumi-Spezialwaffe mit vorhandener Munition an. Wartet auf Bereitschaft; das Spiel entscheidet über das Abfeuern. Nur in Gumi-Missionen, sonst Punkte zurück.",
+            Features = ["gummi.request_special_attack", "gummi.hp", "gummi.special_stock", "gummi.special_phase"],
+            Check = GummiAirSupportCheck,
+            Start = RequestGummiAirSupportAsync,
+        },
 
         // ---- Harmful ------------------------------------------------------------------------
+        CommandChallenge("attack-lock", CommandChallengeMode.Attack, "Attack Lock", "Angriffsverbot",
+            "Blocks base Sora's normal Attack command for a while. Actions already started finish; teammates, scripts and trainer actions remain unaffected.",
+            "Sperrt Soras normalen Angriff in der Basisform. Begonnene Aktionen laufen zu Ende; Partner, Skripte und Traineraktionen bleiben unbeeinflusst."),
+        CommandChallenge("magic-lock", CommandChallengeMode.Magic, "Magic Lock", "Magiesperre",
+            "Blocks base Sora's ordinary magic commands and their shortcuts for a while. Started actions, teammates, scripts and trainer actions remain unaffected.",
+            "Sperrt Soras normale Magie und ihre Kurzbefehle in der Basisform. Begonnene Aktionen, Partner, Skripte und Traineraktionen bleiben unbeeinflusst."),
+        CommandChallenge("item-lock", CommandChallengeMode.Items, "Item Lock", "Itemverbot",
+            "Blocks base Sora's ordinary item commands and their shortcuts for a while. Started actions, teammates, scripts and trainer actions remain unaffected.",
+            "Sperrt Soras normale Items und ihre Kurzbefehle in der Basisform. Begonnene Aktionen, Partner, Skripte und Traineraktionen bleiben unbeeinflusst."),
         new()
         {
             Key = "one-hp", Category = RewardCategory.Harm, Cost = 5000,
@@ -766,6 +786,50 @@ public static class EffectCatalog
         Values("no-subtitles", RewardCategory.Annoying, 300, 300, "captions", "No Subtitles", "Keine Untertitel",
             "Hides the captions for a while.", "Blendet die Untertitel eine Weile lang aus.",
             ("render.hide_captions", 1)),
+        ..Expansion(),
+        ..MissionBonuses(),
+        MoogleCrate(),
+        PuzzleHint(),
+        TreasureHint(),
+        EnemyExp(),
+        AccessoryApReward(),
+        AbilityCheck(),
+        SupportDraw(),
+        MovementReport(jump: false),
+        MovementReport(jump: true),
+        GrowthObjective(),
+        ShortcutCheck(),
+        ShortcutChallenge(ShortcutMode.Swap),
+        ShortcutChallenge(ShortcutMode.Lock),
+        SpellCheck(),
+        MpAction(0),
+        MpAction(1),
+        MpAction(2),
+        ElementScanReward(),
+        TrainingWorld(),
+        BattleBonus(),
+        ChestSweep(),
+        MinigameChallenge(),
+        MerchantTip(),
+        MaterialHuntTip(),
+        RecipeLead(),
+        DriveTraining(),
+        TrainingPromotion(false),
+        TrainingPromotion(true),
+        PartyForecast(),
+        NextAbility(),
+        RareGearTip(),
+        ..DriveAndRescueBonuses(),
+        ..MechanicsEffects(),
+        ..ContactWindowEffects(),
+        ..GummiMechanicsEffects(),
+        ..RuntimeRulesEffects(),
+        ..MissionGaugePauseEffects(),
+        ..OrbPullEffects(),
+        ..GummiInputEffects(),
+        ..TargetStasisEffects(),
+        ..LaserBarrageEffects(),
+        ..SidecarRouteEffects(),
     ];
 
     // ---- Builders ---------------------------------------------------------------------------
@@ -793,6 +857,8 @@ public static class EffectCatalog
         {
             if (value.Feature == "combat.fullmp")
             {
+                var restriction = ctx.CommandChallengeMpReadiness;
+                if (restriction.Kind != ReadinessKind.Ready) return restriction;
                 var gauge = MpGauge(ctx, rejectNoGauge: true);
                 if (gauge.Kind != ReadinessKind.Ready) return gauge;
             }
@@ -801,7 +867,8 @@ public static class EffectCatalog
                 ? Readiness.Reject($"{title} is already active.") : Readiness.Ready;
         },
         ActiveCheck = value.Feature == "combat.fullmp" ? ctx =>
-            !ctx.Supports(value.Feature) ? Readiness.Wait("Waiting until Unlimited MP is available.") : MpGauge(ctx, rejectNoGauge: false) : null,
+            !ctx.Supports(value.Feature) ? Readiness.Wait("Waiting until Unlimited MP is available.") :
+            ctx.CommandChallengeMpReadiness.Kind != ReadinessKind.Ready ? ctx.CommandChallengeMpReadiness : MpGauge(ctx, rejectNoGauge: false) : null,
         Start = ctx => ctx.SetAsync(value.Feature, value.Value, sustain: sustain),
     };
 
@@ -816,6 +883,32 @@ public static class EffectCatalog
             return rejectNoGauge ? Readiness.Reject("The current character has no MP gauge.") :
                 Readiness.Wait("Paused until the current character has an MP gauge.");
         return Readiness.Ready;
+    }
+
+    private static EffectDefinition CommandChallenge(string key, CommandChallengeMode mode, string title, string titleDe,
+        string prompt, string promptDe) => new()
+    {
+        Key = key, Category = RewardCategory.Harm, Cost = 2000, DurationSeconds = 30, MaxWaitSeconds = 120,
+        Group = "command-challenge", Title = title, TitleDe = titleDe, Prompt = prompt, PromptDe = promptDe,
+        Features = mode == CommandChallengeMode.Magic
+            ? ["combat.command_challenge", "combat.command_challenge_status", "combat.command_challenge_source", "player.form.id", "drive.phase", "player.mp.max"]
+            : ["combat.command_challenge", "combat.command_challenge_status", "combat.command_challenge_source", "player.form.id", "drive.phase"],
+        Check = ctx => CommandChallengeCheck(ctx, mode, null),
+        CheckAfterRelease = (ctx, releasing) => CommandChallengeCheck(ctx, mode, releasing),
+        ActiveCheck = ctx =>
+        {
+            var ownership = ctx.CommandChallengeActiveReadiness;
+            return ownership.Kind != ReadinessKind.Ready ? ownership :
+                mode == CommandChallengeMode.Magic ? MpGauge(ctx, rejectNoGauge: false) : Readiness.Ready;
+        },
+        Start = ctx => ctx.StartCommandChallengeAsync(mode),
+    };
+
+    private static Readiness CommandChallengeCheck(EffectContext ctx, CommandChallengeMode mode, EffectContext? releasing)
+    {
+        var ownership = ctx.CommandChallengeStartReadiness(releasing);
+        return ownership.Kind != ReadinessKind.Ready ? ownership :
+            mode == CommandChallengeMode.Magic ? MpGauge(ctx, rejectNoGauge: true) : Readiness.Ready;
     }
 
     private static EffectDefinition Form(string key, int form, RewardCategory category, int cost, int duration, string name, string nameDe,
@@ -852,7 +945,9 @@ public static class EffectCatalog
     private static Readiness FormReadiness(EffectContext ctx, EffectContext? releasing)
     {
         var transition = NoDriveTransition(ctx);
-        return transition.Kind == ReadinessKind.Ready ? ctx.DriveRevertStartReadiness(releasing) : transition;
+        if (transition.Kind != ReadinessKind.Ready) return transition;
+        var challenge = ctx.CommandChallengeFormReadiness;
+        return challenge.Kind == ReadinessKind.Ready ? ctx.DriveRevertStartReadiness(releasing) : challenge;
     }
 
     private static Readiness NoDriveTransition(EffectContext ctx) =>
@@ -1058,6 +1153,33 @@ public static class EffectCatalog
             ctx.Read("gummi.special_progress") is not double progress || progress < 0 || progress > 100 || progress != Math.Truncate(progress))
             return Readiness.Wait("Waiting for an installed special weapon and its charge state.");
         return stock == 9 && progress == 100 ? Readiness.Reject("The special weapon is already fully charged.") : Readiness.Ready;
+    }
+
+    private static Readiness GummiAirSupportCheck(EffectContext ctx)
+    {
+        var mission = InGummiMission(ctx);
+        if (mission.Kind != ReadinessKind.Ready) return mission;
+        if (ctx.Read("gummi.hp") is not > 0)
+            return Readiness.Wait("Waiting for a living Gummi Ship.");
+        if (ctx.Read("gummi.special_stock") is not double stock || stock < 0 || stock > 9 || stock != Math.Truncate(stock) ||
+            ctx.Read("gummi.special_phase") is not double phase || phase < 0 || phase > 5 || phase != Math.Truncate(phase))
+            return Readiness.Wait("Waiting for an installed special weapon and its current state.");
+        // Native 230D20: phase0 starts with stock; phase3 is a separate continuation window.
+        // Admit only the ready phase; native dispatch still validates the current combo.
+        if (phase != 0) return Readiness.Wait("Waiting for the special weapon to finish its current combo and recovery.");
+        return stock > 0 ? Readiness.Ready : Readiness.Wait("Waiting for special-weapon ammunition.");
+    }
+
+    private static async Task RequestGummiAirSupportAsync(EffectContext ctx)
+    {
+        try { await ctx.RunAsync("gummi.request_special_attack"); }
+        catch (Exception error)
+        {
+            // A lost acknowledgement does not retract the native pulse. Never let the
+            // engine's ordinary transient-error retry send this redemption a second time.
+            throw new EffectRejectedException("The special-weapon request was not confirmed and will not be repeated: " + error.Message);
+        }
+        ctx.Detail = "Special-weapon strike requested";
     }
 
     private static bool InForm(EffectContext ctx) => ctx.Read("player.form.id") is double form && form != 0;

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "date": "2026-11-02",
+  "scope": "New runtime rules after v0.12.28; static original evidence and isolated fixture only",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "nativeViewSha256": "9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc",
+  "baseline": {"features": 535, "rewards": 119, "inventory": "artifacts/rea-round29-20261102/breadth/baseline.json"},
+  "findings": [
+    {
+      "id": "normal_teeny_formation",
+      "status": "implemented",
+      "command": 1880,
+      "arguments": ["direction -1 or +1", "uint32 nonce; manual zero", "six trailing zeros"],
+      "newComparedWithBaseline": "Native normal formation transition, including the verified part/gun weapon-mode side effects; not a generic position edit",
+      "nativeFunctions": ["0x1401FE590", "0x14022C640", "0x14022CC00", "0x14022CD40", "0x14022B8C0", "0x1401FB790", "0x140203030", "0x14022A990", "0x1401F2510", "0x1401F2520"],
+      "bindingFunctions": ["0x14022B500", "0x14022FBB0", "0x140230960", "0x140200630", "0x1401FCF00", "0x1401F2380", "0x1402030B0", "0x14022A9F0"],
+      "normalModes": [0, 1, 2, 5],
+      "companionCount": [1, 2],
+      "singleCompanionProof": "1FE590 rejects only both-null PLAYER+1672/+1680; 22C640 separately checks formation+152/+160 before each 22B8C0 call",
+      "readouts": {"886": "formation index 1..4", "887": "formation count 4"},
+      "eligibility": ["active living Gummi ship", "normal section; PLAYER flags 0x100 clear", "formation ability STATE+84 bit2", "exact bound companion slot/descriptor/state", "finite invertible conversion matrices", "unique bounded part and gun chains", "native code pins"],
+      "sideEffects": "Native part type1 gun IDs64..67 and73..75, plus every type3 gun, receive the normal bit0x200 weapon-mode operation. Other gun flag bits are preserved.",
+      "excluded": ["special modes6/7", "part type13 unbound virtual callback", "more than128 parts or256 guns", "new companion/weapon allocation", "separate input-audio call1F6350"],
+      "lifetime": "One explicit synchronous transition. No delayed replay or restoration; subsequent native transitions can replace it.",
+      "testBoundary": "Original ordinary transitions and gun effects execute in a private synthetic image. Mode5 coordinate transitions use an explicit fixture seam, not claimed as complete original runtime execution."
+    },
+    {
+      "id": "native_gummi_auto_repair_amount",
+      "status": "implemented",
+      "command": 1881,
+      "arguments": ["integer amount0..999, additionally <=current maximum HP", "uint32 nonce; manual zero", "six trailing zeros"],
+      "newComparedWithBaseline": "Changes the normal periodic repair amount; distinct from existing instant HP actions",
+      "nativeFunctions": ["0x140225DA0", "0x140225C30", "0x140225E40", "0x1402260D0", "0x1401FD1E0", "0x1402265E0", "0x1401FC8F0", "0x1401FBD10"],
+      "fields": {"PLAYER_STATE+76": "signed integer repair amount", "PLAYER+1524": "native repair timer", "PLAYER+1376": "first ID0 systemparam row", "row+88": "native repair period"},
+      "readouts": {"884": "integer repair amount", "885": "period in native ticks; not wallclock seconds"},
+      "consumer": "PLAYER phase2: positive amount enables timer decrement; on expiration2265E0 adds amount capped at maximum HP, sets STATE+80=1, then timer reloads row+88.",
+      "eligibility": ["active living Gummi ship", "original state and module/heap bindings", "first systemparam ID0 row with bounded count", "finite period/timer", "exact code pins", "writable amount cell"],
+      "sideEffects": "The original225DA0 receives desired-minus-observed amount. Timer, period and HP are not written by the request. Zero disables normal periodic repair.",
+      "lifetime": "Runtime amount until native ship-state initialization/rebuild or another change. No stored parts/ability data is edited.",
+      "testBoundary": "The original additive setter executes in the isolated image; no claim of live frame timing or later real-game healing."
+    },
+    {
+      "id": "mission_normal_drive_rule",
+      "status": "implemented",
+      "command": 1882,
+      "arguments": ["factor0.25..4", "uint32 nonce; manual zero", "six trailing zeros"],
+      "newComparedWithBaseline": "Current mission's native normal Drive-gain and party-admission rule, distinct from existing forced form requests",
+      "nativeFunctions": ["0x1403A3990", "0x1403A9CF0", "0x1403C0AD0", "0x1404005E0", "0x140400740"],
+      "initializers": ["0x1403A2E35 constructor factor1.0", "0x1403A333B mission descriptor opcode11 store"],
+      "field": "fixed mission storage2A0F8B0 +1704 float",
+      "readouts": {"888": "current mission factor"},
+      "consumer": "3A9CF0 normal mode scales gain before integer conversion and3C0AD0. At factor>1,4005E0 and400740 skip their verified normal party checks.",
+      "eligibility": ["active field mission with living bound player", "current mission descriptor/ID/phase/flags", "same context immediately before and after CAS", "exact aligned writable MEM_IMAGE cell", "code pins"],
+      "sideEffects": "Combined gain and party-admission change; not a Drive-duration/drain-rate control or form unlock.",
+      "lifetime": "Until native mission reinitialization or another change; no later restoration into another mission",
+      "counterexample": "Changing mission ID before CAS produces SceneEnded with factor unchanged and no CAS attempt; foreign factor change produces Changed without overwrite.",
+      "concurrencyBoundary": "Actual game-thread operation and local factor CAS, not an atomic multi-field lock against unrelated concurrent memory writers"
+    }
+  ],
+  "boundedOpenFamilies": [
+    {"id": "independent_drain_activation", "seed": "0x1402317E0", "consumer": "0x1401FE860", "reason": "Normal input handling may release without the held requested input; useful autonomous hold still lacks an owned natural callback/input lifetime contract. Existing v28 release is not new."},
+    {"id": "generic_gun_cadence", "seed": "0x1401F0F00", "fields": [128,132,136,140], "reason": "Mixed owner/type gun pool and virtual shot callback are not closed for a generic cadence writer. Only the separately bound formation flag consumers are implemented."}
+  ],
+  "sharedContract": {
+    "nativeRequestKind": 9,
+    "readyMaskSlot": 883,
+    "readyBits": {"formation": 1, "repair": 2, "mission": 4},
+    "receipt": {"serial":889,"outcome":890,"kind":891,"nonce":892,"before":893,"after":894,"bridgeLow":895,"bridgeHigh":896},
+    "outcomes": ["Never","Accepted","Completed","Changed","SceneEnded","Timeout","Rejected"],
+    "nonceBoundary": "Last request receipt only; same nonzero last nonce/bridge is not executed twice. Host does not resend uncertain requests; not an unlimited historical journal.",
+    "exceptionBoundary": "New Accepted receipt becomes terminal Changed in finally; native exception propagates, no rollback or retry",
+    "snapshot": "500ms full validation cache plus immediate cheap identity key invalidation; actions always validate fresh; idle Tick scans nothing",
+    "reserved": [897,909]
+  },
+  "verification": {"file":"verification.json","originalPinnedBytes":6137,"pinSpans":50,"recordedFunctions":42,"decodedOriginalHeads":1743,"nativeChecks":1472,"nativeFailures":0,"productionCompileWarnings":0},
+  "limits": ["No live KH2/injection/Twitch/save/asset/visible UI operation", "No measured FPS or complete live stability claim", "REA body ranges unavailable; exact spans and recorded heads only", "Old research and prior packages remain unchanged"]
+}

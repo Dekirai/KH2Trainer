@@ -83,7 +83,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $sourceZip = [IO.Compression.ZipFile]::Open((Join-Path $package 'Source.zip'), [IO.Compression.ZipArchiveMode]::Create)
     try {
-        $extensions = @('.sln', '.md', '.ps1', '.props', '.cs', '.csproj', '.xaml', '.manifest', '.cpp', '.h', '.inl', '.json', '.jsonl', '.py', '.cmd', '.html', '.zip', '.txt')
+        $extensions = @('.sln', '.md', '.ps1', '.props', '.cs', '.csproj', '.xaml', '.manifest', '.cpp', '.h', '.inl', '.json', '.jsonl', '.py', '.cmd', '.cjs', '.html', '.zip', '.txt')
         $sources = @(Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in $extensions -or $_.Name -eq '.gitignore' })
         foreach ($folder in 'src', 'tests', 'scripts', 'docs') {
             $sources += @(Get-ChildItem -LiteralPath (Join-Path $root $folder) -File -Recurse | Where-Object {

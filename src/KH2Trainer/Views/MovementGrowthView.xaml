@@ -1,0 +1,92 @@
+<UserControl x:Class="KH2Trainer.MovementGrowthView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <BooleanToVisibilityConverter x:Key="Show"/>
+  <Style TargetType="TextBlock" x:Key="Detail">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+   <Setter Property="Margin" Value="0,3,0,1"/>
+   <Style.Triggers>
+    <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="Row" TargetType="Grid">
+   <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}"/>
+   <Style.Triggers>
+    <DataTrigger Binding="{Binding Highlight}" Value="True">
+     <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}"/>
+     <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+    </DataTrigger>
+   </Style.Triggers>
+  </Style>
+ </UserControl.Resources>
+ <StackPanel Margin="8,4,8,7">
+  <DockPanel>
+   <ComboBox DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" SelectedIndex="{Binding Language,Mode=TwoWay}" AutomationProperties.Name="Language">
+    <ComboBoxItem>Deutsch</ComboBoxItem><ComboBoxItem>English</ComboBoxItem>
+   </ComboBox>
+   <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+  </DockPanel>
+  <TextBlock Text="{Binding Detail}" Style="{StaticResource Detail}"/>
+  <TextBlock Text="{Binding Override}" Style="{StaticResource Detail}" Foreground="{DynamicResource WarningBrush}"/>
+  <StackPanel Margin="0,8,0,2" Visibility="{Binding Live, Converter={StaticResource Show}}">
+   <Grid TextElement.Foreground="{DynamicResource MutedBrush}">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <TextBlock Grid.Column="0" Text="{Binding MoveLabel}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="1" Text="{Binding StoredLabel}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="2" Text="{Binding EffectiveLabel}" TextWrapping="Wrap" Margin="2,2,7,2" />
+   </Grid>
+   <ItemsControl ItemsSource="{Binding Rows}">
+    <ItemsControl.ItemTemplate><DataTemplate>
+     <Grid Style="{StaticResource Row}">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <TextBlock Grid.Column="0" Text="{Binding Move}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="1" Text="{Binding Stored}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="2" Text="{Binding Effective}" TextWrapping="Wrap" Margin="2,2,7,2" />
+     </Grid>
+    </DataTemplate></ItemsControl.ItemTemplate>
+   </ItemsControl>
+  </StackPanel>
+  <DockPanel Margin="0,10,0,4">
+   <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Moves}" SelectedIndex="{Binding SelectedMove,Mode=TwoWay}"
+             Width="180" Margin="8,0,0,0" AutomationProperties.Name="Movement reference"/>
+   <TextBlock Text="{Binding ReferenceLabel}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+  </DockPanel>
+  <TextBlock Text="{Binding Next}" Style="{StaticResource Detail}" Foreground="{DynamicResource TextBrush}"/>
+  <TextBlock Text="{Binding Method}" Style="{StaticResource Detail}"/>
+  <Grid Visibility="{Binding IsGlide, Converter={StaticResource Show}}" Margin="0,8,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <StackPanel Margin="0,0,10,0">
+    <TextBlock Text="{Binding HeightLabel}"/>
+    <Slider Minimum="0" Maximum="400" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding Height,Mode=TwoWay}"
+            SmallChange="1" LargeChange="10" AutomationProperties.Name="Preview height"/>
+   </StackPanel>
+   <StackPanel Grid.Column="1" Margin="10,0,0,0">
+    <TextBlock Text="{Binding SpeedLabel}"/>
+    <Slider Minimum="0" Maximum="80" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding Speed,Mode=TwoWay}"
+            SmallChange="1" LargeChange="5" AutomationProperties.Name="Preview speed"/>
+   </StackPanel>
+  </Grid>
+  <Grid Margin="0,8,0,1" TextElement.Foreground="{DynamicResource MutedBrush}">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="0.85*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+   <TextBlock Grid.Column="0" Text="{Binding RankLabel}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="1" Text="{Binding FirstLabel}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="2" Text="{Binding SecondLabel}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="3" Text="{Binding ThirdLabel}" TextWrapping="Wrap" Margin="2,2,7,2" />
+  </Grid>
+  <ItemsControl ItemsSource="{Binding Examples}">
+   <ItemsControl.ItemTemplate><DataTemplate>
+    <Grid Style="{StaticResource Row}">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="0.85*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+     <TextBlock Grid.Column="0" Text="{Binding Rank}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="1" Text="{Binding First}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="2" Text="{Binding Second}" TextWrapping="Wrap" Margin="2,2,7,2" />
+      <TextBlock Grid.Column="3" Text="{Binding Third}" TextWrapping="Wrap" Margin="2,2,7,2" />
+    </Grid>
+   </DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+  <TextBlock Text="{Binding Note}" Style="{StaticResource Detail}"/>
+ </StackPanel>
+</UserControl>

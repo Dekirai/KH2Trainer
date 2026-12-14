@@ -1,0 +1,29 @@
+Unabhängige Abschlussprüfung – GummiInputPins
+2026-11-02
+
+Ergebnis:25 Spans,4940 Bytes stimmen vollständig mit der Original-EXE und
+pin-evidence.json überein. Alle25 Arrayreferenzen und sizeof-Bindungen passen.
+Die20 Funktionsspannen entsprechen den vorhandenen gefrorenen Inventarlängen.
+
+Original-SHA256: 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Pinheader-SHA256: 15f570ed1cc1d0bf4807c6c9b8dea8a2200301e841ddd085605ab6847d112a4e
+
+Die drei tatsächlich umgeleiteten CALL-Instruktionen wurden unabhängig als
+E8+signiertes rel32 aus dem Original decodiert und gegen die Routerkonstanten
+geprüft. Jede Instruktion liegt vollständig in einem geprüften Pinspan:
+  0x1fd26c -> 0x1fe860; Rückkehr 0x1fd271
+  0x1feb30 -> 0x1f0160; Rückkehr 0x1feb35
+  0x1e1ca3 -> 0x1fcf00; Rückkehr 0x1e1ca8
+
+Der Generator und sein alter Originalparser wurden gelesen, aber nicht
+ausgeführt. Ein separater PE-Abschnittsparser verglich die Headerbytes
+unmittelbar mit der Originaldatei. Die Produktdatei blieb hashidentisch.
+
+Grenzen:Exakte Spans sind keine Vollständigkeits- oder Laufzeitpfadgarantie.
+Die Inventarlängen werden nicht als vollständige Funktionskörper ausgegeben.
+Die drei abschließenden4B-Konstanten sind Daten. Kein Live-Spiel, kein Hook,
+keine native Originalausführung und keine Produktänderung in dieser Prüfung.
+
+Reproduktion aus dem Repository:
+py -3 -B artifacts/rea-round30-20261102/combat/independent_pin_review.py
+Maschineller Nachweis:artifacts/rea-round30-20261102/combat/pin-review.json

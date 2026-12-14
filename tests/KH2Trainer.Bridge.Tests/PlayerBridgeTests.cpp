@@ -314,7 +314,12 @@ void RescueTests(const TrainerContext& c) {
 // Play time and late frames through the real frame, Disable All and host-expiry paths.
 void TimingReadoutIntegrationTests() {
     At<unsigned>(0x9A98B0+0x2444)=120; At<float>(0x717484)=2;
-    TrainerFrame(); TrainerFrame();
+    world_features::lateFrames={};
+    g_snapshotSchedule={}; TrainerFrame();
+    Check(Valid(198) && shared.values[198]==1,"first fresh snapshot counts exactly one late frame");
+    // Each assertion needs a fresh diagnostic publication; ordinary rapid
+    // frames deliberately share the previous sample for up to100ms.
+    g_snapshotSchedule={}; TrainerFrame();
     Check(Valid(195) && shared.values[195]==2 && Valid(197) && shared.values[197]==2 && Valid(198) && shared.values[198]==2,
           "connected frames publish play time and count late frames once each");
     Request(1114,0); TrainerFrame();
@@ -323,7 +328,7 @@ void TimingReadoutIntegrationTests() {
     Check(g_hostExpired && Valid(197) && !Valid(198),"an expired host stops and drops the late-frame count");
     shared.hostHeartbeat=GetTickCount(); TrainerFrame();
     Check(!g_hostExpired && Valid(198) && shared.values[198]==1,"a reconnected host counts again from zero");
-    for(LONG id : {1195L,1196L,1197L,1198L,1199L,1330L,1331L,1332L,1333L,1334L}) {
+    for(LONG id : {1195L,1196L,1197L,1198L,1199L,1330L,1331L,1332L,1333L,1334L,1367L,1374L,1375L,1419L}) {
         Request(id,1); TrainerFrame();
         Check(shared.resultCode==1 && wcsstr(shared.resultText,L"Unsupported command") != nullptr,"read-only readout slots claim no command");
     }
@@ -363,18 +368,28 @@ int main() {
         Check(Supported(slot), "bridge publishes every implemented Audio capability");
     for (unsigned slot = 160; slot <= 170; ++slot)
         Check(Supported(slot), "bridge publishes every implemented Motion capability");
-    Check(!Supported(171) && !Supported(175), "reserved slots are not advertised as implemented");
+    Check(Supported(171) && Supported(172) && !Valid(171) && !Valid(172), "training words wait for verified Sora records");
+    for(unsigned i=363;i<=365;++i) Check(Supported(i) && !Valid(i),"party levels wait for original level data and the saved party");
+    for(unsigned i=579;i<=596;++i) Check(Supported(i) && !Valid(i),"AP planner needs validated actor, AP and item data");
+    for(unsigned i=597;i<=599;++i) Check(Supported(i) && !Valid(i),"movement ranks wait for complete retail status and jump data");
+    for(unsigned i=662;i<=666;++i) Check(Supported(i) && !Valid(i),"magic and MP rules require the original command and spell tables");
+    for(unsigned i=667;i<=671;++i) Check(Supported(i) && !Valid(i),"shortcut data waits for the spell list, equipment and player");
+    Check(Supported(673) && !Valid(673) && Supported(672) && !Valid(672),"shortcut actions need an offer");
+    for(unsigned i=674;i<=679;i++) Check(Supported(i) && (i!=679 || !Valid(i)),"round status is independent of shortcut availability");
+    Check(Supported(173) && !Valid(173), "enemy experience waits for a verified manual lock");
+    Check(Supported(174) && Supported(175) && !Valid(174) && !Valid(175),
+          "training commands are supported but cannot be used without a live training target");
     Check((shared.supportedCapabilities[2] & (uint64_t(255) << (176 % 64))) == (uint64_t(255) << (176 % 64)),
           "rescue capabilities cover exactly the allocated protocol range");
     Check((shared.supportedCapabilities[3] & (uint64_t(0x1ffffff) << 16)) == (uint64_t(0x1ffffff) << 16) &&
           (shared.supportedCapabilities[3] & (uint64_t(0x1ff) << 48)) == (uint64_t(0x1ff) << 48) &&
-          !Supported(207) && Supported(233) && !Supported(234) && !Supported(239) && !Supported(249),
+          Supported(207) && Supported(233) && Supported(234) && Supported(239) && Supported(249),
           "Mission including event setters and Camera occupy their allocated protocol ranges");
     Check((shared.supportedCapabilities[4] & (uint64_t(0x3ffffff) << 16)) == (uint64_t(0x3ffffff) << 16) &&
-          !Supported(271) && !Supported(298),
+          Supported(271) && Supported(298),
           "Damage tuning edits, diagnostics, enemy parameter readouts and reset are exposed by the integrated bridge");
     Check((shared.supportedCapabilities[4] & (uint64_t(7) << 48)) == (uint64_t(7) << 48) &&
-          !Supported(303) && !Supported(307),
+          Supported(303) && Supported(307),
           "Display preview actions are exposed by the integrated bridge");
     for(unsigned slot=195;slot<=199;++slot) Check(Supported(slot),"play time, frame timing and prize mode capability is integrated");
     for(unsigned slot=320;slot<=334;++slot) Check(Supported(slot),"Gummi extra capability is integrated");
@@ -389,13 +404,22 @@ int main() {
     for(unsigned slot=431;slot<=438;++slot) Check(Supported(slot),"Window display capability is integrated");
     for(unsigned slot=447;slot<=455;++slot) Check(Supported(slot),"MSAA policy capability is integrated");
     for(unsigned slot=477;slot<=481;++slot) Check(Supported(slot),"checked mission counter actions and read-only combo capabilities are integrated");
-    Check(Supported(482) && Supported(483) && !Supported(484),"lethal-only guard toggle and guard mode follow; the next protocol slot stays reserved");
+    Check(Supported(482) && Supported(483) && Supported(484),"audio request counters retain their allocated482..484 capabilities");
     Check(Supported(485)&&Supported(486)&&Supported(487),
         "Gummi special request, target HP reduction and heavy jumps occupy485..487");
     for(unsigned slot=488;slot<=492;++slot) Check(Supported(slot),"Drive Revert lock ownership capabilities are integrated");
     for(unsigned slot=493;slot<=498;++slot) Check(Supported(slot),"Actor contact readout capabilities are integrated");
-    Check(!Supported(499),"adjacent capability499 remains reserved");
-    for(unsigned slot : {319u,335u,343u,348u,351u,362u,367u,374u,375u,419u,420u,421u,422u,423u,439u,446u}) Check(!Supported(slot),"adjacent unused slots remain reserved");
+    Check(Supported(499) && Supported(500),"lethal guard toggle and mode use499..500");
+    for(unsigned slot=501;slot<=509;++slot) Check(Supported(slot),"command challenge ownership and effectiveness capabilities are integrated");
+    Check(!Supported(510)&&!Supported(511),"remaining scalar capabilities510..511 stay reserved");
+    for(unsigned slot=249;slot<=257;++slot) Check(Supported(slot),"All puzzle journal readouts are available");
+    for(unsigned slot=260;slot<=265;++slot) Check(Supported(slot),"All treasure journal readouts are available");
+    for(unsigned slot=307;slot<=319;++slot) Check(Supported(slot),"Recipe planner metadata and all twelve warehouse words are available");
+    for(unsigned slot : {200u,201u,202u,203u,204u,205u,206u,207u,234u,235u,236u,237u,238u,239u,258u,259u,266u,267u,268u,269u,270u,271u,298u,299u,300u,301u,302u,303u,335u,336u,337u,338u,339u,340u,341u,342u,343u,348u,349u,350u,351u,362u})
+        Check(Supported(slot),"All record publications and the merchant status are integrated");
+    for(unsigned slot : {367u,374u,375u,419u}) Check(Supported(slot),"original material chest flags are available");
+    Check(Supported(111),"ordinary item roll status is available");
+    for(unsigned slot : {420u,421u,422u,423u,439u,446u}) Check(!Supported(slot),"adjacent unused slots remain reserved");
     Request(1432,0); TrainerFrame();
     Check(shared.resultCode!=0 && wcsstr(shared.resultText,L"renderer") && !Valid(433),"maximize dispatch rejects an absent renderer before callout");
     Request(1424,0); TrainerFrame();
@@ -553,6 +577,48 @@ int main() {
     TrainerContext c = MakeTrainerContext(); TrainerResult result{};
     Check(c.player == actor && c.status == status && c.sceneReady, "fresh context resolves matching backlink");
     Check(PlayerLiving(c), "stable living player accepted");
+    {
+        alignas(8) BYTE table[68 + 99 * 16]{};
+        auto& tablePtr = At<uintptr_t>(0x2AE58A8);
+        const uintptr_t previous = tablePtr;
+        tablePtr = reinterpret_cast<uintptr_t>(table);
+        PlayerField<int>(tablePtr, 0) = 2; PlayerField<int>(tablePtr, 4) = 14;
+        PlayerField<int>(tablePtr, 12) = 16; PlayerField<int>(tablePtr, 64) = 99;
+        for (size_t i = 0; i < 99; ++i) {
+            memcpy(table + 68 + 16 * i, &soraRoutes[i].threshold, 4);
+            memcpy(table + 68 + 16 * i + 8, soraRoutes[i].ability, 6);
+        }
+        auto& route = PlayerField<BYTE>(save, 14);
+        auto& level = PlayerField<BYTE>(save, 15);
+        const BYTE oldRoute = route, oldLevel = level;
+        auto publish = [&]() {
+            shared.validValues[0] = 0;
+            PlayerSnapshot(c);
+            return Valid(47);
+        };
+        level = 6;
+        for (BYTE i = 0; i < 3; ++i) {
+            route = i;
+            Check(Supported(47) && publish() && shared.values[47] == i && shared.values[40] == 6, "original level plan reads Sora +14");
+        }
+        double args[8]{};
+        Check(!PlayerHandle(c, 47, args, result) && route == 2, "route is read-only");
+        route = 3; Check(!publish(), "unknown route withheld"); route = 0;
+        level = 0; Check(!publish(), "invalid level withheld"); level = 99;
+        Check(publish(), "final level accepted");
+        table[68 + 98 * 16 + 12] ^= 1;
+        Check(!publish(), "randomized last reward withheld"); table[68 + 98 * 16 + 12] ^= 1;
+        table[68] ^= 1; Check(!publish(), "modified threshold withheld"); table[68] ^= 1;
+        table[72] ^= 1; Check(publish(), "unrelated stat changes keep original rewards");
+        table[64] = 98; Check(!publish(), "truncated table withheld"); table[64] = 99;
+        PlayerField<unsigned>(status, 608) = 14; Check(!publish(), "Roxas alias cannot stand in for Sora");
+        PlayerField<unsigned>(status, 608) = 1;
+        PlayerField<unsigned>(status, 592) = EncodeFixture(save + 276);
+        Check(!publish(), "different character save withheld");
+        PlayerField<unsigned>(status, 592) = EncodeFixture(save);
+        tablePtr = previous; route = oldRoute; level = oldLevel;
+        shared.validValues[0] = 0;
+    }
     RescueTests(c);
     TimingReadoutIntegrationTests();
     const uint32_t backlink = PlayerField<uint32_t>(status, 616);

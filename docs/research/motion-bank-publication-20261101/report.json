@@ -1,0 +1,590 @@
+{
+  "schema": 1,
+  "Domain": "native",
+  "title": "Motion bank selection and child-controller publication",
+  "claims": [
+    {
+      "addr": "0x1403c7c50",
+      "Finding": "Resolution returns -1 with no primary bank. Ungrouped primary headers return the requested ID directly. Grouped headers try four IDs 4*logicalID+variant: helper 3BA460 selects initial row 1 or 2; owner flags+1736 mask4 plus a true 3D7640 result XOR that row with1. All four rows at5C5D38 are captured: 0,1,3,2 / 1,0,2,3 / 2,3,1,0 / 3,2,0,1. Each candidate probes override C+8 before primary C+0; first success wins, otherwise -1.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c7c50]",
+        "evidence.json#functions[addr=0x14040d7a0]",
+        "evidence.json#functions[addr=0x14040d7d0]"
+      ],
+      "Limitations": "The helpers determine a mode, whose gameplay meaning is not inferred here. Header bit0 and lookup semantics are evidenced; no bank ownership, length, lock or successful runtime asset resolution is established.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c7c50",
+          "instruction": "0x1403c7c94"
+        },
+        {
+          "function": "0x1403c7c50",
+          "instruction": "0x1403c7cba"
+        },
+        {
+          "function": "0x1403c7c50",
+          "instruction": "0x1403c7cc9"
+        },
+        {
+          "function": "0x1403c7c50",
+          "instruction": "0x1403c7ce2"
+        },
+        {
+          "function": "0x1403c7c50",
+          "instruction": "0x1403c7cf1"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c7c50]",
+          "normalized": "evidence.json#functions[addr=0x1403c7c50]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14040d7a0]",
+          "normalized": "evidence.json#functions[addr=0x14040d7a0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14040d7d0]",
+          "normalized": "evidence.json#functions[addr=0x14040d7d0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c7c10",
+      "Finding": "The override-selection wrapper first resolves an index through3C7C50, then searches that index specifically in primary C+0 via40D7A0. Only non-null success replaces C+8; lookup failure leaves the previous override. The separate setters3C7C40 and3C8460 store C+8 and C+0 directly;3C8F10 clears only C+8. These complete small bodies contain no acquire/release or clearing of current C+24.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c7c10]",
+        "evidence.json#functions[addr=0x1403c7c50]",
+        "evidence.json#functions[addr=0x1403c7c40]",
+        "evidence.json#functions[addr=0x1403c8460]",
+        "evidence.json#functions[addr=0x1403c8f10]",
+        "evidence.json#functions[addr=0x14040d7a0]"
+      ],
+      "Limitations": "Resolution can succeed from the old override while the subsequent primary-only lookup fails. This is a local control-flow consequence, not a claim that a particular retail asset takes that path. Callers and allocation lifetime are not closed by these setters.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c7c10",
+          "instruction": "0x1403c7c23"
+        },
+        {
+          "function": "0x1403c7c10",
+          "instruction": "0x1403c7c2d"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c7c10]",
+          "normalized": "evidence.json#functions[addr=0x1403c7c10]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7c50]",
+          "normalized": "evidence.json#functions[addr=0x1403c7c50]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7c40]",
+          "normalized": "evidence.json#functions[addr=0x1403c7c40]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8460]",
+          "normalized": "evidence.json#functions[addr=0x1403c8460]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8f10]",
+          "normalized": "evidence.json#functions[addr=0x1403c8f10]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14040d7a0]",
+          "normalized": "evidence.json#functions[addr=0x14040d7a0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c8e90",
+      "Finding": "Append takes a parent controller and a child controller. Parent+216 is a direct head pointer, parent+224 a direct tail pointer, and child+232 the packed next DWORD. The empty branch publishes tail then head before encoding/storing the child null-next. The nonempty branch encodes the child, writes old-tail+232, clears child+232 via EncodeNullable(NULL), then publishes the new tail. It does not copy the parent bank to the child.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c8e90]",
+        "evidence.json#functions[addr=0x1403c61b0]",
+        "evidence.json#functions[addr=0x1403ef750]",
+        "evidence.json#functions[addr=0x140402fe0]",
+        "evidence.json#functions[addr=0x140403cc0]",
+        "evidence.json#functions[addr=0x14042d2c0]"
+      ],
+      "Limitations": "This is a linked-list mutation, not a resource lease. The body supplies no membership check, cycle prevention, counter increment or serialization primitive. Intermediate stores are not a safe observation boundary.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c8e90",
+          "instruction": "0x1403c8eaa"
+        },
+        {
+          "function": "0x1403c8e90",
+          "instruction": "0x1403c8eb1"
+        },
+        {
+          "function": "0x1403c8e90",
+          "instruction": "0x1403c8edf"
+        },
+        {
+          "function": "0x1403c8e90",
+          "instruction": "0x1403c8eec"
+        },
+        {
+          "function": "0x1403c8e90",
+          "instruction": "0x1403c8ef2"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c8e90]",
+          "normalized": "evidence.json#functions[addr=0x1403c8e90]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c61b0]",
+          "normalized": "evidence.json#functions[addr=0x1403c61b0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403ef750]",
+          "normalized": "evidence.json#functions[addr=0x1403ef750]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140402fe0]",
+          "normalized": "evidence.json#functions[addr=0x140402fe0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140403cc0]",
+          "normalized": "evidence.json#functions[addr=0x140403cc0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14042d2c0]",
+          "normalized": "evidence.json#functions[addr=0x14042d2c0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c8f20",
+      "Finding": "Unlink replaces parent+216 with Decode(child+232) for a head removal. Otherwise it walks packed next links to find the predecessor and writes Encode(Decode(child+232)) into predecessor+232. If the removed child was the tail, parent+224 becomes the predecessor or null for the sole head. Finally child+232 is cleared with EncodeNullable(NULL). No bank or current-motion field is cleared locally.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c8f20]",
+        "evidence.json#functions[addr=0x1403c8e90]",
+        "evidence.json#functions[addr=0x1403ef520]",
+        "evidence.json#functions[addr=0x1403efcc0]",
+        "evidence.json#functions[addr=0x14042d310]"
+      ],
+      "Limitations": "The predecessor search assumes a valid member: it has no null termination or cycle limit before dereferencing the next node. A trainer must not call it with an arbitrary child or copy the traversal as a safe enumerator. No observed retail invalid-list failure is claimed.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c8f20",
+          "instruction": "0x1403c8f4c"
+        },
+        {
+          "function": "0x1403c8f20",
+          "instruction": "0x1403c8f70"
+        },
+        {
+          "function": "0x1403c8f20",
+          "instruction": "0x1403c8fa1"
+        },
+        {
+          "function": "0x1403c8f20",
+          "instruction": "0x1403c8fb0"
+        },
+        {
+          "function": "0x1403c8f20",
+          "instruction": "0x1403c8fc8"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c8f20]",
+          "normalized": "evidence.json#functions[addr=0x1403c8f20]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8e90]",
+          "normalized": "evidence.json#functions[addr=0x1403c8e90]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403ef520]",
+          "normalized": "evidence.json#functions[addr=0x1403ef520]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403efcc0]",
+          "normalized": "evidence.json#functions[addr=0x1403efcc0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14042d310]",
+          "normalized": "evidence.json#functions[addr=0x14042d310]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c70d0",
+      "Finding": "The recursive reset clears QWORD C+80, traverses direct head C+216 and decoded next DWORD+232, and recursively applies the same reset to each child. It does not locally rewrite the list, bank fields or current motion. Prior wrapper bodies3C63E0,3C6CC0,3C7190,3C86A0 and3C8730 call this reset while walking the same child relationship; some address the parent through Actor+560 = C+216.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c70d0]",
+        "evidence.json#functions[addr=0x1403c63e0]",
+        "evidence.json#functions[addr=0x1403c6cc0]",
+        "evidence.json#functions[addr=0x1403c7190]",
+        "evidence.json#functions[addr=0x1403c86a0]",
+        "evidence.json#functions[addr=0x1403c8730]"
+      ],
+      "Limitations": "No cycle guard, recursion-depth bound or lifetime retention appears in this complete reset. It is not a global inventory of callers. Child reset semantics do not imply the bank resources are owned by the parent.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c70d0",
+          "instruction": "0x1403c70df"
+        },
+        {
+          "function": "0x1403c70d0",
+          "instruction": "0x1403c70e8"
+        },
+        {
+          "function": "0x1403c70d0",
+          "instruction": "0x1403c70f1"
+        },
+        {
+          "function": "0x1403c70d0",
+          "instruction": "0x1403c7107"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c70d0]",
+          "normalized": "evidence.json#functions[addr=0x1403c70d0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c63e0]",
+          "normalized": "evidence.json#functions[addr=0x1403c63e0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c6cc0]",
+          "normalized": "evidence.json#functions[addr=0x1403c6cc0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7190]",
+          "normalized": "evidence.json#functions[addr=0x1403c7190]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c86a0]",
+          "normalized": "evidence.json#functions[addr=0x1403c86a0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8730]",
+          "normalized": "evidence.json#functions[addr=0x1403c8730]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c7fb0",
+      "Finding": "Membership lookup iterates direct C+216 then Decode(node+232) and returns true only when a traversed child pointer equals the requested child. A null next returns false. It does not recursively search grandchildren and has no explicit cycle limit.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c7fb0]",
+        "evidence.json#functions[addr=0x1403c8e90]",
+        "evidence.json#functions[addr=0x1403c8f20]"
+      ],
+      "Limitations": "This routine checks pointer equality only. It does not acquire lifetime, validate arbitrary memory, or prove a future unlink remains valid after another operation.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c7fb0",
+          "instruction": "0x1403c7fc7"
+        },
+        {
+          "function": "0x1403c7fb0",
+          "instruction": "0x1403c7fd0"
+        },
+        {
+          "function": "0x1403c7fb0",
+          "instruction": "0x1403c7fe3"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c7fb0]",
+          "normalized": "evidence.json#functions[addr=0x1403c7fb0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8e90]",
+          "normalized": "evidence.json#functions[addr=0x1403c8e90]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8f20]",
+          "normalized": "evidence.json#functions[addr=0x1403c8f20]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c6dc0",
+      "Finding": "This transition wrapper clears C+80 and recursively resets child queues before resolving the requested logical ID and probing override then primary. A found type9 motion is compared with C+24. On a different motion, special logical1/2 handling queries a motion virtual method before the wrapper calls3C86A0. Thus descendant mutations can precede final binding of the parent.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c6dc0]",
+        "evidence.json#functions[addr=0x1403c70d0]",
+        "evidence.json#functions[addr=0x1403c7c50]",
+        "evidence.json#functions[addr=0x14040d7a0]",
+        "evidence.json#functions[addr=0x1403c86a0]"
+      ],
+      "Limitations": "Virtual target behavior and floating-point transition semantics are not reconstructed here. Native assumptions about nested BAR entries and motion pointers are not a validated trainer read contract.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c6dc0",
+          "instruction": "0x1403c6de5"
+        },
+        {
+          "function": "0x1403c6dc0",
+          "instruction": "0x1403c6e15"
+        },
+        {
+          "function": "0x1403c6dc0",
+          "instruction": "0x1403c6e7c"
+        },
+        {
+          "function": "0x1403c6dc0",
+          "instruction": "0x1403c6f34"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c6dc0]",
+          "normalized": "evidence.json#functions[addr=0x1403c6dc0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c70d0]",
+          "normalized": "evidence.json#functions[addr=0x1403c70d0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7c50]",
+          "normalized": "evidence.json#functions[addr=0x1403c7c50]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14040d7a0]",
+          "normalized": "evidence.json#functions[addr=0x14040d7a0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c86a0]",
+          "normalized": "evidence.json#functions[addr=0x1403c86a0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c8cd0",
+      "Finding": "After a successful NormalBind of the current controller, the function publishes selected index C+44 and variant C+48, then traverses C+216/child+232 and recursively calls itself for each child using the same selected index. These recursive child binds occur before the outer return. Existing override-first/primary-fallback lookup is performed independently for each child controller.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c8cd0]",
+        "evidence.json#functions[addr=0x1403c8e90]",
+        "evidence.json#functions[addr=0x1403c8f20]"
+      ],
+      "Limitations": "A hook around this entry must account for nested calls; observing an inner return alone does not establish that the parent operation finished. No all-writer closure, actor retention or global thread lock follows from these local paths.",
+      "instructionRefs": [
+        {
+          "function": "0x1403c8cd0",
+          "instruction": "0x1403c8d67"
+        },
+        {
+          "function": "0x1403c8cd0",
+          "instruction": "0x1403c8d8a"
+        },
+        {
+          "function": "0x1403c8cd0",
+          "instruction": "0x1403c8da5"
+        },
+        {
+          "function": "0x1403c8cd0",
+          "instruction": "0x1403c8dcc"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c8cd0]",
+          "normalized": "evidence.json#functions[addr=0x1403c8cd0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8e90]",
+          "normalized": "evidence.json#functions[addr=0x1403c8e90]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8f20]",
+          "normalized": "evidence.json#functions[addr=0x1403c8f20]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x14042d2c0",
+      "Finding": "This VM-facing wrapper decodes two argument handles, decodes each handle payload at+4, adds Actor+344 to obtain both controllers, and tail-calls3C8E90. It is a concrete second argument-taking append path beyond the special actor constructors.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x14042d2c0]",
+        "evidence.json#functions[addr=0x1403c8e90]"
+      ],
+      "Limitations": "The local wrapper has no actor validation, ownership transfer or null guard. VM dispatch, valid argument types and script reachability are separate evidence; the existence of this wrapper does not prove use by a particular shipped script.",
+      "instructionRefs": [],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x14042d2c0]",
+          "normalized": "evidence.json#functions[addr=0x14042d2c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8e90]",
+          "normalized": "evidence.json#functions[addr=0x1403c8e90]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x14042d310",
+      "Finding": "The parallel VM-facing wrapper decodes the same two argument-handle payloads and tail-calls3C8F20 with Actor+344 controller addresses. The local body does not call the membership predicate3C7FB0 before removal.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x14042d310]",
+        "evidence.json#functions[addr=0x1403c8f20]",
+        "evidence.json#functions[addr=0x1403c7fb0]"
+      ],
+      "Limitations": "This is not evidence that a script passes an invalid child. Caller contracts and concurrent mutation remain outside the bounded wrapper proof.",
+      "instructionRefs": [],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x14042d310]",
+          "normalized": "evidence.json#functions[addr=0x14042d310]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8f20]",
+          "normalized": "evidence.json#functions[addr=0x1403c8f20]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7fb0]",
+          "normalized": "evidence.json#functions[addr=0x1403c7fb0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403ef520",
+      "Finding": "This special actor callback conditionally unlinks the actor controller when Actor+344 is nonzero and3DA520 returns true. It calls3DA250, then3C8F20 with parent=Actor+3064 plus344 and child=Actor plus344. It then clears parent[3424+8*Actor3080] and calls3B45C0.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403ef520]",
+        "evidence.json#functions[addr=0x1403c8f20]",
+        "evidence.json#functions[addr=0x1403ef750]"
+      ],
+      "Limitations": "The opaque predicates and callback dispatcher are not a complete destruction-order proof. No claim that this callback always precedes resource release, or that every child has this descriptor, is made.",
+      "instructionRefs": [
+        {
+          "function": "0x1403ef520",
+          "instruction": "0x1403ef560"
+        },
+        {
+          "function": "0x1403ef520",
+          "instruction": "0x1403ef573"
+        },
+        {
+          "function": "0x1403ef520",
+          "instruction": "0x1403ef582"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403ef520]",
+          "normalized": "evidence.json#functions[addr=0x1403ef520]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8f20]",
+          "normalized": "evidence.json#functions[addr=0x1403c8f20]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403ef750]",
+          "normalized": "evidence.json#functions[addr=0x1403ef750]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403efcc0",
+      "Finding": "The single-actor-argument variant performs the same conditional child unlink and parent attachment-slot clear before3B45C0. Its own full body confirms the additional direct unlink caller and its argument relation.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403efcc0]",
+        "evidence.json#functions[addr=0x1403c8f20]",
+        "evidence.json#functions[addr=0x1403ef520]"
+      ],
+      "Limitations": "This local callback is not an all-classes lifetime boundary. The caller/descriptor invocation order and opaque helper effects remain outside this claim.",
+      "instructionRefs": [
+        {
+          "function": "0x1403efcc0",
+          "instruction": "0x1403efcfd"
+        },
+        {
+          "function": "0x1403efcc0",
+          "instruction": "0x1403efd10"
+        },
+        {
+          "function": "0x1403efcc0",
+          "instruction": "0x1403efd1f"
+        }
+      ],
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403efcc0]",
+          "normalized": "evidence.json#functions[addr=0x1403efcc0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8f20]",
+          "normalized": "evidence.json#functions[addr=0x1403c8f20]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403ef520]",
+          "normalized": "evidence.json#functions[addr=0x1403ef520]",
+          "archiveMember": null
+        }
+      ]
+    }
+  ],
+  "sourceContract": "evidence.zip",
+  "scope": "Original-PE-verified local semantics; bounded family scan; no game execution or production activation.",
+  "archivedAttachments": {
+    "sourceContract": {
+      "originalPath": "source-contract.md",
+      "archive": "evidence.zip",
+      "member": "study/source-contract.md"
+    }
+  },
+  "study": "motion-bank-publication-20261101",
+  "archive": "evidence.zip",
+  "provenance": "provenance.json",
+  "completeSemanticAnalysis": false
+}

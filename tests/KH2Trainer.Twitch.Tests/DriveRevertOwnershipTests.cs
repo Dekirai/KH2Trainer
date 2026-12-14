@@ -280,7 +280,7 @@ internal static class DriveRevertOwnershipTests
         { s.Values[slot] = value; s.Valid[slot / 64] |= 1UL << (slot % 64); s.Supported[slot / 64] |= 1UL << (slot % 64); }
         static TrainerSnapshot Fresh()
         {
-            var s = new TrainerSnapshot { ProtocolVersion = 4, Connected = true, Status = 1, SceneReady = false };
+            var s = new TrainerSnapshot { ProtocolVersion = BridgeProtocol.Version, Connected = true, Status = 1, SceneReady = false };
             Set(s, 463, 100); Set(s, 488, 1); Set(s, 489, 0xFEDCBA98); Set(s, 490, 0x87654321); Set(s, 491, 0x12345678); Set(s, 492, 0xABCDEF01);
             return s;
         }

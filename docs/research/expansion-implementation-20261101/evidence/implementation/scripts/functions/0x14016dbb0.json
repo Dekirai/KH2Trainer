@@ -1,0 +1,294 @@
+{
+  "evidence_id": "ev_2853c7bd5bf225bd2f462bcd74f94c380d95769d824cfe37baf14b44d3cac990",
+  "subject": {
+    "name": "kh2-native-view.exe",
+    "digest": {
+      "sha256": "9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc"
+    },
+    "local_path": "C:\\Users\\shinz\\source\\repos\\KH2Trainer\\artifacts\\rea-expansion-20261101\\input\\kh2-native-view.exe",
+    "format": "pe",
+    "architecture": "x86_64"
+  },
+  "provider": {
+    "id": "ida",
+    "name": "IDA MCP adapter",
+    "version": "1"
+  },
+  "analysis_profile": {
+    "provider": {
+      "id": "ida",
+      "name": "IDA MCP adapter",
+      "version": "1"
+    },
+    "parameters": {
+      "version_scope": "rea-ida-adapter",
+      "engine_version": null,
+      "upstream_distribution_version": null,
+      "mode": "headless",
+      "compatibility_profile": "database-supervisor",
+      "database_revision": null,
+      "cache_policy": "live",
+      "registration_digest": "76066e29e7af2a15a27ac569d45dae2518a07b46cc72c21e5f105c8a3992c461"
+    },
+    "digest": "92f25f29c96f897fbb78beda1ad4c436199356d6acf9c84a9fadf52db08440de"
+  },
+  "predicate_type": "rea.analysis",
+  "operation": "analyze_function",
+  "parameters": {
+    "procedure": "0x14016dbb0"
+  },
+  "raw_result": {
+    "upstream": {
+      "name": "ida-pro-mcp",
+      "version": "1.0.0"
+    },
+    "metadata_before": {
+      "status": "ok",
+      "uptime_sec": 442.827,
+      "idb_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe.i64",
+      "module": "kh2-native-view.exe",
+      "input_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe",
+      "imagebase": "0x140000000",
+      "auto_analysis_ready": true,
+      "hexrays_ready": true,
+      "strings_cache_ready": true,
+      "strings_cache_size": 14761
+    },
+    "metadata_after": {
+      "status": "ok",
+      "uptime_sec": 442.917,
+      "idb_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe.i64",
+      "module": "kh2-native-view.exe",
+      "input_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe",
+      "imagebase": "0x140000000",
+      "auto_analysis_ready": true,
+      "hexrays_ready": true,
+      "strings_cache_ready": true,
+      "strings_cache_size": 14761
+    },
+    "observations": [
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x14016dbb0"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x14016dbb0",
+            "fn": {
+              "addr": "0x14016dbb0",
+              "name": "sub_14016DBB0",
+              "size": "0x22"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "disasm",
+        "arguments": {
+          "addr": "0x14016dbb0",
+          "offset": 0,
+          "max_instructions": 100,
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": {
+          "addr": "0x14016dbb0",
+          "asm": {
+            "name": "sub_14016DBB0",
+            "start_ea": "0x14016dbb0",
+            "segment": ".text",
+            "lines": [
+              {
+                "addr": "14016dbb0",
+                "instruction": "mov rax, [rsp+arg_20]",
+                "label": "sub_14016DBB0"
+              },
+              {
+                "addr": "14016dbb5",
+                "instruction": "mov [rcx+100h], rax"
+              },
+              {
+                "addr": "14016dbbc",
+                "instruction": "mov [rcx+0D0h], rdx"
+              },
+              {
+                "addr": "14016dbc3",
+                "instruction": "mov [rcx+0E0h], r8"
+              },
+              {
+                "addr": "14016dbca",
+                "instruction": "mov [rcx+0F0h], r9"
+              },
+              {
+                "addr": "14016dbd1",
+                "instruction": "retn"
+              }
+            ],
+            "stack_frame": [
+              {
+                "name": "__return_address",
+                "offset": "0x0",
+                "size": "0x8",
+                "type": "_UNKNOWN *"
+              },
+              {
+                "name": "arg_20",
+                "offset": "0x28",
+                "size": "0x8",
+                "type": "_QWORD"
+              }
+            ]
+          },
+          "instruction_count": 6,
+          "total_instructions": null,
+          "cursor": {
+            "done": true
+          }
+        }
+      },
+      {
+        "tool": "decompile",
+        "arguments": {
+          "addr": "0x14016dbb0",
+          "offset": 0,
+          "max_lines": 100,
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": {
+          "addr": "0x14016dbb0",
+          "code": "__int64 __fastcall sub_14016DBB0(_QWORD *a1, __int64 a2, __int64 a3, __int64 a4, __int64 a5)\n{\n  a1[32] = a5; /*0x14016dbb5*/\n  a1[26] = a2; /*0x14016dbbc*/\n  a1[28] = a3; /*0x14016dbc3*/\n  a1[30] = a4; /*0x14016dbca*/\n  return a5; /*0x14016dbd1*/\n}",
+          "line_count": 8,
+          "total_lines": 8,
+          "truncated": false,
+          "cursor": {
+            "done": true
+          }
+        }
+      },
+      {
+        "tool": "callees",
+        "arguments": {
+          "addrs": [
+            "0x14016dbb0"
+          ],
+          "limit": 500,
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "addr": "0x14016dbb0",
+            "callees": [],
+            "more": false
+          }
+        ]
+      }
+    ]
+  },
+  "normalized_result": {
+    "procedure": {
+      "address": "0x14016dbb0",
+      "name": "sub_14016DBB0",
+      "classification": null,
+      "body": {
+        "available": false,
+        "reason": "IDA MCP does not report complete function body ranges."
+      },
+      "signature": null,
+      "locals": []
+    },
+    "pseudocode": "__int64 __fastcall sub_14016DBB0(_QWORD *a1, __int64 a2, __int64 a3, __int64 a4, __int64 a5)\n{\n  a1[32] = a5; /*0x14016dbb5*/\n  a1[26] = a2; /*0x14016dbbc*/\n  a1[28] = a3; /*0x14016dbc3*/\n  a1[30] = a4; /*0x14016dbca*/\n  return a5; /*0x14016dbd1*/\n}",
+    "assembly": [
+      "0x14016dbb0: mov rax, [rsp+arg_20]",
+      "0x14016dbb5: mov [rcx+100h], rax",
+      "0x14016dbbc: mov [rcx+0D0h], rdx",
+      "0x14016dbc3: mov [rcx+0E0h], r8",
+      "0x14016dbca: mov [rcx+0F0h], r9",
+      "0x14016dbd1: retn"
+    ],
+    "comments": [],
+    "callers": [],
+    "callees": [],
+    "incoming_references": [],
+    "outgoing_references": [],
+    "referenced_strings": [],
+    "referenced_names": [],
+    "basic_blocks": [],
+    "native_api": null,
+    "native_value_flow": null,
+    "facet_availability": {
+      "pseudocode": {
+        "available": true
+      },
+      "assembly": {
+        "available": true
+      },
+      "comments": {
+        "available": false,
+        "reason": "IDA adapter does not expose typed comments."
+      },
+      "callers": {
+        "available": false,
+        "reason": "Upstream xrefs do not establish direct caller relationships."
+      },
+      "callees": {
+        "available": true
+      },
+      "references": {
+        "available": false,
+        "reason": "IDA adapter does not expose typed reference edges."
+      },
+      "strings_names": {
+        "available": false,
+        "reason": "IDA adapter does not expose function-referenced strings and names."
+      },
+      "cfg": {
+        "available": false,
+        "reason": "IDA adapter does not expose basic blocks."
+      }
+    },
+    "limitations": [
+      "Provider version identifies the REA IDA adapter. IDA engine and upstream distribution versions are unknown unless separately observed; MCP serverInfo is reported independently.",
+      "Results describe the current IDA analysis database. Input identity does not prove an unmodified database; patches, annotations, analysis completeness, and database revision remain unknown.",
+      "Live results are never replayed from analysis snapshots. Target checks before and after a request do not provide an atomic lock against external GUI changes.",
+      "Caller cancellation drains the in-flight MCP request before cleanup; it does not prove that IDA engine work was interrupted.",
+      "Headless workers are released through the upstream database lifecycle. Abrupt termination of REA, its proxy, or the supervisor cannot prove worker cleanup; inspect upstream inventory after an interrupted process.",
+      "Complete function body ranges, typed references, unresolved indirect calls, referenced data, and basic blocks are unavailable in this adapter. Empty unsupported dossier facets are unknown, not observed absence.",
+      "Upstream xrefs classify references as code or data, without proving call edges. Direct callers are unavailable in this profile.",
+      "Stack frame records are not evidence of source locals. Rendered comments do not identify regular versus inline origin."
+    ]
+  },
+  "confidence": "observed",
+  "authority": "shipped-artifact",
+  "environment": null,
+  "limitations": [
+    "Provider version identifies the REA IDA adapter. IDA engine and upstream distribution versions are unknown unless separately observed; MCP serverInfo is reported independently.",
+    "Results describe the current IDA analysis database. Input identity does not prove an unmodified database; patches, annotations, analysis completeness, and database revision remain unknown.",
+    "Live results are never replayed from analysis snapshots. Target checks before and after a request do not provide an atomic lock against external GUI changes.",
+    "Caller cancellation drains the in-flight MCP request before cleanup; it does not prove that IDA engine work was interrupted.",
+    "Headless workers are released through the upstream database lifecycle. Abrupt termination of REA, its proxy, or the supervisor cannot prove worker cleanup; inspect upstream inventory after an interrupted process.",
+    "Complete function body ranges, typed references, unresolved indirect calls, referenced data, and basic blocks are unavailable in this adapter. Empty unsupported dossier facets are unknown, not observed absence.",
+    "Upstream xrefs classify references as code or data, without proving call edges. Direct callers are unavailable in this profile."
+  ],
+  "relationship_coverage": {
+    "status": "unknown",
+    "reason": "Callers: Upstream xrefs do not establish direct caller relationships.",
+    "limited_directions": [
+      "callers"
+    ]
+  },
+  "locations": [
+    {
+      "kind": "artifact-path",
+      "path": "C:\\Users\\shinz\\source\\repos\\KH2Trainer\\artifacts\\rea-expansion-20261101\\input\\kh2-native-view.exe"
+    },
+    {
+      "kind": "address",
+      "address": "0x14016dbb0"
+    }
+  ],
+  "evidence_links": []
+}

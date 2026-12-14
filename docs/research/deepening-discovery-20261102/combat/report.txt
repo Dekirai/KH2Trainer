@@ -1,0 +1,212 @@
+KH2: originale Folgen für Mehrfachtreffer statt nur allgemeiner Angriffparameter
+2026-11-02. Statische Forschung; Trainer und Release v0.12.26 unverändert.
+
+Diese Runde verbindet die bereits erkannte Zeilenauswahl erstmals mit sämtlichen
+2.713 Zeilen des originalen atkp-Eintrags aus 00battle.bin und mit konkreten
+nativen Hitfeldern. Neu belegt sind reale beschleunigte Wiederholungen,
+abwechselnde Schadenskoeffizienten, eine durch Timer0 abgeschlossene Serie sowie
+ein tatsächlich benötigter Basisfallback bei scheinbar unpassender Parität.
+Die Kennungen unten sind rohe Tabellenkeys, keine geratenen Angriffs- oder
+Gegnernamen. Keine dieser Folgen wurde im laufenden Spiel ausgelöst.
+
+Was gegenüber dem vorherigen Bericht neu ist
+
+Der vorherige Bericht erschloss 3EB230 und den Empfängerzähler allgemein. Hier
+werden erstmals konkrete Originalzeilen, Schwellen, Parität und Timer gemeinsam
+ausgewertet. Die 456 bestehenden Katalogeinträge bieten keine solche Anzeige oder
+Seriensteuerung. Schadensfaktoren, Revenge, target.push/pull, replay_action und
+combat.cancel_attack greifen an anderen Stellen. Eine neue Mod müsste daher
+keine bereits vorhandene Funktion lediglich umbenennen. Es ist aber noch keine
+Produktfunktion implementiert oder als laufzeitsicher freigegeben.
+
+1. Dateilader bis zur tatsächlich benutzten Parameterzeile
+
+Originalcode 3F50FE liest den Zeiger bei 74EDB0. Dessen originaler Dateiwert ist
+1405BCA48, die nulterminierte Zeichenfolge "00battle.bin". Der folgende Aufruf
+3E6010 bei 3F5105 liefert die geladene Datei. 3F5117 lädt den originalgeprüften
+Tag "atkp"; 3F5145 sucht BAR-Typ2. Der Payloadzeiger wird decodiert und bei
+3F5165 an 3EB010 übergeben. Diese Funktion speichert ihn unverändert in
+global 142AE57B0. Das ist eine konkrete Dateibindung, kein Schluss nur aus einem
+ähnlichen Tabellenformat.
+
+Die Datei ist 218.320 Byte groß. BAR-Eintrag0 ist Typ2/Index0/Tagatkp, liegt bei
+Dateioffset336 und umfasst130.509 Byte. Sein Header enthält Version6 und
+Zeilenzahl2.713; danach folgen 48-Byte-Zeilen und ein277-Byte-Anhang mit27
+ASCII-Zeichenfolgen. Die ganze Datei war in der vorigen Runde frisch aus dem
+originalen HED/PKG decodiert und vollständig mit dieser losen Datei verglichen
+worden. Diese Runde prüft ihren unveränderten SHA erneut und verwendet genau
+diesen gespeicherten Vollvergleich; die Pakete wurden nicht erneut extrahiert.
+
+3EAFC0 sucht mit bsearch nach (WORDkey<<16)|(BYTEkey<<8). Der Comparator3EAFB0
+subtrahiert das führende Zeilen-DWORD. Die niedrigen acht Suchbits sind0: gesucht
+wird eine Schwelle0. Liefert bsearch eine Zeile mit Paritätsbyte2, wird der
+Zeiger um48 Byte zurückgenommen. Alle2.713 führenden DWORDs sind sortiert;
+alle2.222 Gruppen besitzen mindestens eine Schwelle0. Die konkreten Werte
+reichen von0 bis135.331.840, sodass hier kein Vorzeichenüberlauf der Differenz
+die Sortierung umkehrt. Ein NULL-Ergebnis wird vor dem Zugriff aufByte37 nicht
+geprüft. Beliebige ungeprüfte IDs dürfen deshalb nicht an diesen Lookup gehen.
+
+3EB230 beginnt mit der Basiszeile als Ergebnis und prüft nur die Folgezeilen:
+gleiche BYTE+1/WORD+2-Gruppe, BYTE+0<=Empfängerzähler und entweder BYTE+37=0
+oder BYTE+37=((Zähler-Schwelle)&1)+1. Die letzte passende Folgezeile gewinnt.
+430 Gruppen besitzen mehrere Zeilen. Der Zähler gehört zum Empfänger und zur
+zuletzt akzeptierten Angriffgruppe, nicht exklusiv zu einem Angriffobjekt und
+nicht zu Soras sichtbarer Combozahl. Dazwischenliegende Treffer können die Folge
+verändern. Der hier angegebene Tabellenkey ist dabei nicht mit dem separaten
+Gruppenwert ATTACK+36 gleichzusetzen. Das bleibt eine wichtige Grenze jeder
+späteren Anzeige oder Mod.
+
+2. Konkrete Originalfolgen
+
+Notation: Key BYTE+1:WORD+2; Zeilennummern beginnen bei0. "Koeffizient" ist das
+unsigned WORD+6, das 3C12F0 in die HP-Berechnung einsetzt, keine wörtliche HP-Zahl.
+Alle Zeiten sind native Einheiten, keine Sekunden.
+
+Key       Zeilen       Zähler/Folge                    Wiederholungstimer
+0:553     787..797     0,1,2,3,4,5,6,7,8,9,10,...      16,14,12,10,10,8,8,6,6,6,4,...
+0:53      63,64        0..3:63; ab4:64                 4,4,4,4,0
+0:23      29..31       29,30,31,30,31,...              immer8
+0:40      50,51        50,51,50,51,...                 immer10
+2:502     679..682     679,680,681,682,...             18,8,10,0
+3:502     683..686     683,684,685,686,...             18,8,10,0
+0:1795    2386..2389   2386,2387,2388,2389,...         4,4,4,0
+
+0:553 ist ein reales Beschleunigungsmuster. Der erste Koeffizient beträgt50,
+danach20. Zugleich wechseln BYTE+11 und teilweise signedDWORD+28: letzteres
+beginnt503000,503001,503003,503015 und erreicht später503014. Die Auswahl ist
+also nicht nur ein Timerwechsel. BYTE+11 wird im nativen Effektpfad verwendet;
+DWORD+28 geht unter den unten genannten Bedingungen an3DADF0. Ohne weiteren
+Ressourcenbeleg werden daraus keine benannten Partikel oder Soundtitel abgeleitet.
+
+0:53 wählt viermal Koeffizient25/Timer4 und danach Koeffizient50/Timer0. Unter
+den ausdrücklich modellierten Bedingungen — ein weiterhin vorhandenes Angriff-
+objekt, anfangs andere Empfängergruppe, kein konkurrierender Treffer, freier
+Wiederholungsplatz, Tick1 und erneut zulässiger Kontakt bei Ablauf — entstehen
+Admittierungen bei0,4,8,12,16. Beim fünften wird kein neuer Wiederholungstimer
+eingetragen. Das ID-Bit bleibt für dieses Angriffobjekt gesetzt, bis ein anderer
+nativer Freigabepfad, etwa seine Destruktion, es entfernt. Das begründet eine
+endliche Wiederholungsserie unter diesen Bedingungen, keinen universellen
+"Angriff endet nach fünf Hits"-Befehl. Timer0 bedeutet hier gerade nicht
+"sofort wieder treffen".
+
+0:23 hat Koeffizienten50,0,25,0,25,... bei Timer8. 0:40 alterniert25/0 bei
+Timer10. Auch die Zeile mit Koeffizient0 erzeugt einen Hitdatensatz und besitzt
+Reaktions-/Effektfelder. Sie darf nicht als garantiert wirkungsloser Kontakt
+bezeichnet werden. Im normalen Multiplikationszweig des HP-Rechners liefert
+Koeffizient0 zwar0 als berechneten Ausgangsschaden; die weitere Kontakt-, Script-
+und Effektverarbeitung ist damit nicht automatisch übersprungen.
+
+2:502 und3:502 zeigen gleiche Intervalle, aber verschiedene Abschlusszeilen:
+Koeffizient150/Reaktionscode3 gegenüber300/Reaktionscode6. Bei beiden ist der
+Abschlusstimer0. Diese Rohcodes sind beobachtet; Namen wie "Guardbreak" oder
+"Superarmor" werden ihnen hier nicht zugewiesen. 0:1795 demonstriert eine weitere
+vierstufige Folge mit Koeffizienten150,25,25,50 und Timer4,4,4,0.
+
+3. Eine überraschende Paritätsgrenze für korrekte Anzeigen
+
+0:1078 enthält Zeile1554 mit Schwelle0/Parität1 und Zeile1555 mit
+Schwelle1/Parität2. Der native Ablauf wählt1554,1554,1555,1554,1555,... .
+Bei ungeraden Zählern erfüllt keine Zeile die abstrakte Paritätsbedingung.
+Trotzdem bleibt1554 ausgewählt, weil die Basis nie gefiltert wird. Der naive
+Algorithmus "letzte Zeile mit passender Parität" hätte hier keine Antwort und
+würde einen realen Angriff falsch erklären. Feld+28 wechselt zwischen500001
+und500002. Ein unabhängiges deklaratives Modell mit explizitem Basisfallback
+stimmt für alle35.552 Gruppen-/Zählerfälle0..15 mit der nativen Schleifenform
+überein; acht Fälle benötigen genau diesen Fallback.
+
+Auch mögliche bsearch-Gleichstände wurden berücksichtigt: für jeden Key wurden
+sämtliche möglichen Schwelle0-Basiszeilen samt Parität2-Rückschritt geprüft.
+Alle ergeben in diesem Zählerbereich dieselben ausgewählten48 Byte. Beispielsweise
+sind die beiden Zeilen6/7 von0:6 bytegleich. Es wird keine unbelegte konkrete
+Tie-Break-Strategie der C-Laufzeit vorausgesetzt.
+
+4. Von der ausgewählten Zeile bis zum echten Hit
+
+3D23C0 prüft zunächst3D2060, ruft dann3CF600 und übergibt dessen Ergebnis an
+3D12C0. Dieses ruft3CE740 bei der originalgeprüften Callstelle3D12DD auf.
+3CE740 nimmt einen64-Byte-Datensatz aus dem nativen Pool und schreibt:
+  Hit+28 = codierter Angriff; Hit+32 = codierte ausgewählte Parameterzeile;
+  Hit+20 = codiertes Ziel; Hit+37 = durchgereichter HP-Bar-Parameter;
+  Hit+38 undHit+39 = ParameterBYTE+10;
+  Hit+40 = Ergebnis von3C12F0(TargetSTATUS,Angriff,Parameter,Bar).
+
+Das ist die neue direkte Verbindung von realer Originalzeile zu Reaktionscode
+und Schadensberechnung. Im gewöhnlichen Zweig von3C12F0 multipliziert WORD+6
+den begrenzten Angriff-minus-Verteidigung-Wert und die beiden STATUS-Widerstands-
+faktoren. Schwierigkeit, Fähigkeiten, Formen und weitere Zustände folgen.
+Der Tabellenwert50 ist daher nicht pauschal50HP. Kategorien5/6 besitzen eigene
+Rechenzweige und sind nicht mit der normalen Formel zusammenzuwerfen.
+
+3CE740 verwendet ParameterBYTE+9 außerdem als Index für STATUS+424 und
+multipliziert mit STATUS+430. Ist dieses Produkt0, setzt es Hit+24 Bit2 und
+löscht Hit+38, während Hit+39 den ursprünglichen Parametercode behält. Spätere
+patn-Umschreibungen und Scripts können die Reaktion ebenfalls ändern. Eine
+Diagnose sollte deshalb den Originalcode und den wirksamen Hitcode getrennt
+anzeigen, statt einen einzigen Tabellenwert als garantierte Animation auszugeben.
+
+3D12C0 setzt zudem Flags am Angriff und gegebenenfalls dessen Owner. Nach
+Widerstands-/Ziel-Flagprüfungen verwendet es ein nichtnegatives ParameterDWORD+28
+für3DADF0 mit Zielposition. BYTE+11 erzeugt eine Maske für2C6730 und kann
+3D3DC0 auslösen. Dieselbe ausgewählte Zeile verändert somit mehrere Stufen.
+Direkt erzeugte künstliche Hits sind nicht freigegeben: Der lokale Poolzugriff
+in3CE740 enthält selbst keinen Kapazitätstest und der vollständige Zulassungs-
+und Lebenszeitvertrag liegt außerhalb dieser Studie.
+
+5. Sinnvolle nächste Mods und Diagnosefunktionen
+
+- Ein Mehrfachtreffer-Analyzer: tatsächlicher Gruppenkey, Empfängerzähler,
+  ausgewählte Originalzeile, nächster Wiederholungstimer, Schadenskoeffizient
+  und ursprünglicher/wirksamer Reaktionscode. Er könnte erklären, warum eine
+  Serie beschleunigt, alterniert oder nicht erneut admittiert wird.
+- Eine Vorschau für Angriffserien: die originale Folge aus mehreren Zeilen
+  darstellen und Timer0 korrekt als fehlende Wiederfreigabe erklären.
+  Dieser reine Dateianalysator benötigt keinen Eingriff in das Spiel.
+- Spätere begrenzte Rewards wie "Beschleunigte Wiederholungen" oder eine
+  veränderte Abschlussstufe bei eindeutig identifizierten vorhandenen Angriffen.
+  Dafür müssen Keyzuordnung zu echten Aktionen, native Grenze, Attack-/Actor-
+  Generation, vier Timerplätze und fremde Treffer sauber berücksichtigt werden.
+  Kein pauschales Umschreiben der globalen Tabelle: sie ist gemeinsam genutzt;
+  bei einem Parametertausch ändern sich auch Reaktion und Ressourcenverweise.
+
+Ungeklärt bleiben insbesondere die Bedeutung aller48 Bytes, die sichtbaren
+Attacknamen und die direkten Verbraucher von signedWORD+12 und signedDWORD+24.
+Der Anhang enthält unter anderem mode_revenge und ref_blow. Passende relative
+Zahlen allein sind kein Beweis eines sicheren Scriptaktionsvertrags. Die neuen
+Seeds3DB9D0,3E86B0 und3D43B0 schließen diese Lücken nicht: sie sind ein Actor-
+Iterator, ein Actor-Zustandspfad und eine Richtungs-/Motionauswahl anhandHit+36.
+Es werden daraus keine ungeprüften Script- oder Rückstoßschalter abgeleitet.
+
+Originalbindung und Reproduktion
+
+EXE SHA256: 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+REA-View:   9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+00battle:   1968de0b23e8883a133982c755ac2a6c97fa9514a92f287f537d1eb0d8d3b200
+atkp:       1eea46aa2dc5cd57295834380718d6d281afb1922cd7813261c05546fafe27c8
+
+14 REA-Dossiers:8 neue,6 wiederverwendete.737 gemeldete Instruktionsköpfe
+wurden unabhängig aus dem Original decodiert, acht direkte Callkanten geprüft
+und der ältere Damage-Bereich mit1.225 Originalbytes erneut vollständig
+byteverglichen. Dessen alte Pagination meldet335 Instruktionen und done=true.
+Zwischen den jeweils ausgewählten neuen Listingköpfen gibt es keine Lücken;
+der Loader wurde nur bei3F50FE..3F5165 ausgewertet, nicht als ganze Funktion.
+
+REA meldet procedure.body.available=false mit "IDA MCP does not report complete
+function body ranges". Die Zahlen belegen nur die genannten Listing- und
+Dateibereiche, keine vollständigen Funktionskörper, indirekten Laufzeitpfade
+oder vollständige Semantik. Der Byteprüfer bestätigt Originalbindung und Calls;
+die Einordnung der Instruktionen bleibt separate statische Analyse. Die Modelle
+sind weder ausgeführte x64-Instruktionen noch Gameplaytests. Native Zeit ist
+keine gemessene Wandzeit. Der ganze Original/View-Vergleich findet Unterschiede
+ausschließlich innerhalb der acht entfernten CLR-Verzeichnisbytes0x260..0x267.
+
+Aus dem Repository:
+  py -3 artifacts/rea-deepening-20261102/combat/inspect_atkp.py
+  py -3 artifacts/rea-deepening-20261102/combat/verify_atkp_chain.py
+  py -3 artifacts/rea-deepening-20261102/combat/build_findings.py
+
+atkp-inventory.json enthält alle ausgewählten Rohzeilen, Offsets, Folgen,
+Zählungen und den gebundenen älteren Paketzeugen. verification.json enthält
+Capturehashes, Evidence-IDs, Originaldisassembly und konkrete Calls. findings.json
+in diesem Dokumentordner ordnet neue Aussagen, Grenzen und Modkandidaten zu.
+Keine Dateien in Produkt, Releasepaket oder Spiel wurden verändert. Kein
+Spielprozess, keine Live-UI und kein echter Twitch-Aufruf wurden verwendet.

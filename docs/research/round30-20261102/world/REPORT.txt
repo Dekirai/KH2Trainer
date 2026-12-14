@@ -1,0 +1,132 @@
+KH2 – vorhandene Orbs heranziehen, Runde 30
+Stand: 2026-11-02; Produktdateien für v0.12.30 eingefroren.
+
+Ergebnis
+Die neue Aktion loot.orb_pull bewegt bis zu 32 bereits vorhandene, ruhende
+gewöhnliche Orbs an den aktuellen nativen Aufnahmepunkt des Spielers. Der
+Twitch-Reward loot-orb-pull begrenzt einen Aufruf auf acht. Er erzeugt keine
+Orbs und schreibt weder HP/MP/Drive/Munny noch Inventar- oder Speicherdaten.
+Erfolg bestätigt ausschließlich die Verschiebung mindestens eines Orbs.
+Die nachfolgende Aufnahme bleibt dem normalen Spiel überlassen. Andere
+Figuren, Aufnahmeverbote, Zustandswechsel oder das Ende der Szene können
+den tatsächlichen Ertrag beeinflussen; dieser wird nicht zugesichert.
+
+Der bisherige Katalog enthielt Draw-Radius und Drop-/Lucky-/Jackpot-Boni,
+aber keine solche einmalige Positionsaktion. Geschenkboxen, Missionsobjekte,
+bereits zum Spieler fliegende Pickups und beliebige Objektspawns gehören
+nicht zu dieser Erweiterung. Die offene M_EX500-PAX-Zulassung wurde nicht
+heimlich erweitert. Der separat untersuchte Bank7:0-Adapter53F2A0 führt
+über3DBAA0 zu Actor-Effekten und wurde nicht als Orb-Funktion verwendet.
+
+Originalpfad und neu geschlossene Grenzen
+1. 3DC730 erzeugt den gewöhnlichen Manager mit Objekt1475, 3072B Actor,
+   Descriptor74C988, vtable5C77D0. Der tatsächliche Aufnahme-Callback steht
+   an vtable+352 und zeigt auf3DBEA0. Global2A24E40 bezeichnet diesen Manager.
+   Der teilweise ähnliche3DC7C0 wurde nicht als tatsächlicher Callback
+   ausgegeben. 3DBEA0 berücksichtigt normale Party- und Formbeschränkungen.
+
+2. 413E80/4128D0/411840 erzeugen den96B Pool. Im Pool+32 liegt der
+   SIZEBLOCK mit vtable5D5018. Sein Heap steht bei+40, Freecount+48,
+   Buffer+56, freie Indizes+64, Elementgröße+72, Kapazität+80.
+   Das Original setzt hier 256 Elemente zu232B plus je4B freien Index;
+   der zusammenhängende Buffer umfasst60416B. 425070 nimmt den letzten
+   freien Index, 4250C0 legt beim Freigeben einen Index zurück.
+   Die Zulassung prüft Blockheader/Heapbesitz, exakte Größe und Verweise,
+   eindeutige freie Indizes sowie eine vollständige Poolliste. Jeder
+   Allokationsindex muss genau einmal frei oder verlinkt sein. Falsche
+   Backlinks, Zyklen, fremde/unalignierte Elemente, falsches Tail oder ein
+   nichtnulliger PackedPointer ohne Region führen zur Ablehnung.
+
+3. 411B90 verteilt normale Orb-Updates auf Workergruppe1. 12FD00 setzt
+   deren Flag8BAFA8,130130 wartet auf die sechs Worker-Semaphoren und
+   12FD90 löscht das Flag. Danach erfolgt normale Listenentfernung.
+   Die Aktion läuft ausschließlich auf dem bestätigten Spiel-Hauptthread
+   nach dem ursprünglichen Update, mit frischem Host, kontrollierbarem
+   Spieler und nichtblockierend erworbenem nativen Mutex1. Workergruppe1
+   muss stillstehen. Ein belegter oder verlassener Mutex wird abgelehnt.
+   Es gibt keinen neuen Hook, keine Speicherreservierung und keinen
+   nativen Factory-, Audio-, PAX-, HUD- oder Gutschriftaufruf.
+
+4. Zugelassen werden nur Nodes mit Callback413230 (ruhende Phase), flags40
+   exakt1, target72==0, Originaldefinition5C7390+16*kind fürkind0..8,
+   aktiven Updatebytes25/26, Lifetime>=12 und Countdown65 zwischen2 und30.
+   Die Originaldefinitionen enthalten die neun jeweiligen Höhenkorrekturen.
+   413230 ruft413A80(node,1). Countdown>=2 vermeidet die erneute Physik-
+   Positionsberechnung vor dem nächsten Aufnahme-Callback; Countdown1
+   würde diese Berechnung tatsächlich auslösen und wird ausgeschlossen.
+   Bereits sammelnde Nodes verwenden andere Callbacks und werden verworfen.
+
+5. 3B5B40/3DA520 wählen je nach vorhandenem Actor+1696-Verweis den
+   Aufnahmepunkt Actor+112 oder Actor+1648. Die Aktion bildet diese Wahl
+   nach und zieht von dessen Y-Wert die Definitionshöhe ab. Das echte
+   413540 addiert dieselbe Höhe vor der Distanzprüfung wieder hinzu.
+   Ungültige/nonfinite Positionen sind ausgeschlossen. Die Bewegung
+   muss mindestens160 Einheiten im dreidimensionalen Abstand betragen.
+   Das ist eine Bewegungsschwelle, keine Behauptung über den aktuellen
+   Draw-Radius. HP-Orbs0/1 werden für Anti-Form Actor3552==6 übersprungen.
+
+Ownership, Teilwirkung und Kosten
+Sourcegeneration und Raum/Heap/Scheduler/Player-Identität werden vor jedem
+Write erneut geprüft, ebenso aktuelle Bridge, Poolpartition, konkrete
+Nodebytes, Eligibility und Zielposition. Eine zwischenzeitliche Anti-Form,
+fremde Nodeänderung, Sourcegeneration, Raum- oder Bridgeänderung kann keinen
+weiteren Write durch die ursprüngliche Auswahl rechtfertigen. Die Orbs
+bleiben vollständig in nativer Verantwortung; es werden keine Nodes über
+Frames aufbewahrt oder später zurückgeschrieben. Ein gleichwertiger fremder
+ABA-Zyklus ist dadurch nicht generell beweisbar ausgeschlossen.
+
+Ein Befehl umfasst einzelne Positionswrites und ist nicht atomar. Nach
+einer Teilwirkung können moved>0 und Changed/SceneEnded gemeinsam vorliegen.
+Es gibt keinen automatischen Retry und keinen Rollback fremder Spielobjekte.
+SEH-Abbrüche lassen keinen Accepted-Receipt hängen, Pins und Mutex werden
+im finally freigegeben. Nonzero-Nonce-Replay gilt nur für dieselbe Bridge
+und dieselbe Maximalzahl; ein Bridgewechsel macht alte Receipts nicht neu
+gültig. Twitch bestätigt nur ein korreliertes Outcome2 mit moved>=1.
+
+Es gibt keinerlei Tick-Scan. Readiness zählt höchstens alle500ms neu;
+auch negative vollständige Prüfungen werden gecacht. Günstige Kontext-
+prüfungen verwerfen den Cache unmittelbar. Eine explizite Aktion scannt
+die maximal256 Poolindizes vor jedem ihrer höchstens32 Writes erneut;
+Codepins und vollständige Actorliste werden nur bei ihrer Zulassung
+geprüft. Es gibt keine regelmäßige Suche über den Prozessspeicher.
+
+Protokoll und Bedienung
+1930 [maximumCount1..32, nonceuint32] = Aktion; manuell nur Maximalzahl.
+931 = eligible_count (Hinweis),932 = serial,933 = outcome,934 = nonce,
+935 = ready,936 = requested,937 = moved,938/939 = BridgeLo/Hi.
+Outcomes0nie/1angenommen/2bewegt/3geändert/4Szene beendet/6abgelehnt.
+5 ist hier nicht verwendet. Der Katalog zeigt Aktion, Readiness, Anzahl,
+Ergebnis, angeforderte und bewegte Anzahl; Korrelation bleibt intern.
+
+Prüfungen und Reproduktion
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+18 Codepins,851 konkrete Originalköpfe,3328 gepinnte Codebytes plus144B
+Originaldefinitionen. 16 Listings stammen aus neuen REA-Dossiers bzw.
+eingefrorenen Loot-Listings; die zwei kleinen Pickupgetter wurden direkt
+aus dem Original decodiert und mit den alten Decompilationen abgeglichen.
+Der Generator prüft Originalhash, konkrete Köpfe/Mnemonics und Pinbytes.
+Dies ist keine allgemeine Operandenäquivalenz oder vollständige
+Funktionsabdeckung. REA meldet keine vollständigen Funktionskörpergrenzen.
+
+Private Originalprobe:7054 Prüfungen,0 Fehler. Sie führt echte Bytes von
+413230/413A80/413540 für9 Arten×29 Countdowns×3 Lifetimes aus. Die Gegenfälle
+Lifetime<12 und Countdown1 laufen ebenfalls durch Originalcode. Mutex,
+Pointerdecode, Physik und Manager-/Distanzgrenzen sind klar benannte Stubs;
+insbesondere wird keine echte Aufnahme, Gutschrift oder Grafik ausgeführt.
+
+Produktfixture OrbPullTests:1458 Prüfungen,0 Fehler; Produktionscompile
+/W4 ohne Warnungen. Sie prüft reale Poolbytes/PackedPointer, vollständige
+Partition, Grenzen, Callback-/Owner-/Szenenwechsel, Teilwrites/SEH,
+Nonce/Serial/Bridge, positive und negative Caches und Mutex-Konkurrenz.
+Unabhängiger Testautor: Agent implement_script_expansion.
+Integrierte Core-/Twitch-Prüfung durch Root:5221/0 und4477/0 zum Zeitpunkt
+dieses Berichts. Abschließende Gesamtbuild-/UI-Zahlen nennt der Rootbericht.
+
+Aus dem Repository ausführen:
+py -3 -B artifacts/rea-round30-20261102/world/generate_orb_pins.py --check
+powershell -NoProfile -ExecutionPolicy Bypass -File artifacts/rea-round30-20261102/world/run-original-probe.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite OrbPullTests -OutputDirectory artifacts/rea-round30-20261102/world/native-repro
+
+Es gab keinen Live-Spiel-/Twitch-Test, keinen Savezugriff, keine Eingabe
+und keine Änderung früherer Forschungsordner oder Releasepakete.

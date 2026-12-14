@@ -1,0 +1,314 @@
+{
+  "success": true,
+  "researchOnly": true,
+  "productChanges": false,
+  "liveTests": false,
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "privateViewSha256": "9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc",
+  "battleSha256": "1968de0b23e8883a133982c755ac2a6c97fa9514a92f287f537d1eb0d8d3b200",
+  "atkpSha256": "1eea46aa2dc5cd57295834380718d6d281afb1922cd7813261c05546fafe27c8",
+  "findings": [
+    {
+      "id": "original-atkp-loader-and-lookup",
+      "status": "observed-static",
+      "new": "Original filename pointer, BAR tag/type, global setter, full2713-row source inventory and lookup tie/parity behavior.",
+      "evidence": [
+        "0x1403f50fe",
+        "0x1403f5117",
+        "0x1403f5145",
+        "0x1403f5165",
+        "0x1403eb010",
+        "0x1403eafc0",
+        "0x1403eafb0"
+      ],
+      "limits": [
+        "No NULL guard in lookup; arbitrary IDs unsafe.",
+        "Whole resource lifetime not established."
+      ]
+    },
+    {
+      "id": "real-accelerating-and-finite-series",
+      "status": "observed-data-plus-bounded-model",
+      "new": "0:553 has16,14,12,10,10,8,8,6,6,6,4... repeat timers.0:53 reaches a timer0 row at counter4.",
+      "evidence": [
+        "atkp rows787..797",
+        "atkp rows63..64",
+        "0x1403eb230",
+        "0x1403cf600",
+        "0x1403cf230",
+        "0x1403cf4b0"
+      ],
+      "possibleUse": [
+        "Attack timeline diagnosis",
+        "Bounded repeat-rate reward after action binding and lifetime closure"
+      ],
+      "limits": [
+        "Timer0 is no newly registered repeat, not an immediate retry.",
+        "Native units are not seconds.",
+        "Counter is receiver-group shared; model assumes no intervening hits, existing attack, free repeat slot and tick1."
+      ]
+    },
+    {
+      "id": "real-alternating-power-and-reaction",
+      "status": "observed-data-plus-native-consumer",
+      "new": "0:23 coefficients50,0,25,0,25;0:40 coefficients25,0 alternate.2:502/3:502 have distinct terminal power/reaction bytes.",
+      "evidence": [
+        "atkp rows29..31",
+        "atkp rows50..51",
+        "atkp rows679..686",
+        "0x1403ce740",
+        "0x1403c12f0",
+        "0x1403d12c0"
+      ],
+      "possibleUse": [
+        "Show original row and current hit separately",
+        "Per-series training analysis instead of a global damage multiplier"
+      ],
+      "limits": [
+        "Coefficients are not literal HP.",
+        "Zero HP calculation does not erase contact/scripts/effects.",
+        "Reaction codes are not assigned guessed gameplay names."
+      ]
+    },
+    {
+      "id": "mandatory-base-fallback",
+      "status": "observed-data-plus-native-algorithm",
+      "new": "0:1078 selects1554,1554,1555,1554,1555; odd counters retain the unfiltered base even when no parity-qualified row exists.",
+      "evidence": [
+        "atkp rows1554..1555",
+        "0x1403eb230"
+      ],
+      "possibleUse": [
+        "Correct sequence preview and avoid falsely reporting no attack variant"
+      ],
+      "limits": [
+        "35552 group/counter cases cover counters0..15, not all signed32 states."
+      ]
+    },
+    {
+      "id": "selected-param-hit-field-chain",
+      "status": "observed-static",
+      "new": "The chosen original row is encoded intoHit+32; byte10 goes toHit+38/+39 and calculator output toHit+40; resistance can clear38 while preserving39.",
+      "evidence": [
+        "0x1403d23fc",
+        "0x1403d240d",
+        "0x1403d12dd",
+        "0x1403ce740",
+        "0x1403ce8a2"
+      ],
+      "possibleUse": [
+        "Display raw and effective reaction plus selected power/timer"
+      ],
+      "limits": [
+        "Native pool construction not a safe public API.",
+        "Later patn/scripts may still alter reaction."
+      ]
+    }
+  ],
+  "catalog": {
+    "path": "src/KH2Trainer/Data/features.json",
+    "sha256": "7ae76d221d914afe3a78e6786b00359bd4105bed5f7a4bedb4ab66fe9a122d42",
+    "count": 456,
+    "relatedExisting": [
+      {
+        "id": "target_reset_revenge",
+        "name": "Reset locked enemy revenge"
+      },
+      {
+        "id": "player_damage_guard",
+        "name": "Block player HP damage"
+      },
+      {
+        "id": "combat.cancel_attack",
+        "name": "Cancel one enemy attack object"
+      },
+      {
+        "id": "target.replay_action",
+        "name": "Repeat current target action"
+      },
+      {
+        "id": "target.push",
+        "name": "Push locked enemy"
+      },
+      {
+        "id": "target.pull",
+        "name": "Pull locked enemy"
+      }
+    ]
+  },
+  "validation": {
+    "captureCount": 14,
+    "newCaptureCount": 8,
+    "reusedCaptureCount": 6,
+    "reportedOriginalHeads": 737,
+    "directCallEdges": 8,
+    "oldDamageBytes": 1225,
+    "tableRows": 2713,
+    "tableGroups": 2222,
+    "groupCounterCases": 35552,
+    "fallbackCases": 8
+  },
+  "captures": [
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403EAFB0.json",
+      "sha256": "1e5ead0ffde508a575053f7f5903076a98688e542dd79a7d8fa58128e8e6c5a6",
+      "evidenceId": "ev_3c766f524ba668160d7a60ebb9c18f258267f35e04c51c8cf346681edb9d62e6",
+      "canonicalAddress": "0x1403eafb0",
+      "reportedHeadsDecodedFromOriginal": 3,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403EAFC9.json",
+      "sha256": "7517c7465e3ab4e7dff5f8cbda4af7ea261c69751686aba2cf4d5090bdb6e66e",
+      "evidenceId": "ev_9c793b2a7a4b411ffefd800d4bc2e3c89dbb5d3b0e81ad7784e3626dfe4591f5",
+      "canonicalAddress": "0x1403eafc0",
+      "reportedHeadsDecodedFromOriginal": 18,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403EB010.json",
+      "sha256": "4c10b7a166084f2e6bd72a671852adb817ae66c723145c8133499b9e77ba17b1",
+      "evidenceId": "ev_bde54f213168a7403ab4b7fe4d6bf8ff33856869086760c01f994fa6b2b147b2",
+      "canonicalAddress": "0x1403eb010",
+      "reportedHeadsDecodedFromOriginal": 2,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403CE740.json",
+      "sha256": "40a0f923280b95aa43a2e9855f500a3162e768b142332d1c8911cc9da8c52bfc",
+      "evidenceId": "ev_f17c5d2c5e9a40e7e6a403bb5cb4ddde67ad79768910b68173dd8c0c8aeeb268",
+      "canonicalAddress": "0x1403ce740",
+      "reportedHeadsDecodedFromOriginal": 116,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403D12C0.json",
+      "sha256": "1ca0c2664931da5acc2ab62113fd557224a6bb39444f0a9b73def3e910630140",
+      "evidenceId": "ev_2b1a5f3f1d0e98b37a2c7982ac3eea3b643e3c6dbf96794759dc3c6e125e1cc8",
+      "canonicalAddress": "0x1403d12c0",
+      "reportedHeadsDecodedFromOriginal": 103,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403DB9D0.json",
+      "sha256": "c8934ba57c8d8241286e069d1f0eac02cda368993f79a4629cdbc56acbc4ba25",
+      "evidenceId": "ev_801fafca97f5be5d168d4a4374e4da2321447f1aaf373b2265f18ab0d64be5fb",
+      "canonicalAddress": "0x1403db9d0",
+      "reportedHeadsDecodedFromOriginal": 12,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403D43B0.json",
+      "sha256": "f8983bacd9968f8bc61f39e6dab41edcbc771d00de306393b409ec5f4685f7bf",
+      "evidenceId": "ev_3fbb0d32ec943bb6157f88671067b35755f69cfde9abe370d333cc5363a33d4c",
+      "canonicalAddress": "0x1403d43b0",
+      "reportedHeadsDecodedFromOriginal": 61,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/functions/0x1403E86B0.json",
+      "sha256": "3f921368917d9daa2a10c5a188177033f6453c53aec4bd9eb3ba01b327151a2b",
+      "evidenceId": "ev_2ac5e1a4a25d234d8d9be3b9b482bce578453dc4edce6738ed633af6b65fb643",
+      "canonicalAddress": "0x1403e86b0",
+      "reportedHeadsDecodedFromOriginal": 33,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-followup-20261102/functions/0x1403EB230.json",
+      "sha256": "49078c10f1494ec4797c429ee42572f7d52cd5348de652eee2d703600e94b658",
+      "evidenceId": "ev_af0318dbefa4ddac656dfe0914250300b82ef6d5fc1a85a056f8fbd6d546c4cc",
+      "canonicalAddress": "0x1403eb230",
+      "reportedHeadsDecodedFromOriginal": 47,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-followup-20261102/functions/0x1403CF600.json",
+      "sha256": "d6b038e87466e59e5c92c84767c010671e622620b1097405a3c1e2de5e42a068",
+      "evidenceId": "ev_301ceaa1664daac4276f15d01b9875830155fd575bf5973ef9a7eaec4a727dc2",
+      "canonicalAddress": "0x1403cf600",
+      "reportedHeadsDecodedFromOriginal": 86,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-followup-20261102/functions/0x1403CF268.json",
+      "sha256": "e7fa717413683540c6abefa9de4e2c9090bdb42f2425815c8f8e4c5bd9d6e1b3",
+      "evidenceId": "ev_7635464b9faf6a1df8b9ebc8bdceac1cc9e2a49ab177b752debe8bd362e1fb16",
+      "canonicalAddress": "0x1403cf230",
+      "reportedHeadsDecodedFromOriginal": 102,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-followup-20261102/functions/0x1403CF4B6.json",
+      "sha256": "b86a08b739cb25e71192c82790c73e0bf984ea678d0aff37fbf76006da1240fd",
+      "evidenceId": "ev_b3e4ad34b1652d537eec9e732589cf64769e71c3ac3e0818758f9ee86e718c9c",
+      "canonicalAddress": "0x1403cf4b0",
+      "reportedHeadsDecodedFromOriginal": 91,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-followup-20261102/functions/0x1403D23C0.json",
+      "sha256": "18f008dfd9ef351f29358898964177a742bab1e836f94842b94a2b3b923ddcfa",
+      "evidenceId": "ev_c520c4ad517bc1a26c2d935dbf6347492fd9f4adab59dd8c9bfcc33ae65ba4f3",
+      "canonicalAddress": "0x1403d23c0",
+      "reportedHeadsDecodedFromOriginal": 33,
+      "restrictedInclusiveHeadRange": null
+    },
+    {
+      "path": "artifacts/rea-followup-20261102/functions/0x1403F5479.json",
+      "sha256": "6763c2b3f738ce47c5165d4054b1ad05071b9f0c7e076bb47af783daea448841",
+      "evidenceId": "ev_0944b34b461bbf907f8422050177ea566b670df00ca3a11970c6c193aa277496",
+      "canonicalAddress": "0x1403f4c30",
+      "reportedHeadsDecodedFromOriginal": 30,
+      "restrictedInclusiveHeadRange": [
+        "0x1403f50fe",
+        "0x1403f5165"
+      ]
+    }
+  ],
+  "localWitnesses": [
+    {
+      "path": "artifacts/rea-deepening-20261102/combat/atkp-inventory.json",
+      "sha256": "4a9321d472f8161d0e439f9074bd879c55c6ce7f9c443d4fb69cc04e54127db1"
+    },
+    {
+      "path": "artifacts/rea-deepening-20261102/combat/verification.json",
+      "sha256": "e687f0dbbeec45de7cbd7c3936cdd417c5e3756f4fcad948803c1132e52bba8a"
+    },
+    {
+      "path": "artifacts/rea-followup-20261102/world/retail-witnesses.json",
+      "sha256": "44f6aca731c25be188fe473e1b70776a6a291cc20afa37ad92e5607d0287ec77"
+    },
+    {
+      "path": "docs/research/deepening-discovery-20261102/combat/report.txt",
+      "sha256": "e80d096bb49ed559f74dea9b21d58638f7c346ea45144e403dd9608015d8dc1e"
+    }
+  ],
+  "rejectedSeeds": [
+    {
+      "address": "0x1403db9d0",
+      "reason": "Actor iterator, not a Param+24 reaction-name reader."
+    },
+    {
+      "address": "0x1403e86b0",
+      "reason": "Actor state path; does not close Param+24."
+    },
+    {
+      "address": "0x1403d43b0",
+      "reason": "Direction/Hit+36 motion choice; does not close Param+12."
+    }
+  ],
+  "remaining": [
+    "Concrete action/enemy display-name binding for numeric group keys.",
+    "Native consumers of raw signedWORD12/signedDWORD24; no tail-string semantic guesses.",
+    "Actor/attack generation and four-slot reuse, native thread and teardown contract for implementation.",
+    "Full48-byte schema and whole function bodies are not claimed."
+  ],
+  "limits": [
+    "REA procedure.body.available=false: IDA MCP does not report complete function body ranges.",
+    "Independent decoding binds the reported instruction heads to original bytes. It is not a proof of complete reachable bodies or all indirect calls.",
+    "The loader is checked only at the stated inclusive head range, not throughout its large parent function.",
+    "Old damage evidence bytes and pagination metadata were rechecked; full semantic transitive closure is not claimed.",
+    "Table models exercise counters0..15 on original rows; not all int32 counters, FP timings, collisions, active resources or gameplay behavior.",
+    "Original00battle archive equality reuses the earlier full-payload witness. No redundant archive extraction was performed."
+  ]
+}

@@ -1,0 +1,117 @@
+Combat expansion implementation, 2026-11-01
+
+Scope and evidence
+The original game executable was read only. No game process was started, attached,
+injected or modified. No save or Twitch service was used. Root supplied fresh REA
+function dossiers from its existing native-view session; this child never opened a
+second analysis engine. Original SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+
+Fresh dossiers: artifacts/rea-implementation-20261101/combat/functions/.
+Original-byte generator: build_pins.py. pin-manifest.json records 26 ranges and
+6616 original bytes, including all assembly locations shown in the captured
+dossiers. Several .pdata ranges were only prolog fragments, so the generator uses
+the last captured instruction and its independently decoded length. The small
+3B68B0 body is bounded by its original PE exception range and is additionally
+described in artifacts/command-challenges-20261101/raw/initial-2.json.
+This pins the used contract bodies, not every transitive engine callee.
+
+resource-tables.json records an existing local OpenKH extraction's command,
+Summon and Limit rows with source hashes. These files are naming/ID evidence;
+their equality to every installed package is not asserted. Runtime execution
+uses the currently installed owning system BAR and native rebuilt menus.
+The failed initial root-level function JSONs in this directory record that this
+child had no analysis session. They are not accepted semantic evidence.
+
+Implemented actions
+1. Summon request: Chicken Little, Genie, Stitch, Peter Pan, or first admissible.
+2. Party Limit request: a fixed list of fifteen known normal-menu commands or
+   first admissible. Native menu status supplies current party/resource readiness.
+3. Reaction assist: the currently offered combat action only, whose auxiliary
+   target is exactly the manually locked living enemy. NPC/story contexts are
+   excluded. Magic-kind remapping is excluded because native3B68B0 can select a
+   different command through spell level.
+4. Enemy distraction: one mode1 target-selector refresh toward a current living
+   ally, only when the selected enemy already uses mode1 and its fallback branch
+   is provably selected (native flags0x1800 or an empty target manager). The
+   manager getter changes PRNG state, so publication does not call it. Writes
+   only fallback link+3392 and the native mode1 target record. Kill/reward link
+   +3384 is preserved. Scripts and AI can subsequently replace the selection.
+5. Selected attack retirement: one ATTACK_OBJ owned by the locked living enemy.
+   A temporary ATTACK_OBJ+24 wrapper accepts only return address3D0005 from the
+   original contact task3CFF40 at priority21000. The consumer has already saved
+   the next link. At this exact point the wrapper takes the native destructor
+   branch instead of the ordinary update branch. It checks the complete current
+   contact list, exact vtable, current owner cell, all eight manager cells, absence
+   of another object aliasing the owner cell, live counted Actor links/counters,
+   player scene identity and selected-target status generation. It never leaves
+   a mark waiting across a later Actor update. Other objects run their original
+   update exactly once. This is one current attack window, not permanent enemy
+   silence or universal projectile deletion.
+
+Command submission timing
+TrainerFrame occurs after the ordinary game update. Submitting there would be
+erased by the next3B2340 command reset. Instead the three command actions install
+a short-lived FIELD_COMMAND vtable+24 wrapper around3F2470. The original runs
+exactly once first, after native3F29E0 rebuilt the menus. A nonzero command WORD
+at controller+8 means physical input already chose an action and takes priority.
+The fresh admitted row and a copied20-byte auxiliary context enter3B22D0. Native
+3B6950 remains the final admission and3D7F30 copies context into the request.
+No arbitrary numeric command or pointer comes from the UI. The hook's exact
+ownership predicate is registered with GameplayStateSupport so normal gameplay
+and command-challenge observations continue to recognize this owned wrapper.
+
+Genie crash boundary
+Native3DE460 command89 divides by the number of unlocked forms1,2,4,5. The
+implementation verifies original form-item mapping0,26,27,563,31,29, reads the
+owning item BAR table, mirrors3C4720's item/bit lookup for26,27,31,29 and rejects
+zero eligible forms. It does not unlock forms, grant inventory, fabricate party
+members or call the yielding Summon task directly. Summon state/task and Drive
+transition globals must also be idle.
+
+Wire contract, protocol5
+Requests1560..1564 correspond to Summon, Limit, Reaction, Distraction, Attack.
+args[0]=named choice; args[1]=uint32 client nonce (manual0); args[2]=timeout1..30
+seconds or0 for5 seconds; args3..7=0. One queue; a busy rejection preserves the
+current receipt. Client nonce must be unique for each Twitch acquisition.
+1565: args0 nonce,args1 serial,args2..7=0. Exact nonce and serial cancel only the
+matching pending request. Nonce>0/serial0 cancels that unique nonce even if its
+acquisition ACK was not observed. Nonce0/serial0 is invalid. Already submitted
+native actions belong to the engine and are not undone by queue cancellation.
+
+Slots566 pending kind0..5;567 outcome0idle,1queued,2submitted,3cancelled,4expired,
+5rejected,6scene changed;568 actual command/result detail;569 nonce;570 serial;
+571 reason0ready,1busy,2unavailable,3code mismatch,4binding changed,5native refused,
+6host lost,7foreign hook;572 Summon bitmask;573 Limit bitmask;574 offered combat
+reaction command;575 reaction readiness;576 eligible ally mask;577 eligible
+attack count;578 retained request kind0..5. Serial increments skipping0.
+Outcome2 means native submission/branch was reached, not a verified visual
+transformation. Core NativeRequestSnapshot checks coherent fresh protocol5
+publications and serial/outcome/pending-kind/retained-kind consistency.
+
+Lifecycle and cost
+All operations run on the native game thread. Queue identity includes current
+player, status generation, field scheduler, heap, controller and10-byte room key.
+Heartbeat loss, scene changes, timeout and Reset stop private pending work.
+Callbacks are restored only by exact compare/exchange; a foreign replacement is
+preserved. Private game-state effects are one-shot, without stale restoration.
+Idle Tick performs no Actor/contact scan and no native call. Read-only readiness
+uses the existing100ms publication cadence; attack candidates inspect at most
+eight manager cells first; all-empty cells return without a contact-list scan.
+A needed contact-list traversal uses bounded linear Brent cycle detection.
+No hook is left active
+after terminal cleanup. Static code checking covers6616 bytes per observation.
+
+Validation
+CombatExpansionTests:179 checks,0 failures (private memory only, final rerun).
+CommandChallengeTests regression:389 checks,0 failures.
+GameplayStateGuardTests regression:1168 checks,0 failures.
+Production TrainerBridge.cpp compile passed in the command-challenge suite.
+Core executable tests:3671 passed,0 failed at the decoder checkpoint, including the new coherent native
+request/CameraOrbit decoder tests. Compiler produced no warnings in the final
+combat fixture build. Logs are under artifacts/rea-implementation-20261101/combat.
+
+No live game or visual validation has been performed for this implementation.
+Native admission and observed native queue submission are deliberately reported
+separately from visual success. The research does not claim exhaustive binary
+coverage or that there are no further worthwhile mechanics to discover.

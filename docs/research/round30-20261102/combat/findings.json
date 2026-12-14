@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "date": "2026-11-02",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "baselineFeatures": 548,
+  "baselineRewards": 124,
+  "implemented": [
+    {
+      "id": "installed_drain_hold",
+      "start": 1960,
+      "stop": 1961,
+      "arguments": "duration1..30, ownerLo, ownerHi, bridgeLo, bridgeHi; manual owner/bridge zero",
+      "originalConsumer": "0x1401FE860 at natural callsite0x1401FD26C",
+      "originalUpdate": "0x1402313E0 at0x1401FD53C",
+      "input": "record0 BF31A0 current bit0x100; native option9BA860 bit0 inverts start/hold meaning",
+      "admission": "Installed idle Drain phase1, physical release condition, exact living active Gummi/player/input ownership, original code and input image allocation",
+      "confirmation": "Observed native absorption phase4 plus at least one owned input callback; duration starts only then",
+      "prepareTimeoutMs": 5000,
+      "endBehavior": "Release synthetic hold policy and return to physical input; no forced phase reset or discharge while player holds naturally",
+      "ownership": "64-bit owner and bridge identity; state3 retains owner during pending route cleanup; same-address factory replacement ends work before original construction",
+      "existingNotCountedAsNew": "The existing v28 Drain-release command1852 is not counted as new."
+    },
+    {
+      "id": "normal_barrel_roll_request",
+      "request": 1962,
+      "cancel": 1963,
+      "arguments": "request nonceUInt32; cancellation nonceUInt32/serialUInt32, serial0 only for nonzero nonce",
+      "nativeRequestKind": 11,
+      "input": "record0 BF31A0+8 rising-edge bit0x400",
+      "admission": "No active roll flag0x80, expired roll countdown, no existing physical roll edge, finite valid native parameters and exact input owner",
+      "confirmation": "A fresh native roll marker and matching positive native roll timer; Accepted alone is not completion",
+      "pendingTimeoutMs": 2000,
+      "direction": "Normal native movement/parameters; no invented direction or invulnerability duration",
+      "newComparedWithBaseline": "Normal input-triggered roll rather than existing roll bonus, countdown observation or turbulence reaction"
+    }
+  ],
+  "supportingFindings": [
+    {
+      "id": "optional_roll_follow_null_hazard",
+      "chain": ["0x1401FEB28 call2C6E00", "0x1401FEB30 call1F0160", "0x1402BEBD0 writes effect+12/+72/+80 without NULL check"],
+      "implementation": "Only a NULL follow call inside the dynamic scope of the trainer's actually borrowed roll edge is skipped; other calls execute original once",
+      "returnBoundary": "Caller does not read RAX before subsequent calls; void follow operation requires no invented return value"
+    },
+    {
+      "id": "factory_epoch_lifetime",
+      "factoryCaller": "0x1401E1BA0 phase3, call1FCF00 at0x1401E1CA3",
+      "implementation": "Factory route installs first, increments epoch and ends bound work before original factory exactly once; prevents preparing/active work from rebinding same-address replacement",
+      "pollingBoundary": "Correctness does not depend solely on observing temporary phase0/1/3 between frames"
+    },
+    {
+      "id": "exact_input_owner",
+      "chain": ["1FCF00 calls39B780(0)", "1FC8F0 stores argument into PLAYER+1384", "39B780 returns BF31A0+104*index", "39BF00 updates mapped masks and honors record+80 disable/resync"],
+      "implementation": "Only exact image-resident record0 and aligned16-byte current/rising mask block; no stored stack/heap input pointer"
+    }
+  ],
+  "protocol": {
+    "964": "ReadyMask bit1Drain/bit2Roll",
+    "965": "DrainState0idle/1preparing/2absorbing/3releasing",
+    "966": "RemainingSeconds, zero outside absorbing",
+    "967_968": "Owner low/high",
+    "969_970": "Bridge low/high",
+    "971": "EndReason",
+    "972": "HeldCallbackCount, zero when idle and positive when absorbing",
+    "973_974_975": "Roll serial/outcome/nonce",
+    "976_977": "Native roll timer before/after; negative expired before value allowed",
+    "978_979": "Roll kind0none/1roll and pending flag",
+    "980": "Input ready",
+    "981": "Own optional NULL follow calls skipped since bridge",
+    "982_1008": "Reserved"
+  },
+  "closedCounterexamples": [
+    "Known factory epoch handoff with identical new input mask cannot replay old input snapshot",
+    "Intervening already-active roll/changed native parameters are revalidated immediately before CAS",
+    "Bridge replacement before callback or inside pre-CAS interval cannot publish an old owner's input",
+    "Foreign first INT3/CAS conflict never becomes owned route; partial installation restores only owned sites",
+    "Temporary restoration failure retains cleanup ownership and retries with1000ms backoff"
+  ],
+  "verification": {
+    "file": "verification.json",
+    "originalPinSpans": 25,
+    "originalPinnedBytes": 4940,
+    "recordedListings": 13,
+    "decodedOriginalHeads": 1297,
+    "nativeFeatureChecks": 2129,
+    "nativeRouterChecks": 276,
+    "failures": 0,
+    "productionWarnings": 0,
+    "independentPinReview": "independent-pins.txt"
+  },
+  "limits": [
+    "Feature fixture models the complete input consumer; copied native Drain-update and nonnull follow instructions execute privately. No full roll FX factory or real bullet absorption execution is claimed.",
+    "Real private Windows CALL/INT3 routing is tested, including80000 joined concurrent original calls and three independent callsites.",
+    "No live KH2/injection/Twitch/save/asset/visible UI operation or measured FPS result.",
+    "REA complete function body ranges unavailable; only recorded original heads and exact pins verified.",
+    "Foreign input publications and known context handoffs are preserved; normal native input refresh determines subsequent masks."
+  ]
+}

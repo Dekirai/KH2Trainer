@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "feature": "Pause normal mission gauge updates",
+  "implemented": true,
+  "module": "src/KH2Trainer.Bridge/MissionGaugePauseFeatures.inl",
+  "slots": { "start": 910, "stop": 911, "state": 912, "ready": 913, "remaining": 914, "owner": [915, 916], "bridge": [917, 918], "generation": [919, 920], "endReason": 921, "registeredGaugeCount": 922 },
+  "originalMechanism": {
+    "field": "current mission DWORD+1696",
+    "setterBoundary": "0x1403FBCB0",
+    "nativeAcquire": "0x1403A3F20",
+    "nativeRelease": "0x1403A3E70",
+    "observedNativeMask": 1,
+    "trainerMask": "0x20000000",
+    "normalConsumers": ["absolute setter", "relative setter3FB3A0", "normalized setter3FBD90"],
+    "blockedDownstream": ["gauge value change", "value-boundary messages136/137 from this setter", "automatic threshold callbacks from this setter"],
+    "preservedExceptions": ["3FC230 direct registration", "3F9E40 direct activation", "3FA410 configuration", "independent threshold commands", "other embedded gauge objects calling3FA310"]
+  },
+  "ownership": {
+    "states": ["Idle", "Active", "Cleanup"],
+    "maximumSeconds": 120,
+    "manualUnlimited": true,
+    "ownerSpecificStop": true,
+    "reacquireAfterLoss": false,
+    "readonlyCleanupRetained": true,
+    "noIdleWork": true,
+    "readinessCacheMilliseconds": 500
+  },
+  "validation": "artifacts/rea-round30-20261102/scripts/verification.json",
+  "research": "artifacts/rea-round30-20261102/scripts/gauge-boundary-verification.json",
+  "tests": "artifacts/rea-round30-20261102/scripts/native/native-MissionGaugePauseTests.txt",
+  "limitations": [
+    "No live game, save, real Twitch or game-framerate test",
+    "Original native instructions execute only in private synthetic test memory",
+    "Not an absolute freeze of all gauges, script states or minigame progress",
+    "Positive direct xrefs do not prove exhaustive indirect ownership writers",
+    "Equal-bit/equal-state ABA by unrelated programs cannot be attributed"
+  ]
+}

@@ -4,10 +4,15 @@ using KH2Trainer.Core;
 namespace KH2Trainer.Twitch;
 
 /// <summary>Per-reward values the streamer configured.</summary>
-public sealed record EffectOptions(string Title, int DurationSeconds, int Amount, SameEffectBehavior SameEffect, ConflictBehavior Conflict);
+public sealed record EffectOptions(string Title, int DurationSeconds, int Amount, SameEffectBehavior SameEffect, ConflictBehavior Conflict)
+{
+    public bool AllowTrainingGift { get; init; }
+    public bool AllowSupportDraw { get; init; }
+    public string? CurrentTwitchId { get; init; }
+}
 
 /// <summary>Engine-wide limits.</summary>
-public sealed record EngineSettings(TimeSpan MaxWait, int MaxDurationSeconds, bool PauseTimersWhileNotReady);
+public sealed record EngineSettings(TimeSpan MaxWait, int MaxDurationSeconds, bool PauseTimersWhileNotReady, RewardLanguage Language = RewardLanguage.English);
 
 public sealed record ActiveEffectInfo(string Key, string Title, string Viewers, string? Detail, double RemainingSeconds, double DurationSeconds,
     bool Established, bool Paused = false, string? PauseReason = null);
@@ -97,6 +102,7 @@ public sealed class EffectEngine
     private readonly Random random;
     private readonly int fieldPauseSlot;
     private readonly ConcurrentQueue<Redemption> incoming = new();
+    private readonly ConcurrentDictionary<string, byte> oneShotRedemptions = new(StringComparer.Ordinal);
     private readonly List<Pending> pending = [];
     private readonly List<Active> active = [];
     private readonly List<Restoring> restoring = [];
@@ -125,8 +131,39 @@ public sealed class EffectEngine
     /// <summary>The trainer's field freeze (Freeze Frame) holds the game; most commands wait until it ends.</summary>
     private bool FieldPaused => fieldPauseSlot >= 0 && game.TryRead(fieldPauseSlot, out double value) && value == 1;
 
+    private static bool AllowsSupport(EffectOptions config, Redemption request) =>
+        config.AllowSupportDraw && (request.IsTest ||
+            (!string.IsNullOrWhiteSpace(config.CurrentTwitchId) && config.CurrentTwitchId == request.TwitchRewardId));
+
     /// <summary>Accepts a redemption from any thread. It is handled on the next tick.</summary>
-    public void Submit(Redemption redemption) => incoming.Enqueue(redemption);
+    public void Submit(Redemption redemption)
+    {
+        if (redemption.RewardKey == EffectCatalog.SupportDrawKey)
+        {
+            if (!oneShotRedemptions.TryAdd(redemption.Id, 0)) return;
+            // Bind one eligible learned copy now. A disabled or missing target cannot
+            // turn into a grant if settings or the player change while waiting.
+            SupportOffer? choice = null;
+            if (AllowsSupport(options(redemption.RewardKey), redemption) &&
+                game.PublishedAbilities is { Roxas: false, Form: 0, Ticket: > 0 } observed &&
+                observed.Offers is { Count: > 0 } candidates)
+                choice = candidates[Random.Shared.Next(candidates.Count)];
+            redemption = redemption with { BoundSupport = choice };
+        }
+        else if (EffectCatalog.IsTrainingGift(redemption.RewardKey))
+        {
+            // Only a published observation can be read on this background thread. Never
+            // attach a queued gift to a later form, even after an EventSub reconnect.
+            if (!oneShotRedemptions.TryAdd(redemption.Id, 0)) return;
+            redemption = redemption with { BoundGift = game.PublishedGift };
+        }
+        else if (redemption.RewardKey is "mp-gift" or "mp-halving" or "charge-boost" or "shortcut-swap" or "shortcut-lock" or "shortcut-check")
+        {
+            // A transport retry can arrive even after the first command has completed.
+            if (!oneShotRedemptions.TryAdd(redemption.Id, 0)) return;
+        }
+        incoming.Enqueue(redemption);
+    }
 
     public IReadOnlyList<ActiveEffectInfo> ActiveEffects => active.Select(a =>
     {
@@ -210,7 +247,7 @@ public sealed class EffectEngine
             }
             // Pending Drive cancellation only removes trainer work; no actor action is permitted here.
             bool mayCancel = !item.Effect.Context.Established && item.Effect.Definition.CancelPending != null && game.IsConnected;
-            if ((!ready && !mayCancel && !item.Effect.Context.HasActorLease && !item.Effect.Context.HasDriveRevertCleanup) || now - item.LastTry < RestoreInterval) continue;
+            if ((!ready && !mayCancel && !item.Effect.Context.HasActorLease && !item.Effect.Context.HasDriveRevertCleanup && !item.Effect.Context.HasCommandChallengeCleanup && !item.Effect.Context.HasShortcutCleanup && !item.Effect.Context.HasCameraOrbitCleanup && !item.Effect.Context.HasScreenSpinCleanup && !item.Effect.Context.HasReinforcementCleanup && !item.Effect.Context.HasNativeRequestCleanup && !item.Effect.Context.HasMechanicsCleanup && !item.Effect.Context.HasContactWindowCleanup && !item.Effect.Context.HasMissionGaugePauseCleanup && !item.Effect.Context.HasGummiDrainCleanup && !item.Effect.Context.HasTargetStasisCleanup && !item.Effect.Context.HasLaserBarrageCleanup) || now - item.LastTry < RestoreInterval) continue;
             item.LastTry = now;
             await EndAsync(item.Effect, item.Reason, now, item.Why);
             changed = true;
@@ -235,7 +272,7 @@ public sealed class EffectEngine
                 continue;
             }
             // Freeze Frame's own release must be retried while the field is still paused.
-            if ((!ready && !item.Context.HasActorLease && !item.Context.HasDriveRevertCleanup) || now - item.LastTry < RestoreInterval) continue;
+            if ((!ready && !item.Context.HasActorLease && !item.Context.HasDriveRevertCleanup && !item.Context.HasCommandChallengeCleanup && !item.Context.HasShortcutCleanup && !item.Context.HasCameraOrbitCleanup && !item.Context.HasScreenSpinCleanup && !item.Context.HasReinforcementCleanup && !item.Context.HasNativeRequestCleanup && !item.Context.HasMechanicsCleanup && !item.Context.HasContactWindowCleanup && !item.Context.HasMissionGaugePauseCleanup && !item.Context.HasGummiDrainCleanup && !item.Context.HasTargetStasisCleanup && !item.Context.HasLaserBarrageCleanup) || now - item.LastTry < RestoreInterval) continue;
             item.LastTry = now;
             await item.Context.RestoreAsync();
             if (!item.Context.HasPendingRestores) { restoring.Remove(item); changed = true; }
@@ -252,6 +289,17 @@ public sealed class EffectEngine
             effect.Context.SinceStart = now - effect.Started;
             // Fresh loss must be observed before ActiveCheck can pause the ordinary form monitor.
             var ownership = effect.Context.DriveRevertProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.CommandChallengeProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.ShortcutProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.CameraOrbitProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.ScreenSpinProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.ReinforcementProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.ContactWindowProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.MissionGaugePauseProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.GummiDrainProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.TargetStasisProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.LaserBarrageProgress;
+            if (ownership.Status == EffectStatus.Running) ownership = effect.Context.MechanicsProgress;
             if (ownership.Status != EffectStatus.Running)
             {
                 await EndAsync(effect, EndReason.EndedByGame, now, ownership.Reason);
@@ -259,7 +307,7 @@ public sealed class EffectEngine
                 continue;
             }
             var startLimit = effect.Definition.MaxWaitSeconds > 0 ? TimeSpan.FromSeconds(effect.Definition.MaxWaitSeconds) : engine.MaxWait;
-            if (effect.Context.HasActorLease && !effect.Context.Established && effect.Context.SinceStart > startLimit)
+            if ((effect.Context.HasActorLease || effect.Context.HasNativeRequestIntent) && !effect.Context.Established && effect.Context.SinceStart > startLimit)
             {
                 await EndAsync(effect, EndReason.Stopped, now, "Native effect ownership could not be established before the waiting limit");
                 changed = true; continue;
@@ -326,6 +374,39 @@ public sealed class EffectEngine
         {
             var definition = item.Definition;
             var config = options(definition.Key);
+            if (definition.Features.Contains(MagicPlanner.Pulse) &&
+                (now - item.Redemption.RedeemedAt).Duration() > TimeSpan.FromSeconds(definition.MaxWaitSeconds))
+            {
+                Drop(item, engine.Language == RewardLanguage.German ? "MP-Aktion abgelaufen." : "MP action expired.", now);
+                changed = true;
+                continue;
+            }
+            if (definition.Key == EffectCatalog.SupportDrawKey)
+            {
+                var age = now - item.Redemption.RedeemedAt;
+                if (!AllowsSupport(config, item.Redemption) ||
+                    age > TimeSpan.FromSeconds(definition.MaxWaitSeconds) ||
+                    age < -TimeSpan.FromSeconds(definition.MaxWaitSeconds) ||
+                    game.Gameplay is not { Known: true, Role: PlayerRole.Sora } ||
+                    !EffectCatalog.SupportMatches(item.Redemption.BoundSupport, game.Abilities))
+                {
+                    Drop(item, engine.Language == RewardLanguage.German
+                        ? "Ability-Los deaktiviert, abgelaufen oder Auswahl nicht mehr gültig."
+                        : "Support Draw disabled, expired or no longer eligible.", now);
+                    changed = true;
+                    continue;
+                }
+            }
+            if (EffectCatalog.IsTrainingGift(definition.Key) &&
+                (!config.AllowTrainingGift || item.Redemption.BoundGift is null ||
+                 now - item.Redemption.RedeemedAt > TimeSpan.FromSeconds(definition.MaxWaitSeconds)))
+            {
+                Drop(item, engine.Language == RewardLanguage.German
+                    ? "Stufengeschenk deaktiviert, abgelaufen oder kein gültiges Trainingsziel."
+                    : "Level gift disabled, expired or no eligible training target.", now);
+                changed = true;
+                continue;
+            }
             var maxWait = definition.MaxWaitSeconds > 0 ? TimeSpan.FromSeconds(definition.MaxWaitSeconds) : engine.MaxWait;
             if (now - item.Received > maxWait)
             {
@@ -346,7 +427,7 @@ public sealed class EffectEngine
                 state.Role == PlayerRole.Sora && state.Blockers == GameplayBlockers.Transition &&
                 !active.Any(a => a.Definition.Group == definition.Group && !a.Context.Established))
             {
-                var observation = new EffectContext(definition, item.Redemption, 0, config.Amount, game, features, random, delay);
+                var observation = new EffectContext(definition, item.Redemption, 0, config.Amount, game, features, random, delay) { Language = engine.Language };
                 if (definition.Check?.Invoke(observation) is { Kind: ReadinessKind.Reject } rejection)
                 { Drop(item, rejection.Reason, now); changed = true; continue; }
             }
@@ -365,7 +446,7 @@ public sealed class EffectEngine
 
             if (same != null && definition.IsTimed)
             {
-                if (config.SameEffect == SameEffectBehavior.Extend)
+                if (config.SameEffect == SameEffectBehavior.Extend && definition.CanExtend)
                 {
                     var control = same.Context.ControlReadiness();
                     if (control.Kind != ReadinessKind.Ready) { Block(item, control.Reason, blockedGroups); changed = true; continue; }
@@ -373,7 +454,7 @@ public sealed class EffectEngine
                     if (usable.Kind != ReadinessKind.Ready) { Block(item, usable.Reason, blockedGroups); changed = true; continue; }
                     // The cap limits the time left, so an extension always adds real time or is refunded.
                     int add = Math.Max(1, config.DurationSeconds);
-                    int room = (int)Math.Floor(engine.MaxDurationSeconds - (same.DurationSeconds - same.ElapsedSeconds));
+                    int room = (int)Math.Floor(Math.Min(engine.MaxDurationSeconds, definition.MaxDurationSeconds) - (same.DurationSeconds - same.ElapsedSeconds));
                     if (room < 1) { Drop(item, $"{Title(definition.Key)} already runs for the longest allowed time", now); changed = true; continue; }
                     int added = Math.Min(add, room);
                     same.DurationSeconds += added;
@@ -419,7 +500,7 @@ public sealed class EffectEngine
 
             // Check before touching a running effect, so nothing is replaced while the game is loading.
             var context = new EffectContext(definition, item.Redemption, definition.IsTimed ? Math.Max(1, config.DurationSeconds) : 0,
-                config.Amount, game, features, random, delay);
+                config.Amount, game, features, random, delay) { Language = engine.Language };
             var readiness = Check(context, includeEffectCheck: !(conflict != null && definition.Interrupts),
                 releasing: conflict != null && !definition.Interrupts && config.Conflict == ConflictBehavior.Replace ? conflict.Context : null);
             if (readiness.Kind == ReadinessKind.Wait)
@@ -511,6 +592,24 @@ public sealed class EffectEngine
             return control;
         }
         if (definition.Group != "freeze" && FieldPaused) return Readiness.Wait("Waiting until the frozen game continues");
+        // These effects have independent ownership groups, but cannot usefully start over one another.
+        // Include unsettled cleanup, not queued work: two waiting redemptions must not deadlock.
+        if (definition.Group == "shortcut-round" && Unfinished(d => d.Group is "form" or "command-challenge" or "shortcut-round"))
+            return Readiness.Wait("Waiting for the previous challenge or Drive Form to finish");
+        if ((definition.Group == "command-challenge" || definition.Features.Contains("drive.trigger")) &&
+            (Unfinished(d => d.Group == "shortcut-round") || game.Supports(674) &&
+                game.ShortcutRound is not { Available: true, Mode: ShortcutMode.Off }))
+            return Readiness.Wait("Waiting for the shortcut challenge to finish");
+        if (definition.Group == "command-challenge" && Unfinished(d => d.Group == "form"))
+            return Readiness.Wait("Waiting until the Twitch Drive Form and its cleanup have ended");
+        if (definition.Features.Contains("drive.trigger") && Unfinished(d => d.Group == "command-challenge"))
+            return Readiness.Wait("Waiting until the command challenge and its cleanup have ended");
+        if (definition.Features.Contains(MagicPlanner.Pulse) && Unfinished(d => d.Key is "magic-lock" or "infinite-mp"))
+            return Readiness.Wait("Waiting for the magic challenge or Unlimited MP to finish and release control");
+        if (definition.Key == "magic-lock" && Unfinished(d => d.Key == "infinite-mp"))
+            return Readiness.Wait("Waiting until Unlimited MP and its cleanup have ended");
+        if (definition.Key == "infinite-mp" && Unfinished(d => d.Key == "magic-lock"))
+            return Readiness.Wait("Waiting until the magic challenge and its cleanup have ended");
         foreach (string id in definition.Features)
         {
             var feature = features.Get(id);
@@ -521,6 +620,10 @@ public sealed class EffectEngine
         return releasing != null && definition.CheckAfterRelease != null
             ? definition.CheckAfterRelease(context, releasing) : definition.Check?.Invoke(context) ?? Readiness.Ready;
     }
+
+    private bool Unfinished(Func<EffectDefinition, bool> matches) =>
+        active.Any(effect => matches(effect.Definition)) || deferredEnds.Any(item => matches(item.Effect.Definition)) ||
+        restoring.Any(item => matches(item.Context.Definition));
 
     /// <summary>Ends a running effect early (for example from the streamer's Live panel).</summary>
     public async Task EndEffectAsync(string key, DateTimeOffset now)
@@ -576,7 +679,7 @@ public sealed class EffectEngine
             // Effects that never took hold are refunded by EndAsync; the others were already paid for.
             foreach (var effect in active.ToArray()) await EndAsync(effect, EndReason.Stopped, now, reason);
             foreach (var item in restoring.ToArray())
-                if (item.Context.ControlReadiness().Kind == ReadinessKind.Ready || item.Context.HasActorLease || item.Context.HasDriveRevertCleanup)
+                if (item.Context.ControlReadiness().Kind == ReadinessKind.Ready || item.Context.HasActorLease || item.Context.HasDriveRevertCleanup || item.Context.HasCommandChallengeCleanup || item.Context.HasShortcutCleanup || item.Context.HasCameraOrbitCleanup || item.Context.HasScreenSpinCleanup || item.Context.HasReinforcementCleanup || item.Context.HasNativeRequestCleanup || item.Context.HasMechanicsCleanup || item.Context.HasContactWindowCleanup || item.Context.HasMissionGaugePauseCleanup || item.Context.HasGummiDrainCleanup || item.Context.HasTargetStasisCleanup || item.Context.HasLaserBarrageCleanup)
                 { await item.Context.RestoreAsync(); if (!item.Context.HasPendingRestores) restoring.Remove(item); }
         }
         finally { gate.Release(); }
@@ -588,6 +691,8 @@ public sealed class EffectEngine
     {
         // End the lock intent even when player control or pending-Drive cancellation must wait.
         await effect.Context.ReleaseDriveRevertLockAsync();
+        await effect.Context.ReleaseCommandChallengeAsync();
+        await effect.Context.ReleaseShortcutAsync();
         if (!effect.Context.Established && effect.Definition.CancelPending is { } cancel)
         {
             try { await cancel(effect.Context); }
@@ -598,7 +703,7 @@ public sealed class EffectEngine
                 return false;
             }
         }
-        if (effect.Context.ControlReadiness().Kind != ReadinessKind.Ready && !effect.Context.HasActorLease)
+        if (effect.Context.ControlReadiness().Kind != ReadinessKind.Ready && !effect.Context.HasActorLease && !effect.Context.HasCommandChallengeLease && !effect.Context.HasShortcutLease && !effect.Context.HasCameraOrbitCleanup && !effect.Context.HasScreenSpinCleanup && !effect.Context.HasReinforcementCleanup && !effect.Context.HasNativeRequestIntent && !effect.Context.HasMechanicsCleanup && !effect.Context.HasContactWindowCleanup && !effect.Context.HasMissionGaugePauseCleanup && !effect.Context.HasGummiDrainCleanup && !effect.Context.HasTargetStasisCleanup && !effect.Context.HasLaserBarrageCleanup)
         {
             DeferEnd(effect, reason, now, why);
             log($"Twitch: ending {Title(effect.Definition.Key)} waits for player control; no game action was sent.");

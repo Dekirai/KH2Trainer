@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "date": "2026-11-02",
+  "status": "research_only_not_implemented_not_live_tested",
+  "report": "docs/research/deepening-discovery-20261102/scripts/report.txt",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "candidate": "Choose the next naturally admitted M_EX950 battle routine",
+  "findings": [
+    {
+      "id": "natural_variant_boundary",
+      "script": "m_ex950",
+      "pcs": [9915, 9929, 9974, 9980, 9984, 9999, 10016, 10024, 10265, 10293, 10340],
+      "native": ["0x1403B5DF0"],
+      "observations": [
+        "Actor2552 values1/5 plus target-vector metric<1000 can latch wrapper108; existing wrapper108 is not unconditionally cleared otherwise",
+        "Leave helper executes before variant selection",
+        "Wrapper24 maps0 to brush,1 to dice,other to card",
+        "Brush requests move_run then atk_brush only below Float32(0.6)",
+        "Card requests move_step, optional idle below Float32(0.1), independently optional atk_card below Float32(0.4)",
+        "Dice requests move_fly, whose normal end requests fly_fall then queued atk_dice"
+      ],
+      "meaning": "Choosing a natural battle routine differs from forcing its attack; the attack may be omitted by original RNG.",
+      "evidence": ["artifacts/rea-deepening-20261102/scripts/choice-model.json", "artifacts/rea-deepening-20261102/scripts/variant-structure.json"]
+    },
+    {
+      "id": "dice_original_trigger_lifecycle",
+      "pcs": [8558, 8894, 8900, 8946, 8972, 8982, 8992, 9009, 9026, 9033, 9042, 9055, 9063],
+      "native": ["0x14042CE00", "0x14042B3F0", "0x1403C8310", "0x1403C6740", "0x14042D1E0", "0x14042D230", "0x14040D810", "0x14040DD70", "0x14040E740", "0x14040E960", "0x14040E5C0"],
+      "observations": [
+        "fly_fall writes Actor280=154; it is not a directly observed motion start",
+        "Native1:13 writes a four-entry queued-motion ring, not a simultaneous secondary motion",
+        "Original motion202 interval opcode16 sets Actor684Bit0 on frames[0,168)",
+        "Original motion202 point opcode9 sets Actor685Bit0 at crossing132",
+        "Dice loop uses interval bit and calls script hide path at point bit; its own exit callback invokes the paired native model slot",
+        "Other motion202 events conditionally dispatch Event16 and additional script/work context creation; two flags do not exhaust the effect/resource contract"
+      ],
+      "resources": {"retailMsetsCompared": 4, "normalFlyIdenticalNestedBars": [154, 201, 202, 203]},
+      "correction": "The initial secondary-motion interpretation was disproved. Wrong query42D7C0 is unrelated and excluded.",
+      "evidence": ["artifacts/rea-deepening-20261102/scripts/motion-triggers.json", "artifacts/rea-deepening-20261102/scripts/retail-witnesses.json", "artifacts/rea-deepening-20261102/scripts/verification.json"]
+    },
+    {
+      "id": "dice_movement_callback_handles_fallback",
+      "pcs": [8547, 9073],
+      "native": ["0x1403CA1D0", "0x1403CAF80", "0x1403B79D0", "0x1403B9090", "0x14042D0E0", "0x14042F250", "0x1403B4DA0"],
+      "observations": [
+        "Argument6 publishes record+14; generic callback index2 selects it",
+        "Caller clears Actor288 mask0x08000000, invokes callback, then conditionally falls through to Event14 and native virtual fallbacks",
+        "Dice and move_step callbacks invoke native actor state switch0 and set handled mask0x08000000",
+        "This is a proven movement/direct callback path, not a guessed hit callback"
+      ],
+      "evidence": ["artifacts/rea-deepening-20261102/scripts/callback-load-candidates.json", "artifacts/rea-deepening-20261102/scripts/callback-adapter-original.json", "artifacts/rea-deepening-20261102/scripts/verification.json"]
+    },
+    {
+      "id": "leave_preempts_pending_choice",
+      "pcs": [38, 5032, 5092, 6962, 7018, 10080, 10098],
+      "native": ["0x140430880", "0x140430820", "0x14042EE40", "0x1403BA4A0"],
+      "observations": [
+        "Global2A11400Bit7 forces true; otherwiseBit2 forces false; otherwise positional metric compares with wrapper60 or56 selected by native1:56",
+        "Prior message74 can defer leave in wrapper116 while wrapper112 is set; Event1 executes deferred leave when that condition clears",
+        "leave has priority300/flags3, nontrivial native side effects, removal request and an indefinite yielding tail"
+      ],
+      "limit": "Native3F3ED0 component semantics and complete retirement resources are not redefined or newly closed here."
+    }
+  ],
+  "futureAdmission": [
+    "Exact original object/script and current actor/parent/child generations",
+    "Observed natural mode_battle boundary after original admission and before mode selection",
+    "One consumed consistent mode selection; preserve all native RNG, callbacks and motion/effect behavior",
+    "Pending request cancelled on leave, protected reaction phase, scene or owner changes",
+    "Separate request admission from matching btl child start; no automatic redispatch",
+    "Current resource binding and native child allocation contract, not script name alone"
+  ],
+  "notClosed": [
+    "A production hook or request protocol",
+    "Complete model virtual implementations for hide/show group3",
+    "Additional Event16 work/child resource lifecycle",
+    "Native child OOM safety; original3E1970 contains a null-allocation write path",
+    "Universal mid-attack cancellation or B_AL fear/retreat rollback"
+  ],
+  "checks": {"newReaCapturesUsed": 25, "reusedReaCaptures": 2, "reportedInstructionHeads": 1690, "exactOriginalSwitchRows": 2, "opcodeModelCases": 14, "wholeRetailMsets": 4},
+  "coverageLimit": "REA body.available=false; listed instruction heads and selected switch rows do not prove full native body/tail/transitive semantic coverage.",
+  "productChanges": false,
+  "liveValidation": false,
+  "reproduce": [
+    "py -3 artifacts/rea-deepening-20261102/scripts/inspect_variants.py",
+    "py -3 artifacts/rea-deepening-20261102/scripts/model_choices.py",
+    "py -3 artifacts/rea-deepening-20261102/scripts/scan_callback_reads.py",
+    "dotnet run --project artifacts/rea-deepening-20261102/scripts/retail-probe/RetailProbe.csproj --configuration Release -- <gameRoot> <absolute-new-scripts-directory>/retail-witnesses.json",
+    "py -3 artifacts/rea-deepening-20261102/scripts/inspect_motion_triggers.py",
+    "py -3 artifacts/rea-deepening-20261102/scripts/verify_deepening.py"
+  ]
+}

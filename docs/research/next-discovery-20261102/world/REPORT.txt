@@ -1,0 +1,59 @@
+Weitere Verstärkungen: abgegrenzte Erweiterung nach v0.12.27
+2026-11-02. Ausgangspunkt509 Katalogeinträge; diese Studie ändert kein Produkt.
+
+020 und060 sind die ersten Umsetzungskandidaten. Die frühere Event0-Forschung
+hat die abweichenden Wrapper+8/+4 und STATUS34/53 bereits nachgewiesen. Neu ist
+die konkrete Zulassungsentscheidung: native Factory-Defaults erhalten, keinen
+externen Appearance-/Encounter-Datensatz kopieren; passende originale Anfangs-
+motions prüfen; Erfolg erst nach nativer Kind-VM/Motionbindung bestätigen.
+Die bestehenden Typen010/050 sowie3Besitzslots, TTL und native Retirementpfade
+können erhalten bleiben. Manual/Twitch benutzen denselben Verstärkungsvorgang,
+der dadurch bei zwei weiteren tatsächlich anvisierten Gegnertypen verfügbar wird.
+Dies ist eine Erweiterung des vorhandenen Features, kein neues generisches Spawnmenü.
+
+Die sinnvollen engeren Kandidaten und die noch fehlenden Schritte stehen auch in
+findings.json. Für020 sind die ersten relevanten MSET-Ordnungen0/4/47/162,
+für060 0/4/44 bereits an Originalpakete gebunden. Der Runtime-Type9-Präfix ist
+144Bytes groß. Prototype-Konstruktor1D2610 ändert über1A88F0 Joint-Verkettungen
+im Payload. Daher wäre ein Vergleich der unveränderten Originalpayloadbytes
+falsch; ein zusätzlicher Guard muss genau diesen bekannten Fixup berücksichtigen.
+Type16-Trigger und verschachtelteBAR-Zeiger bleiben ebenfalls zu prüfen.
+
+Zwei weitere Originalskripte wurden jetzt bis zur ersten Event1-Pause modelliert:
+
+M_EX500: Vor der appear-Anforderung ruft PC1920 Native1:87 mit Wrapper,12,0,0.
+Work+108 nimmt das Ergebnis auf. Das Modell prüft sowohl0 als auch einen abstrakten
+Handle; beide erreichen danach appear→mode_battle und die erste Pause. Ein fehlender
+Effekt ist also kein sichtbarer Script-Initialisierungsfehler. Native3B6670 benutzt
+Actor+128 und2C6B30. Dessen Allokationsgrenzen waren zuvor ausdrücklich offen.
+Neu geschlossene Besitzspur: der belegte Destruktor3B3D60 ruft2C40C0(actor+128),
+das nur bei Mitgliedschaft in der Kontextliste2C5730 aufruft. Das neue Listing
+zeigt das Entfernen jedes zugehörigen Workers,2BE8A0 für dessen Effekt, optional
+Audioabbruch1DE500, Freigabe optionaler Zusatzdaten und Worker sowie Ausketten des
+Ressourcenkontexts. Das ist keine pauschale OOM-Garantie oder Einladung, den
+Destruktor direkt aufzurufen. Effekt12-Ressource und sämtliche Allokationsgrenzen
+müssen vor einer zusätzlichen Freigabe geschlossen werden.
+
+M_EX950: Der genaue Event1-Vergleich lautet Actor+2552==1, nicht5. Nur dieser
+Zweig fordert drei globale PostFX-Objekte an PCs5136/5169/5214 an. Das neue native
+Listing3F6F80 dekrementiert den40-Byte-Pool-Freelistzähler2AE7C40 ohne lokalen
+Kapazitätscheck und verkettet das Ergebnis global. Die Factory-Defaultvariante0
+überspringt diese drei Allokationen. Das schließt diesen spezifischen Nebeneffekt
+für den Defaultstart aus; es schließt nicht die späteren Würfel-/Karten-/Pinsel-
+Worker oder deren Ressourcen. Diese sind Gegenstand vorhandener separater Studien.
+
+Die zwei neuen Appearance-Modelle prüfen alle256Selektorbytes plusNULL/-1:
+500 wählt bei2/-1 Helper3183, sonst3346;950 bei2/-1 Helper6734, sonst6885.
+Der NULL-Factorypfad ist dadurch konkret abgegrenzt. Es wird keine Raumstruktur
+kopiert, deren fremde Lebensdauer der Trainer nicht besitzt. Das Modell endet
+an der ausgewählten Helfergrenze und behauptet nicht die vollständige Erscheinung.
+
+Prüfstand:680 Assertions,40Event1-Fälle und514Appearance-Präfixe.
+Zwei neue native Listings,173Instruktionsköpfe, gegen die Original-EXE geprüft.
+REA body.available=false bleibt bestehen; Listingintervalle sind keine Garantie
+vollständiger Funktionschunks oder geschlossener indirekter Laufzeitpfade.
+Kein Live-Spieltest, kein neuer Runtime-Sicherheitsbeweis, keine Assetänderung.
+
+Repro: py -3 -B artifacts/rea-next-20261102/world/model_spawn_admission.py
+Maschinenlesbare Originalprüfung: artifacts/rea-next-20261102/world/native-proof.json
+Nächste Implementierungsbelege werden separat unter next-implementation geführt.

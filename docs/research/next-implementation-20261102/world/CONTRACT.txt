@@ -1,0 +1,109 @@
+Verstärkungen020/060 – Implementierungsvertrag für v0.12.28
+2026-11-02
+
+Umfang und Bedienung
+Der vorhandene Verstärkungsbefehl unterstützt jetzt zusätzlich M_EX020/Obj302
+und M_EX060/Obj1. M_EX010/Obj301 und M_EX050/Obj303 bleiben verfügbar. Es gibt
+keine freie Objekt-ID-Eingabe und keine Änderung an Spielassets oder Spielständen.
+Ein tatsächlich anvisierter passender Gegner mit bereits geladenen Original-
+ressourcen ist Voraussetzung. Manuell und Twitch nutzen dieselbe native Aktion.
+M_EX500 und M_EX950 bleiben untersuchte, noch nicht zugelassene Kandidaten.
+
+Slots680..715,64Bit-Besitzschlüssel, Bridgeinstanz und drei Leases bleiben gleich.
+Start680: Sekunden1..120,ownerLo,ownerHi,bridgeLo,bridgeHi.
+Stop681: ownerLo,ownerHi,bridgeLo,bridgeHi.
+Manual benutzt Nulltoken. Kein zusätzlicher asynchroner Rohpointer wird übertragen.
+Maximal3 umfasst initialisierende, aktive und bereits abgehende Verstärkungen.
+
+Neue Modellverträge
+020: STATUS34, Wrapper Work+8, Actorlink Work+12, Aktionstabelle Work+116,
+    26 ursprüngliche Aktionsnamen; relevante Anfangsmotions0/4/47/162.
+060: STATUS53, Wrapper Work+4, Actorlink Work+8, Aktionstabelle Work+116,
+    22 ursprüngliche Aktionsnamen; relevante Anfangsmotions0/4/44.
+Die exakten Event0-Bytes und Objektzeilen sind eingebettet. Status-/VM-/Heap-/
+Cachezulassung, native Nichtblockier-Mutexprüfung und Lebensdauerbeobachter aus
+dem bisherigen Reinforcement-Vertrag bleiben maßgeblich. Der zusätzliche
+Wrapperoffset gilt sowohl für vollständige Initialisierungsprüfung als auch
+die billige spätere Actor/VM-Bindung. Ein pauschales Work+0 wäre hier falsch.
+
+Bewusste Factory-Defaultvariante
+Der Trainer kopiert weder fremde Encounter- noch Appearance-Datensätze.
+Nach Factory und vor Event0 müssen2536/2544/2552/2556 null sein. Bei Abweichung
+wird der bereits besessene neue Actor nur über den normalen Retirementpfad
+abgebaut. Ein vorhandener fremder Actor aus einem unerwarteten Factoryreturn
+wird niemals adoptiert. Parented Source-/Player-Koordinaten werden abgelehnt.
+020 wählt damit den NULL/-1-Appearancepfad;060 normale appear→mode_battle-
+Anforderungen ohne den Param2==1-Wartezweig. Es wird keine freie Variantenwahl
+vorgegeben und nicht behauptet, die Map-Instanz identisch zu duplizieren.
+
+Geladene Anfangsmotions
+Source-MotionController muss die retained primäre MSET-Ressource verwenden,
+ohne Overridebank. Sieben konkret benutzte Original-BAR-Ordnungen werden mit
+Parent-/Child-Spannen, Tag/Typ/Link/Länge und genau erwarteten dekodierten
+Zeigern geprüft. Insbesondere ist020/162 ein Link auf den originalen Payload
+der vorherigen Ordnung44; der nichtnull verlinkte Header bleibt gültig.
+Type9 hat einen144Byte-Runtimepräfix: erwartete native Vtable, Payload=prefix+144.
+Die eingebetteten Payloads enthalten den bekannten1D2610→1A88F0-Joint-Fixup.
+Dieser ändert in den echten sieben Payloads32..38Bytes; rohe Originaldateibytes
+wären deshalb kein korrekter Runtimevergleich. Der Verifier leitet die Kind- und
+Geschwisterlisten unabhängig her und prüft die Gleichheit. Type16-Trigger werden
+vollständig verglichen; leere Trigger benötigen den tatsächlichen Nullpointer,
+keinen nichtnullPackedwert mit ungültiger Segmentbasis.
+26 zusätzliche originale Codeintervalle decken die benutzten Motion-/Child-
+Verbraucher, Fixups und relevanten Scriptadapter ab. Das ist keine Behauptung
+einer geschlossenen transitiven Analyse sämtlicher späterer AI-Aktionen.
+
+Echte mehrstufige Bestätigung
+010/050 behalten ihre bisherige Event0/STATUS/VM-Bestätigung.
+020/060 bleiben nach erfolgreichem synchronem Event0 in state1/Accepted.
+Für höchstens3000ms wird im vorhandenen100ms-Besitzpoll auf folgende Verbindung
+gewartet: aktuelle Generation und vollständige Live-Liste, gleiche Szene,
+Actor/STATUS/Script/Work-Bindung, eigene nichtbeendete Kind-VM, aktueller Eintrag
+der eigenen Aktionstabelle und eine tatsächlich ausgewählte passende Anfangs-
+motion mit endlicher positiver Dauer. Der ausgewählte Motion-/Triggerpayload
+wird vor Bestätigung nochmals mit dem Originalvertrag verglichen.
+Erst dann folgen state2/Completed und Beginn der angeforderten TTL. Das belegt
+native Aktions-/Animationsbindung, keine im Spiel beobachteten Pixel.
+Die Host-Wartefrist beträgt4Sekunden, damit das native3Sekunden-Fenster und die
+Snapshotübermittlung Platz haben. Ohne Bestätigung wird kein Reward erfüllt.
+
+Timeout, Abbruch und Kontextwechsel
+Bei3Sekunden ohne Bestätigung gilt der native Timeout vor einer verspäteten
+Appearance. Der Actor wechselt nach state3 und erhält normalen Retirementrequest.
+StopAll, Heartbeatverlust und passende Besitzer-Cancellation wirken auch während
+state1. Fremde Besitzer sind wirkungslos. Späte Motionbindung reaktiviert eine
+bereits abgebrochene Lease nicht. DWORD-Tick-Wrap ist in den Tests abgedeckt.
+Nach synchronem Event0 werden Szene, Generation und Actorform erneut geprüft,
+bevor Erfolg oder weitere Actorzugriffe erlaubt sind. Unbekannter Beobachter-
+zustand erhält den Besitzer als ungewiss; eine bestätigte Generationserneuerung
+oder neue Szene löst nur Metadaten, ohne Schreibzugriff auf einen Ersatzactor.
+Abgehende Actors bleiben bis zur beobachteten Abwesenheit besessen. Native
+Sound-/Kontakt-/Referenzbedingungen dürfen die Entfernung weiterhin verzögern.
+Keine direkten Destruktoraufrufe und keine erzwungene Freigabe von Fremdobjekten.
+Normale Gegnerniederlagen können weiterhin EXP oder Drops gewähren.
+
+Kosten und verbleibende Grenzen
+Readiness ist ein billiger Hinweis: Host/Scene/Player-Basiskonsistenz plus lokale
+Ziel-/Modelldaten. Der vorher doppelte Controlled→GameplayState→PlayerRole-
+Vollscan wurde aus Ready/Candidate(false) entfernt. FullStart behält ihn.
+Keine Live-Liste, Cache-, Heap-, Script- oder Motionprüfung im Idle-Snapshot.
+Native Code-/vollständige Ressourcengleichheit nur bei explizitem Start; während
+höchstens3Sekunden Initializing nur der ausgewählte Motionpayload je100ms.
+Nach Bestätigung bleibt die bisherige leichte Actor/VM-Bindungsprüfung.
+Heapheadroom ist keine atomare Reservierung über spätere native Allokationen.
+Alle künftigen AI-/Ressourcenpfade, fremde Modifikationen und Spielraumsituationen
+sind nicht vollständig geschlossen. Kein KH2-Live-/Sichttest wurde durchgeführt.
+
+Validierung und Reproduktion
+ReinforcementAdmissionTests161/0; ReinforcementTests269/0;
+MechanicsGiftTests251/0 als Regression gemeinsamer Admissionhelfer.
+Jede Suite kompiliert außerdem den vollständigen Produktions-Bridgecode.
+146 Belegprüfungen: Original-PE,26nativeIntervalle,5originalgebundene Assets,
+7Motion-/Jointfixup-Verträge und identifizierte Tests/Produktdateien.
+
+PowerShell aus C:\Users\shinz\source\repos\KH2Trainer:
+& tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite ReinforcementAdmissionTests,ReinforcementTests,MechanicsGiftTests -OutputDirectory artifacts/rea-next-implementation-20261102/world/tests
+py -3 -B artifacts/rea-next-implementation-20261102/world/verify.py
+
+OriginalSHA256:9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Die v0.12.27-Pakete und sämtliche vorigen Belege wurden nicht umgeschrieben.

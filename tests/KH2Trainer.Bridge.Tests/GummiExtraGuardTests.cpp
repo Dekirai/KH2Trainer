@@ -404,9 +404,6 @@ int main(){
     Ready();GummiExtraCapabilities();for(unsigned s=320;s<=334;++s)Check((shared.supported[s/64]&(uint64_t(1)<<(s%64)))!=0,"exact capability range");
     Check(!(shared.supported[319/64]&(uint64_t(1)<<(319%64)))&&!(shared.supported[335/64]&(uint64_t(1)<<(335%64))),"adjacent slots remain free");
     double args[8]{};TrainerResult result{};Check(!GummiExtraHandle(host,319,args,result)&&!GummiExtraHandle(host,324,args,result),"read-only/reserved slot writes rejected");
-    Ready();GummiExtraCapabilities();for(unsigned s=320;s<=334;++s)Check((shared.supported[s/64]&(uint64_t(1)<<(s%64)))!=0,"exact capability range");
-    Check(!(shared.supported[319/64]&(uint64_t(1)<<(319%64)))&&!(shared.supported[335/64]&(uint64_t(1)<<(335%64))),"adjacent slots remain free");
-    double args[8]{};TrainerResult result{};Check(!GummiExtraHandle(host,319,args,result)&&!GummiExtraHandle(host,324,args,result),"read-only/reserved slot writes rejected");
     RequestTests();
     for(unsigned s=330;s<=334;++s)Check(!GummiExtraHandle(host,s,args,result),"protection and attenuation readouts have no command");
     printf("GummiExtraGuardTests: %u checks, %u failures\n",checks,failures);VirtualFree(reinterpret_cast<void*>(g_base),0,MEM_RELEASE);return failures?1:0;

@@ -25,13 +25,15 @@ bool Ready(const TrainerContext& c,bool allowPause=false) {
         !At<uintptr_t>(0x2AE9FA8) && !(At<unsigned>(0x2A10504)&2) &&
         combat::PlayerReady(c,allowPause) && combat::Listed(c.player) && PoolOwns(c.status);
 }
-bool Resolve(const TrainerContext& c,bool target,bool allowPause,uintptr_t& status) {
+struct Observation { uintptr_t actor=0, status=0, row=0; };
+bool Resolve(const TrainerContext& c,bool target,bool allowPause,uintptr_t& status,uintptr_t* actor=nullptr) {
     status=0;
     if(!Ready(c,allowPause)) return false;
     if(!target) { status=c.status; return true; }
     combat::Target t{};
     // Both the readout and the one-shot command name the manual lock-on target.
     if(!combat::GetTarget(c,t,true,allowPause) || !PoolOwns(t.status)) return false;
+    if(actor) *actor=t.actor;
     status=t.status; return true;
 }
 // Evidence: actor-rebind-context-20261008. 3C2240 stores EncodeNullable(row) at
@@ -79,10 +81,11 @@ bool DamageTuningHandle(const TrainerContext& c,unsigned slot,const double args[
     result={0,L"Runtime received-hit coefficient applied once. Equipment, scripts or a new actor may replace it. Healing and direct scripted HP changes are separate."};
     return true;
 }
-void DamageTuningSnapshot(const TrainerContext& c) {
+damage_tuning::Observation DamageTuningSnapshot(const TrainerContext& c) {
+    damage_tuning::Observation observed{};
     for(unsigned target=0;target<2;++target) {
         uintptr_t status=0;
-        if(!damage_tuning::Resolve(c,target!=0,true,status)) continue;
+        if(!damage_tuning::Resolve(c,target!=0,true,status,&observed.actor)) continue;
         for(unsigned i=0;i<7;++i) SnapshotValue(272+target*7+i,combat::Field<BYTE>(status,424+i));
         for(unsigned i=0;i<4;++i) SnapshotValue(286+target*4+i,combat::Field<int>(status,408+4*i));
         if(!target) continue;
@@ -90,8 +93,10 @@ void DamageTuningSnapshot(const TrainerContext& c) {
         SnapshotValue(296,combat::Field<int>(status,612));
         uintptr_t row=0;
         if(!damage_tuning::EnemyRow(status,row)) continue;
+        observed.status=status; observed.row=row;
         SnapshotValue(294,combat::Field<uint16_t>(row,0));
         SnapshotValue(295,combat::Field<uint16_t>(row,2)); // Level selector; 0 selects the native default row.
     }
+    return observed;
 }
 void DamageTuningCapabilities() { for(unsigned slot=272;slot<=297;++slot) SupportCapability(slot); }

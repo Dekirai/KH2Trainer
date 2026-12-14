@@ -1,0 +1,163 @@
+GUMMI MEDAL COUNTERS AND DRAIN RELEASE — RESEARCH / IMPLEMENTATION
+2026-11-02; original retail x64; no live game or Twitch test
+
+RESULT AND NEW-VERSUS-EXISTING SCOPE
+Three concrete actions are implemented: medal progress boost, mission-variant
+medal penalty without HP damage, and a release request for an already charged
+native Drain. The 509-feature baseline already contained medal level/progress/
+best readouts, score addition, healing, special-weapon charge and special-weapon
+request1485. None of those is claimed as a new discovery here. The new actions
+1850..1852 have independent capability/receipt slots850..865. Drain is a separate
+ship component from the existing special-weapon request; it is not renamed to
+an unverified generic shield.
+
+The initial inventory snapshot is artifacts/rea-next-20261102/breadth/
+catalog-baseline.json:509features;catalogSHAa9b7394ac65112f246eec6c2970f7174656e308e3d2998568b4db0b487c7add9.
+Existing coverage measured2585/36451native functions with a specific claim,
+not2585fully understood functions. This work does not establish complete game
+analysis or exhaust remaining discoveries.
+
+1. MEDAL PROGRESS: ORIGINAL STATE, PRODUCER AND CONSUMER
+The four adjacent DWORDs atRVA72B2C0 are progress, current level, best level and
+flags. The original207C30 first ignores a full-latch flag(bit0). With both current
+level and progress nonpositive, it begins at level1. Each invocation adds one
+progress unit; ten units advance one level, reset progress, clear flagbit2 and
+setbit1. At level30 it sets full-latch, fixes level30/progress9 and updates best.
+Unrelated flag bits are preserved.
+
+The native pickup branch20E260 (callsite20E562) calls207C30 together with2339B0
+and audio/event helpers.2339B0 derives a pickup score bonus from the medal-level
+table, rounds it to ten-point increments and calls207A50.207C30 itself may call
+212650 when crossing a level;212650 forwards to the existing audio request
+producer1DE150. These coupled effects are not silently invoked by the trainer.
+Action1850 applies only the four-counter transition, for1..30progress units,
+without pickup points, audio or destruction of an actual pickup.
+
+This still changes native gameplay state:207C00 reads current medal level and
+207400 uses it for rank rows whose selector byte+2 is zero. The row thresholds
+at+4+4*rank advance the normal mission rank state. Subsequent ordinary pickups
+also observe the changed level. Thus medal changes can affect mission results,
+rewards and later saves; they are not cosmetic or reward-free training.
+
+2. MEDAL PENALTY: MISSION VARIANT, NOT DIFFICULTY
+207DB0 decrements an ordinary non-full level by one. With full-latch, the normal
+mission variants1/2/3 subtract5/10/15levels. Getter151AE0 reads716C04 and normalizes
+zero to1; it also writes that normalized variant back. This is the Gummi mission
+variant field, not a verified difficulty setting. In all supported cases the
+penalty clamps level at zero, clears progress, clears flagbits0/1 and setsbit2;
+best level and unrelated flag bits survive.
+
+Action1851 applies exactly the counter transition with effective variant0=>1,
+without HP damage or a write to the mission-variant cell. Unsupported variants
+and inconsistent counter tuples are rejected. The full getter pin now includes
+the original normalization store and RET (23bytes); a truncated first pin was
+caught by the private original-execution comparison before completion.
+
+Both medal actions validate image allocation ownership,16-byte alignment,
+writability, CPU CMPXCHG16B support and the full16-byte prior tuple. They perform
+one _InterlockedCompareExchange128 over all four cells. A concurrent change
+causes rejection, with no partial transaction or rollback over a foreign write.
+Post-write readback must equal the requested tuple before outcomeCompleted.
+
+3. DRAIN COMPONENT, LOAD THRESHOLDS AND NATIVE REQUEST
+2312E0 constructs gb::DRAIN with vtable5B60C0, owner0,phase0,points0,stage-1,timer0.
+Player constructor1FC8F0 embeds it atPLAYER+4944 and embeds the ship atPLAYER+1160.
+After the native installation path succeeds,2313D0 binds the ship owner and sets
+phase1. The ship state backlink at+200 identifies PLAYER+1392.
+
+The native2313E0 update uses these phases:
+  1 ready;2 preparation;3 enter absorption;4 absorption;5 release;6 recovery.
+Phase2 accumulates effective native time to30 (not a wall-clock30second claim).
+Phase3 resets points/stage/timer and enters4. In4 the updater traverses relevant
+enemy shots;21EFE0 writes the shot's owner-link at+160. This is not evidence that
+every projectile is immediately destroyed. Thresholds10/30/100 advance stage
+from-1 through0/1/2, resetting current points at each advancement. The updater
+can advance at most one stage per update; excess points are not carried over.
+
+231650 returns1.0 for stage>=2; otherwise it sums completed thresholds and current
+points, dividing by the original140.0 constant. The trainer accepts stages-1..2
+and settled ratios0..1; transient overshoots are unavailable, not invented clamps.
+The original getter's two float constants and threshold table are code-pinned.
+
+2317B0 is safe for this action only in phase4: it writes phase5. Its other branch
+resets stage, points and timer and returns to phase1, so action1852 never calls
+that branch. The trainer additionally requires stage>=0, a living active ship,
+correct embedded-owner/type/state links and writable phase memory. Input consumer
+1FE860 independently uses this request during normal Gummi controls.
+
+In the later normal update, phase5 invokes1FAF80(ship),2319D0(stage), and for
+stage2 additionally231B50, then changes to6. The next update returns6 to1.
+The trainer does not invoke these effect consumers itself. A completed receipt
+means the guarded leaf was called and its exact4->5transition was observed with
+the other recorded Drain fields unchanged. It does not certify a later hit,
+animation, damage amount, audiovisual completion or mission reward.
+
+WIRE CONTRACT AND PERFORMANCE
+1850:[units1..30,nonceUInt32,0...];1851/1852:[nonceUInt32,0...]. Manual nonce0 is
+allowed; nonzero same-last nonce/kind replays confirm without repeating mutation.
+Nonzero reuse for another kind is rejected. Normal host transport also rejects
+expired command sequences. Receipts increment only after full action admission.
+outcome0never,1accepted,2completed,3changed,4scene-ended,5timeout,6rejected.
+Only0..4are currently emitted by these synchronous actions.
+
+853readiness bit0boost/bit1penalty/bit2drain;854Drain phase1..6;855stage-1..2;
+856points;857ratio;858serial;859outcome;860kind0none/1boost/2penalty/3drain;
+861nonce;862before/863after(current medal level or Drain phase);864/865bridge halves.
+A progress boost can succeed without changing current level;before/after are
+levels, not a misleading claim that no progress changed. Neighbor866 remains
+reserved. Every unused command argument must be zero.
+
+No persistent hook, per-frame projectile scan or retained executable callback is
+added. Tick performs no work. Snapshot full context/list validation is cached for
+500ms; a fixed-size cheap key invalidates immediately on host, scene/ship phase,
+module, heap, scheduler, route/variant, descriptor, Drain owner or phase changes.
+Expired heartbeat suppresses bridge identity, readiness and Drain values. No
+old phase is published as current after a detected scene retirement. Actual
+actions always revalidate their context and original-code pins, independently
+of cached readiness. Accepted one-shots are intentionally not undone on reset.
+An exception after admission is finalized to terminalChanged in __finally if
+stillAccepted; the original exception propagates and no mutation is rolled back.
+The same nonce cannot repeat that uncertain action. Tests cover a fault before
+CAS and a native fault after Drain phase mutation. A separately authorized shared
+guard in GummiFeatures.inl::ModuleListed now rejects a nonzero packed next-link
+which decodes to zero instead of accepting an unverified list suffix as its end.
+This uses the real packed decoder in the regression, not a replacement stub.
+
+BOUNDED ALTERNATIVE / NOT IMPLEMENTED
+The mission watch seed (constructor3A2C30;watch atMISSION+808;vtable5C42C8;
+bank4:39adapter433650->3FBEB0) binds a registered watch value at+64 and a HUD
+creation consumer3FB100->17B660. This round did not close a distinct gameplay
+consumer/lifetime contract beyond existing timer/watch functionality. It is
+recorded as a bounded negative, not sold as a new mission mechanic.
+
+VERIFICATION AND REPRODUCTION
+Retail SHA2569002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+REA native view SHA2569db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc.
+Legacy archive SHA25635e3cb99435e447af21c321799ad8d50145372827410d9f11bd5eb21289c2d5d.
+Fresh evidence remains under artifacts/rea-next-20261102/functions and xrefs;
+older captures are reused without edits. verification.json records their hashes.
+
+16pinned spans/1260original bytes are verified exactly.20recorded function
+listings/685instruction heads decode at their original addresses and match their
+recorded mnemonics. REA reports procedure.body.available=false: "IDA MCP does not
+report complete function body ranges." Listing/head checks do not establish
+whole-body completeness or validate every possible native path.
+
+GummiMechanicsTests:1682checks,0failures; full production TrainerBridge.cpp /W4
+compile passes without warnings.1366cases compare the counter model with the
+actual copied retail counter instructions in a private synthetic image; the
+audio target is replaced with RET only inside this comparison.36ratio cases
+execute the original getter and constants. The actual retail Drain leaf is also
+executed through production TrainerFrame command1852. Tests cover all commands,
+readbacks, nonce correlation, bad pins/states/owners, missingCPU/alignment/image
+requirements, foreign-writer CAS loss, cache invalidation and idle scan count.
+Existing GummiGuardTests additionally passes195checks,0failures after the shared
+packed-link guard change. The baseline and new Gummi fixtures intentionally use
+field SceneReady=false: a Gummi mission is independent of Sora's field scene.
+
+Reproduce from repository root:
+  py -3 -B artifacts/rea-next-20261102/breadth/verify.py
+  tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite GummiMechanicsTests,GummiGuardTests
+The verifier hashes and reads the original executable; it never launches it.
+No live KH2 process, real Twitch redemption, save, asset change or visible UI
+test was used. Synthetic success is not presented as live mission validation.

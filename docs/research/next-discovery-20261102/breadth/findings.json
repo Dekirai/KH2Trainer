@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-02",
+  "baselineFeatures": 509,
+  "baselineRewards": 110,
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "implemented": [
+    {
+      "name": "Medal progress boost",
+      "command": 1850,
+      "arguments": ["units 1..30", "nonce uint32", "remaining zero"],
+      "nativeCounter": "0x140207C30",
+      "nativeConsumers": ["0x140207C00", "0x140207400", "0x1402339B0"],
+      "storage": "image RVA0x72B2C0, four aligned DWORDs: progress/level/best/flags",
+      "mutation": "one 128-bit compare exchange; counter transition only",
+      "excludedSideEffects": ["pickup audio", "pickup points", "pickup retirement"],
+      "changesProgression": true,
+      "newAgainstBaseline": "Existing catalog had medal readouts and score addition, no medal transition action."
+    },
+    {
+      "name": "Native medal penalty without HP damage",
+      "command": 1851,
+      "arguments": ["nonce uint32", "remaining zero"],
+      "nativeCounter": "0x140207DB0",
+      "variantGetter": "0x140151AE0",
+      "ordinaryPenalty": 1,
+      "fullLatchVariantPenalty": {"0": 5, "1": 5, "2": 10, "3": 15},
+      "preserves": ["best level", "unrelated flag bits", "HP", "mission variant cell"],
+      "changesProgression": true,
+      "newAgainstBaseline": "No existing mission-variant medal penalty action."
+    },
+    {
+      "name": "Charged Drain release request",
+      "command": 1852,
+      "arguments": ["nonce uint32", "remaining zero"],
+      "nativeLeaf": "0x1402317B0",
+      "nativeUpdate": "0x1402313E0",
+      "nativeInputConsumer": "0x1401FE860",
+      "nativeChargeGetter": "0x140231650",
+      "thresholds": [10, 30, 100],
+      "chargeDenominator": 140,
+      "admission": "active living Gummi ship; embedded Drain owner/type/state verified; phase4 and stage0..2",
+      "confirmedOutcome": "phase4->5 only, all other captured Drain fields unchanged",
+      "laterNativePhases": "5 release effects;6 recovery;1 ready",
+      "notGuaranteed": ["a hit", "damage amount", "later animation completion", "mission outcome"],
+      "newAgainstBaseline": "Independent from the already implemented special-weapon request1485."
+    }
+  ],
+  "negative": [{
+    "seed": "Mission watch bank4:39 -> 0x1403FBEB0",
+    "boundedFinding": "Registered watch value and HUD creation bound; no new distinct gameplay consumer and lifetime contract closed.",
+    "implemented": false
+  }],
+  "readouts": {
+    "853": "ready mask bits boost/penalty/drain",
+    "854": "Drain phase1..6",
+    "855": "Drain stage-1..2",
+    "856": "Drain points",
+    "857": "Drain ratio0..1",
+    "858": "receipt serial uint32",
+    "859": "outcome0never1accepted2completed3changed4sceneEnded5timeout6rejected",
+    "860": "kind0none1boost2penalty3drain",
+    "861": "nonce uint32",
+    "862": "before current level or Drain phase",
+    "863": "after current level or Drain phase",
+    "864": "bridge low uint32",
+    "865": "bridge high uint32"
+  },
+  "performance": "No persistent hooks; empty Tick; cached full snapshot context500ms; immediate cheap context invalidation; action always revalidates.",
+  "verification": "verification.json",
+  "liveTested": false
+}

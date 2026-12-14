@@ -1,0 +1,22 @@
+Unabhängiger lesender Review: GummiDrainEffectLease, GummiDrainSnapshot,
+GummiInputEffectContext, NativeRequestEffect und EffectEngine.
+Stand2026-11-02; keine Fremdedits und keine weiteren nativen Abfragen.
+
+Kein konkreter Ownership-/Cleanup-Defekt im geprüften Stand gefunden.
+Drain bestätigt ausschließlich eine frische eigene State2-Beobachtung mit
+HeldCallbacks>0. Acquire setzt die Cleanupabsicht vor dem Dispatch; bei
+unklarer Bestätigung erfolgt kein zweiter Acquire. Release1961 enthält
+Owner+Bridge, erhält eine geordnete Antwort und verlangt anschließend eine
+frische Abwesenheits-/Fremdbeobachtung. Andere Bridge beendet die alte
+Absicht. Native State3 hält das Cleanup sichtbar bis zur Hook-Rücknahme.
+
+EffectEngine berücksichtigt Drain bei Ownershipfortschritt, StopAll,
+deferredEnds und wiederholter Wiederherstellung auch ohne Feld-Sora.
+RequiresPlayerControl=false stimmt mit dem Gummi-Kontext überein.
+GummiRoll besitzt dauerhafte NativeRequest-Cleanupabsicht;1963 erhält
+[nonce,0], und die Bestätigung verlangt Bridge+Nonce+Kind. Ein frischer
+fremder Bridgewert erlaubt keine Aktion auf die alte Sitzung.
+
+Dies war ein Quell-/Vertragsreview einschließlich des zugehörigen nativen
+State-/Cleanup-Verbrauchers. Es ersetzt weder native Routertests noch
+einen Live-Gummiflug. Die Gesamtbuild- und UI-Prüfung führt Root durch.

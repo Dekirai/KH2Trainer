@@ -118,6 +118,17 @@ int main() {
     Setup();At<int>(0x2A23810)=1;LootSnapshot(context);Check(!Valid(357)&&Valid(352),"released ally status suppresses aggregate");
     Setup();At<uint32_t>(AllyStatus+616)=Player;LootSnapshot(context);Check(!Valid(358),"reused ally status rejected");
     Setup();At<unsigned>(Player+1736)=0x80;LootSnapshot(context);Check(shared.values[356]==130,"draw bonus omitted when native actor category does not consume it");
+    for (unsigned flags : {0u,0x100u,0x200u,0x400u,0x600u,0x800u}) {
+        for (bool rescue : {false,true}) for (bool manager : {false,true}) {
+            Setup();
+            At<uintptr_t>(0x2A24E40)=manager?g_base:0;
+            At<unsigned>(0x2A11400)=flags;
+            if(rescue) At<unsigned>(Player+1736)|=0x02000000;
+            LootSnapshot(context);
+            Check(Valid(111) && shared.values[111]==((manager && !rescue && (flags&0x600)==0)?1.0:0.0),
+                  "ordinary item-roll flag matches the original branches");
+        }
+    }
     Setup();At<float>(Status+520)=std::numeric_limits<float>::quiet_NaN();LootSnapshot(context);Check(!Valid(352)&&!Valid(356)&&Valid(357),"NaN radius cannot leak into UI");
     Check(Run(352,300).code==0,"finite explicit request can replace invalid current scalar");
     Setup();At<float>(AllyStatus+572)=std::numeric_limits<float>::infinity();LootSnapshot(context);Check(!Valid(357)&&!Valid(358)&&!Valid(359),"non-finite party aggregate unavailable");
@@ -129,7 +140,7 @@ int main() {
     Setup();At<unsigned>(Player+1736)=0xFDFFFFFF;LootSnapshot(context);Check(Valid(199)&&shared.values[199]==0,"no other Actor+1736 bit reads as prize mode");
     Setup();At<unsigned>(Ally+1736)=0x02000008;LootSnapshot(context);Check(shared.values[199]==0,"a party member's flag is not the current player's prize mode");
     Setup();At<int>(0x716884)=2;At<unsigned>(Player+1736)=0x02000084;LootSnapshot(context);Check(Valid(199)&&shared.values[199]==1,"field pause keeps the prize mode readout");
-    Setup();At<unsigned>(Player+1736)=0x02000084;At<int>(Status)=0;LootSnapshot(context);Check(!Valid(199)&&!Valid(352),"prize mode needs the loot player gate");
+    Setup();At<unsigned>(Player+1736)=0x02000084;At<int>(Status)=0;LootSnapshot(context);Check(!Valid(199)&&!Valid(352)&&!Valid(111),"prize mode needs the loot player gate");
     Setup();At<unsigned>(Player+1736)=0x02000084;At<uintptr_t>(Status+504)=0;LootSnapshot(context);Check(!Valid(199),"invalid ability status owner hides prize mode");
     Setup();At<uintptr_t>(Status+504)=0;Reject("ability status backlink mismatch");
     Setup();At<uint32_t>(Status+616)=Ally;Reject("actor status backlink mismatch");
@@ -147,8 +158,8 @@ int main() {
     Setup();for(unsigned s=356;s<=359;++s)Check(Run(s,100).code!=0,"readout command cannot mutate");
     LootCapabilities();Check(shared.supported[5]==(uint64_t(255)<<32),"exact loot capability mask");
     Check(shared.supported[3]==(uint64_t(1)<<(199-192)),"prize mode capability is the only bank-3 loot slot");
-    Check(shared.supported[0]==0&&shared.supported[4]==0&&shared.supported[6]==0,"neighboring capability banks preserved");
+    Check(shared.supported[0]==0&&shared.supported[4]==0&&shared.supported[6]==0&&shared.supported[1]==(uint64_t(1)<<(111-64)),"neighboring capability banks preserved");
     const double args[8]{};TrainerResult r{};Check(!LootHandle(context,351,args,r)&&!LootHandle(context,360,args,r),"neighboring commands unclaimed");
-    Check(!LootHandle(context,199,args,r),"read-only prize mode has no command");
+    Check(!LootHandle(context,111,args,r)&&!LootHandle(context,199,args,r),"read-only prize mode has no command");
     printf("LootGuardTests: %u checks, %u failures\n",checks,failures);VirtualFree(reinterpret_cast<void*>(g_base),0,MEM_RELEASE);return failures?1:0;
 }

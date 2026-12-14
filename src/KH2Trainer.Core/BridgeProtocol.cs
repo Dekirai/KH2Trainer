@@ -6,9 +6,9 @@ namespace KH2Trainer.Core;
 public static class BridgeProtocol
 {
     public const int Magic = 0x4B483254;
-    public const int Version = 4;
+    public const int Version = 5;
     public const int MappingSize = 16384;
-    public const int ValueCount = 512;
+    public const int ValueCount = 1024;
     public const int MaskWordCount = ValueCount / 64;
     public const string MappingPrefix = "Local\\KH2Trainer_";
     public const int RequestSequence = 544, ResponseSequence = 548, Command = 552, ResultCode = 556;

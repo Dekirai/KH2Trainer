@@ -1,0 +1,200 @@
+M_EX950: Von Pinsel-, Würfel- und Kartenaktion zu konkreten Angriffsdaten
+02.11.2026 – neue, begrenzte Offline-Forschung. Keine Produktänderung.
+
+Ergebnis
+
+Fünf konkret hergeleitete Schlüssel sind nun acht Originalzeilen der atkp-Tabelle
+zugeordnet. Die drei Aktionsnamen sind originale BDX-Registrierungsnamen; es sind
+keine erfundenen Menünamen oder Bezeichnungen sämtlicher 2713 Tabellenzeilen.
+
+Aktion       Motion / Ereignis        nativer Pfad          atkp (WORD,BYTE)
+atk_brush    201, Intervalltyp10       ATTACK_OBJ            (674,STATUS+600)
+atk_dice     202, Punkt-ID18           Worker3107, PC3175    (629,0)
+atk_dice     derselbe Worker          bedingt PC3250        (630,0)
+atk_card     203, Punkt-ID13           Worker4313, PC4442    (628,0)
+atk_card     derselbe Worker          bedingt PC4841        (675,0)
+
+Schreibweise dieses Berichts: zuerst WORD, dann BYTE. Der Gesamtbericht verwendet
+teilweise BYTE:WORD, also etwa0:629. Das sind dieselben beiden Schlüsselanteile.
+Der Pinsel-BYTE wird gelesen, nicht als Konstante0 übergeben. 3C0010 initialisiert
+STATUS+600 mit0. Die hier ausgewerteten Zeilen zu674 gelten für diesen Wert;
+ein vollständiger Ausschluss späterer Writer wird nicht behauptet.
+
+1. Pinsel: Der Ereignisoperand1 ist nicht der zweite atkp-Schlüssel
+
+Die vorige Runde belegte atk_brush→Motion201. Das originalgebundene MSET enthält
+im Intervall61..165 Typ10 und die Operanden674,1. Native40D810 erreicht über die
+hier erneut direkt geprüfte Original-Switchzeile0xA den Aufruf3DAFE0(actor,674,1,0).
+Die Zahlen61/165 sind gespeicherte Animationspositionen, keine Sekundenangabe.
+
+Der notwendige Actor1736-Maskentest1 ist auch für diesen Gegner erfüllbar:
+419E30→3DB840→411700→410940→3D2DA0→3DA940. 3DA940 setzt Maske1, 3D2DA0 zusätzlich2.
+Die zunächst erwogene Vermutung, Maske1 sei ausschließlich spielerbezogen, ist
+damit widerlegt. Die Typ22- und Punkt15-Zweige3D4B90/3D4B80 sind dagegen keine
+Angriffserzeuger: Ihre Zielreferenz-/Richtungshelfer3D3A90/3D3970 berechnen eine
+Richtung und können Bewegungshelfer3B9F70/3B65C0 aufrufen.
+
+3DAFE0 hat eine eigene Zulassung: Bitindex1 muss im ersten Wortblock abActor1448
+gesetzt oder im zweiten Block abActor1452 nicht gesetzt sein. Dann ruft es
+3F1FA0(actor+1440,1) und Descriptor-Vtableslot152. Die Originaldaten liefern
+7528E8→5D2D68; Slot152 bei5D2E00 zeigt auf419C90. Der bereits belegte Adapter
+übergibt an3D25D0 den Manageractor+3088, Parameter674, Schlüssel1, Actor und Tag0.
+
+Der Manager hat acht Zellen, prüft vorhandene Einträge und kann einen unveränderten
+Eintrag wiederverwenden. Der Erzeugungspfad40F1C0 verwendet den Actor-STATUS+600
+als zweites atkp-Argument. Der Wert1 aus der Animation wird hingegen im abgeleiteten
+Objekt+200 gespeichert und zur Managerauswahl verwendet. Er ist weder atkp-BYTE1
+noch die dynamische Kontakt-ID oder Treffergruppe. Ein Animationsintervall bedeutet
+deshalb nicht, dass jeder Tick zwingend eine neue Instanz erzeugt.
+
+2. Würfel/Karte: Ein Motion-Punkt startet eine zusätzliche BDX-VM
+
+Original40DD70 verarbeitet Punkttyp1 zunächst über die16 Einträge Controller440..
+500. 3C7DB0 unterdrückt den weiteren Pfad bei passender Effekt-ID. Sonst wird aus
+Controller328 ein Ressourcenkontext gelesen. 2C6B30 sucht darin anhand WORD(row+2)
+die Effekt-ID in einer Liste mit80-Byte-Einträgen; fehlende IDs liefern0. Der
+Aufruf und die inneren Allokationen besitzen keine allgemeine sichere OOM-Garantie.
+
+3D8650 leitet nur beim speziellen globalen Kontext2A24CC0+24 auf Event24 um.
+Andernfalls wird bei vorhandenem Actor-VM Event16 angefordert. Bei einem geborgten
+ActorController344 kann dessen VM der Empfänger sein. Die Zuordnung unten verlangt
+daher die tatsächliche M_EX950-VM, passende Ressource, nicht unterdrückte IDs und
+die Rückkehr der beteiligten nativen Helfer. Das ist kein unbedingtes Liveversprechen.
+
+Motion202 enthält Punkt18 bei130; Motion203 enthält Punkt13 bei90. Event16 PC3013
+verteilt18→3057/3077 und13→4295. Der bisherige normale Callgraph hatte die als
+Zahlen übergebenen Worker-PCs3107/4313 nicht als eigene Wurzeln behandelt. Diese
+Runde dekodiert beide zusätzlich. Sie findet1091 syntaktisch erreichbare Köpfe.
+
+Native41B320 legt die drei tagged Eventargumente in ReihenfolgeActor,ID,Effekt auf
+den Operandenstack. Die ersten drei Stores bei3013 nehmen sie in umgekehrter
+Reihenfolge ab. Der sieben Fälle umfassende BDX-Modelltest prüft deshalb auch die
+Argumentreihenfolge, nicht nur passende Konstanten im Datenstrom. Über1264 werden
+96Bytes für3107 oder64Bytes für4313 angefordert und die ersten16Actorbytes kopiert.
+3B3200 initialisiert Actor+4 mit Encode(actor); diese Selbstreferenz wird so in den
+Arbeitsblock übernommen. Feld16 erhält das Effektobjekt. Die nativen Referenz- und
+Getterhilfen bleiben im Modell ausdrücklich Fixtures.
+
+BDX2:20→432CD0→3C5EC0 erzeugt über3E1970 eine VM aus dem aktuellen globalen
+VM-Kontext2A25048 und richtet den übergebenen Worker-PC samt einem Wrapperargument
+ein. Diese Kette beweist Einrichtung, keine synchrone vollständige Ausführung.
+3E1970 kann bei fehlender112-Byte-Allokation trotzdem aufnull+56 zugreifen. Auch der
+danach angelegte16-Byte-Wrapper hat seine eigene Allokationsgrenze. Das neue Modell
+behauptet keine sichere Erzeugung bei Ressourcenknappheit und keinen Cleanupbeweis.
+
+3. Exakte native Argumentbindung
+
+Die vier direkt geprüften Aufrufstellen sind:
+PC3175: BDX2:10(wrapper,629,-1,0)
+PC3250: BDX2:10(frameWrapper,630,-1,0)
+PC4442: BDX2:10(wrapper,628,-1,0)
+PC4841: BDX2:10(wrapper,675,-1,0)
+
+Der erste Operand ist ein Datenwrapper, kein Positionsvektor. 432250 allokiert312
+Bytes und dekodiert dessen DWORD+4 zum Actor. Es ruft4371B0(new,actor,key,-1,0,-1).
+4371B0 ordnet die Argumente für3CF830 um:
+  object, actor, actor, WORD-key-input, BYTE-key-input0, Kontakt-ID-Argument-1,
+  Treffergruppen-Argument-1.
+Sechs synthetische Fälle interpretieren die Originalinstruktionen beider Adapter:
+vier wirkliche Keys, ein ausdrücklich synthetischer Subkey7 und Allokationsfehler.
+377 Schritte bestätigen die lokale Übergabe. Allokator, Ptr32 und Basiskonstruktor
+sind deklarierte Fixtures; kein nativer Spielcode wurde ausgeführt.
+
+Der gemeinsame Basiskonstruktor speichert die Lookupargumente bei+24/+28 und den
+Zeilenzeiger bei+48. 3EAFC0 sucht (WORD<<16)|(BYTE<<8). Separat liegen Kontakt-ID
+bei+32 und Treffergruppe bei+36; negative Vorgaben werden durch native Helfer
+ersetzt, sofern die Parameterzeile keinen festen Gruppenwert+44 vorgibt.
+
+4371B0 verwendet die originale RTTI-Vtablebezeichnung ATTACK_MAGIC und setzt
+ATTACKflags+8|=0x100. Das ist ein nativer Klassenname, kein sichtbarer Angriffstitel.
+Der in der parallel entstandenen Combatstudie belegte3D2140→Descriptor208-Pfad
+überspringt gerade Objekte mit diesem Bit. Aus den folgenden Keys folgt somit
+keine automatische Ausführung des atkp+24-Aktionsnamens über diesen speziellen Weg.
+
+4. Folgezeilen und die kurzlebige Kontaktprobe
+
+Die eng ausgewählten Originalzeilen ergeben bei vorgegebenem Gruppenzähler0..7:
+
+Key        Zeilen      Koeffizienten                   Wiederholungswert
+(674,0)    1058/1059    25,0,25,0,25,0,25,0            8
+(629,0)    960/961      100,50,50,50,50,50,50,50        16
+(630,0)    962          200 durchgehend                8
+(628,0)    958/959      25,0,25,0,25,0,25,0            4
+(675,0)    1060         0 durchgehend                  0
+
+Das sind40 lokale Auswahlfälle. Koeffizient ist kein absoluter HP-Verlust und der
+Wiederholungswert keine gemessene Sekundenzahl. Der Gruppenzähler ist empfängerbezogen
+und kann durch andere Angriffe beeinflusst werden. Schon die unterschiedlichen
+Basis-/Folgezeilen verhindern eine pauschale Zuordnung einer einzigen Stärke pro Name.
+Der benachbarte Key631 wird ausdrücklich keinem dieser Wege zugeordnet.
+
+Im Würfelworker wird629 erst nach einer Abfrage des zugeordneten Effekts angelegt.
+Die Fortsetzung kann nach weiteren Bewegungs-/Effektbedingungen630 erzeugen. Der
+gesamte Vektor-/Kollisionsverlauf wird hier nicht als ausgeführtes Modell behauptet.
+
+Im Kartenworker steht vor628 ein Effekt-Wartehelper mit Ausgangswert90 und eine
+Actorabfrage1:140; der zusätzliche675-Pfad hängt von geometrischen Vergleichen
+mit1.047198057 und600 ab. Die konkrete Geometriebedeutung dieser Nativegetter ist
+hier nicht vollständig geschlossen.675 besitzt in atkp Koeffizient0 und Reaktion0.
+Der Worker konfiguriert ihn, lässt einen Yield zu, fragt über2:39→4325C0 das
+ATTACKflag0x200 ab, negiert das Ergebnis und fordert über2:13 seine Beendigung an.
+Die Bezeichnung Kontaktprobe ist daher eine gestützte Deutung. Der vollständige
+Writervertrag von0x200 wird in dieser Studie nicht behauptet. 2:12 reicht einen
+NaN-bereinigten Vektor an437A80;2:11 reicht zweiFloats an437C00. Diese letzte
+Geometrie-/Radiussemantik bleibt offen; dieFloats werden nicht als sicherer Radius
+oder garantierte Reichweite ausgegeben.
+
+2:13→4323B0→3D0EB0 markiert unter den nativen Listenbedingungen zur späteren
+Beendigung; es ist keine sofortige Freigabe. Der Würfelworker besitzt ebenfalls
+einen bedingten Abbruch-/Cleanupaufruf beiPC3858; Karten628 beiPC4749. Daraus folgt
+keine robuste generische Trainer-Abbruchfunktion. Insbesondere muss die bereits
+bekannte Ownerzellen-/Generationsthematik beim Pinselmanager erhalten bleiben.
+
+5. Konkreter Modnutzen und verbleibende Grenzen
+
+Eine künftige Diagnose könnte bei einem tatsächlich beobachteten M_EX950-Angriff
+den Aktionsnamen, Motionindex, Effekt-ID, Lookupkey, aktuelleZeile, Kontakt-ID und
+Treffergruppe getrennt anzeigen. Ein enger Trainingsmodus könnte Pinsel-, Würfel-
+und Kartenparameter getrennt behandeln, Erst-/Folgekoeffizienten und Wiederholungs-
+abstände berücksichtigen und die675-Prüfinstanz aus Schadensreglern ausschließen.
+Für Twitch wären damit gezielte Muster-/Stärkevarianten dieser bestehenden Aktionen
+begründbar. Diese Runde implementiert weder einen Reward noch einen Angriffsspawner.
+
+Weiter nötig wären die konkrete aktuelle VM-/Actor-/Ressourcenzulassung, spätere
+STATUS+600-Writer, vollständige Effekt-/Angriffslebensdauer, Erfolgs-/Abbruchbeobachtung,
+Geometrieverbraucher und ein gesondert autorisierter Laufzeittest. Globale atkp-Zeilen
+können auch andere Erzeuger betreffen; die Zuordnung beweist keine Exklusivität.
+
+Originalbindung und Reproduktion
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Private Analyseansicht SHA256:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+
+15 frische Dossiers und8 wiederverwendete REA-Dossiers:1357 berichtete Köpfe gegen
+Originalinstruktionen gebunden. Zusätzlich17 ausgewählte alte Funktionsnachweise
+vollständig mit ihren gespeicherten Originalbytes verglichen. Zwei tatsächliche
+Switchtabellenzeilen und zwei Descriptor-/Vtablezellen wurden direkt geprüft.
+REA meldet body.available=false: keine Behauptung vollständiger transiter Körper.
+
+M_EX950.mdlx und die vier MSETs sind über die unveränderten vorigen Retailbelege
+gebunden. Neu vollständig aus kh2_fifth.hed/pkg geprüft: obj/M_EX950.a.us,450960Bytes,
+SHA256 89aedb76d0b90ff970fb90cd357838daee7c99df8ef96bdf6c27f60b7fbc45a4.
+Die Herkunft des Laufzeitlistenpointers für die80-Byte-Effektrecords wurde nicht
+vollständig aus dem gespeicherten PAX-Inhalt rekonstruiert. Es wird kein unbelegter
+PAX-Felddecoder oder Beleg garantierterEffektallokation daraus gemacht.
+
+Aus dem Repo C:\Users\shinz\source\repos\KH2Trainer:
+py -3 -B artifacts/rea-mechanics-20261102/scripts/inspect_attack_roots.py
+py -3 -B artifacts/rea-mechanics-20261102/scripts/model_event_workers.py
+py -3 -B artifacts/rea-mechanics-20261102/scripts/model_attack_arguments.py
+py -3 -B artifacts/rea-mechanics-20261102/scripts/bind_atkp_rows.py
+py -3 -B artifacts/rea-mechanics-20261102/scripts/verify_mechanics.py
+
+Optional erneuter vollständiger Ressourcenvergleich:
+dotnet run --project artifacts/rea-mechanics-20261102/scripts/retail-probe/RetailProbe.csproj --configuration Release -- "E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-" "C:\Users\shinz\source\repos\KH2Trainer\artifacts\rea-mechanics-20261102\scripts\retail-witnesses.json"
+
+Keine Spiel-, GUI-, Injection-, Save-, Twitch- oder Paketaktion. Sämtliche neuen
+Dateien dieses Teilauftrags liegen ausschließlich in den beiden neuen scripts/
+Forschungsordnern; die vorigen Studien und Produktquellen wurden nicht editiert.

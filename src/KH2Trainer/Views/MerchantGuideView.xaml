@@ -1,0 +1,36 @@
+<UserControl x:Class="KH2Trainer.MerchantGuideView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
+ <StackPanel Margin="8,4,8,8">
+  <DockPanel Margin="0,0,0,6">
+   <ComboBox DockPanel.Dock="Right" Width="110" AutomationProperties.Name="Language" SelectedIndex="{Binding Language,Mode=TwoWay}">
+    <ComboBoxItem>Deutsch</ComboBoxItem><ComboBoxItem>English</ComboBoxItem>
+   </ComboBox>
+   <TextBlock Text="{Binding SearchLabel}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+  <TextBox Text="{Binding Query,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search merchant items"/>
+  <ComboBox Margin="0,6,0,0" ItemsSource="{Binding ItemView}" IsSynchronizedWithCurrentItem="True" DisplayMemberPath="Name"
+            AutomationProperties.Name="Select merchant item"/>
+  <TextBlock Text="{Binding Price}" Margin="0,10,0,0" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+  <TextBlock Text="{Binding Status}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,8" TextWrapping="Wrap"/>
+  <CheckBox Content="{Binding VisitedLabel}" IsChecked="{Binding VisitedOnly,Mode=TwoWay}" IsEnabled="{Binding HasShopStatus}" Margin="0,0,0,8"/>
+  <TextBlock Text="{Binding ResultsLabel}" FontWeight="SemiBold"/>
+  <TextBlock Text="{Binding NoOffersLabel}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap">
+   <TextBlock.Style><Style TargetType="TextBlock">
+    <Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+     <DataTrigger Binding="{Binding NoVisitedOffers}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+    </Style.Triggers></Style></TextBlock.Style>
+  </TextBlock>
+  <ItemsControl ItemsSource="{Binding Results}">
+   <ItemsControl.ItemTemplate><DataTemplate>
+    <StackPanel Margin="0,4,0,4">
+     <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Visit}" Foreground="{DynamicResource MutedBrush}" Margin="8,0,0,0"/>
+      <TextBlock Text="{Binding Store}" TextWrapping="Wrap"/></DockPanel>
+     <TextBlock Text="{Binding Location}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+     <TextBlock Text="{Binding Rule}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+    </StackPanel>
+   </DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+ </StackPanel>
+</UserControl>

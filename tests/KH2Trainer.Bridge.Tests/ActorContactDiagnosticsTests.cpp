@@ -94,7 +94,7 @@ void RejectTargetActions() {
 void ValuesAndFlags() {
     Setup();GameplayStateCapabilities();CombatCapabilities();
     for(unsigned slot=493;slot<=498;++slot)Check(Supported(slot),"six readout capabilities exposed");
-    Check(!Supported(499),"unassigned adjacent capability stays unavailable");
+    Check(Supported(499)&&Supported(500)&&!Supported(501),"combat and readiness modules publish guard499..500 without publishing separate command challenge501");
     Refresh();Check(Three(493)&&Three(496)&&state.values[493]==2&&state.values[496]==7,"current Sora and target counters are independent");
     Check(Valid(98)&&state.values[98]==80&&Valid(100)&&state.values[100]==17,"existing living-target HP and revenge readouts remain unchanged");
     for(uint32_t counter:{0u,1u,2u,0x7fffffffu,0x80000000u,0xffffffffu}) {

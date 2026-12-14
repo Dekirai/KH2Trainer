@@ -44,7 +44,7 @@ internal static class TwitchUiChecks
     /// <summary>Fresh controllable Sora (or the given blockers) with the music level readable.</summary>
     private static TrainerSnapshot Playable(GameplayBlockers blockers, double music)
     {
-        var snapshot = new TrainerSnapshot { Connected = true, SceneReady = true, Status = 1, ProtocolVersion = 4 };
+        var snapshot = new TrainerSnapshot { Connected = true, SceneReady = true, Status = 1, ProtocolVersion = BridgeProtocol.Version };
         foreach (var (slot, value) in new (int, double)[] { (GameplayState.KnownSlot, 1), (GameplayState.RoleSlot, (int)PlayerRole.Sora),
             (GameplayState.BlockersSlot, (uint)blockers), (GameplayState.ControllableSlot, blockers == GameplayBlockers.None ? 1 : 0),
             (GameplayState.PublicationTickSlot, 0), (145, music) })
@@ -92,6 +92,16 @@ internal static class TwitchUiChecks
 
         var host = new FakeHost(folder, catalog);
         var vm = new TwitchVm(host);
+        var flightForward = vm.Rewards.Single(r => r.Key == "xemnas-flight-forward");
+        var flightBackward = vm.Rewards.Single(r => r.Key == "xemnas-flight-backward");
+        vm.Language = vm.LanguageOptions.Single(o => o.Value == RewardLanguage.German);
+        Check(flightForward.DisplayTitle == "Flug: nächster Abschnitt" && flightBackward.DisplayTitle == "Flug: vorheriger Abschnitt" &&
+              flightForward.DefaultPrompt.Contains("Xemnas", StringComparison.Ordinal) && flightBackward.DefaultPrompt.Contains("Flugabschnitt", StringComparison.Ordinal),
+              "The German reward list distinguishes the next and previous Xemnas flight section");
+        vm.Language = vm.LanguageOptions.Single(o => o.Value == RewardLanguage.English);
+        Check(flightForward.DisplayTitle == "Flight: Next Section" && flightBackward.DisplayTitle == "Flight: Previous Section" &&
+              flightForward.DefaultPrompt.Contains("Xemnas", StringComparison.Ordinal) && flightBackward.DefaultPrompt.Contains("flight-route", StringComparison.Ordinal),
+              "Switching back to English updates both route rewards and prompts");
         var pausedInfo = new ActiveEffectInfo("regen", "Regeneration", "Fixture", null, 29, 30, true, true, "Menu");
         var pausedVm = new ActiveEffectVm(vm, pausedInfo);
         Check(pausedVm.RemainingText == "paused · 29 s left" && pausedVm.PauseReason == "Menu",

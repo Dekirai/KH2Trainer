@@ -1,0 +1,428 @@
+{
+  "status": "READY_FOR_INDEPENDENT_REVIEW",
+  "date": "2026-11-01",
+  "scope": "Ordinary holder acquisition/publication/release and small specialized MSET cleanup; static original-PE evidence only.",
+  "claims": [
+    {
+      "addr": "0x1403e6120",
+      "Finding": "The holder publishes its optional MSET base at +32 only after 39CC40 returns. That acquisition uses category -1 (the cache lookup wildcard), whereas the +16 and optional +24 resource acquisitions use Holder+0. 39CC40 increments cache WORD+2 before returning cache+88.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403e6120]",
+        "evidence.json#functions[addr=0x1403e0bd0]",
+        "evidence.json#functions[addr=0x14039cc40]",
+        "evidence.json#functions[addr=0x14039e1e0]"
+      ],
+      "Limitations": "The exemptions determined by 3E03D0/3E0420 are not named here. Native acquisition requires a valid matching cache record; the body is not a checked loader or a trainer admission routine. WORD+2 is not a relocation lock.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403e6120]",
+          "normalized": "evidence.json#functions[addr=0x1403e6120]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e0bd0]",
+          "normalized": "evidence.json#functions[addr=0x1403e0bd0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14039cc40]",
+          "normalized": "evidence.json#functions[addr=0x14039cc40]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14039e1e0]",
+          "normalized": "evidence.json#functions[addr=0x14039e1e0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403e6370",
+      "Finding": "Changing the holder category releases nonnull +16, +24, and +32 in that order, then writes the new category at Holder+0, clears Holder+4 and those three resource fields, and tailcalls 3E6120. Holder+8 is retained. A same-address reacquisition therefore has a distinct release/acquire history.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403e6370]",
+        "evidence.json#functions[addr=0x1403e6120]",
+        "evidence.json#functions[addr=0x14039da10]"
+      ],
+      "Limitations": "This is the visible local order. No general thread exclusion, successful reacquisition, or equality of old/new MSET names is inferred.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403e6370]",
+          "normalized": "evidence.json#functions[addr=0x1403e6370]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e6120]",
+          "normalized": "evidence.json#functions[addr=0x1403e6120]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14039da10]",
+          "normalized": "evidence.json#functions[addr=0x14039da10]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403e63d0",
+      "Finding": "Holder setup releases the three old references before clearing them. It resolves or accepts the object record, conditionally invokes 39D250, publishes the new identifier at +4 and record at +8, and then tailcalls acquisition. Actor constructor 3B3200 initializes Actor+2320 before invoking this setup.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403e63d0]",
+        "evidence.json#functions[addr=0x1403e61c0]",
+        "evidence.json#functions[addr=0x1403b3200]",
+        "evidence.json#functions[addr=0x1403e6120]"
+      ],
+      "Limitations": "39D250 and the object-lookup helpers remain opaque dependencies here. The new record metadata and successful acquisition are distinct steps; no atomic publication guarantee is claimed.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403e63d0]",
+          "normalized": "evidence.json#functions[addr=0x1403e63d0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e61c0]",
+          "normalized": "evidence.json#functions[addr=0x1403e61c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403b3200]",
+          "normalized": "evidence.json#functions[addr=0x1403b3200]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e6120]",
+          "normalized": "evidence.json#functions[addr=0x1403e6120]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403da940",
+      "Finding": "The ordinary constructor reads Actor+2352 (Holder+32) and, when nonnull, passes that exact base to 3C8460 at Actor+344. The setter only stores C+0 and returns; it does not create another cache reference.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403da940]",
+        "evidence.json#functions[addr=0x1403c8460]",
+        "evidence.json#functions[addr=0x1403b3200]",
+        "evidence.json#functions[addr=0x1403e6120]"
+      ],
+      "Limitations": "This proves the normal primary-bank alias in this constructor, not every possible Actor subtype or every later primary/override writer.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403da940]",
+          "normalized": "evidence.json#functions[addr=0x1403da940]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8460]",
+          "normalized": "evidence.json#functions[addr=0x1403c8460]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403b3200]",
+          "normalized": "evidence.json#functions[addr=0x1403b3200]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e6120]",
+          "normalized": "evidence.json#functions[addr=0x1403e6120]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403e6230",
+      "Finding": "The holder motion getter reads Holder+32. For a grouped bank (header+12 bit0), it first tries 4*id+variant when variant is nonnegative, then falls back through offsets 3,2,1,0. For a non-grouped bank it tries id directly. It returns the decoded Type-9 entry pointer from the selected nested BAR, without acquiring a cache reference or returning an entry length.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403e6230]",
+        "evidence.json#functions[addr=0x14040d7d0]",
+        "evidence.json#functions[addr=0x14040d7a0]",
+        "evidence.json"
+      ],
+      "Limitations": "The observed direct callers are 2FEB20, 2FF480, and 2FF660, whose semantics are not closed here; no direct ordinary-Sora use of this getter is asserted. No input bounds, overflow safety, or independent lifetime for the returned alias is proven.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403e6230]",
+          "normalized": "evidence.json#functions[addr=0x1403e6230]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14040d7d0]",
+          "normalized": "evidence.json#functions[addr=0x14040d7d0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14040d7a0]",
+          "normalized": "evidence.json#functions[addr=0x14040d7a0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#xrefQueries[addr=0x1403e6230]",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403ef750",
+      "Finding": "The specialized actor constructor first calls the ordinary constructor, then cycles the embedded holder through 3E6370. When its selected name is nonempty it separately acquires obj/%s.mset with wildcard category, publishes the result directly as C+0, and only then invokes 3C8E90 with parent and child controllers. This acquisition is distinct from the embedded holder reference.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403ef750]",
+        "evidence.json#functions[addr=0x1403da940]",
+        "evidence.json#functions[addr=0x1403e6370]",
+        "evidence.json#functions[addr=0x1403c8460]",
+        "evidence.json#functions[addr=0x14039cc40]"
+      ],
+      "Limitations": "The name-empty branch skips the additional acquisition and primary setter. Pairing every later primary release with a successful extra acquisition requires caller/path invariants not established here. The detailed child-list publication and its consumers belong to the separate controller study. No claim is made that the additional and holder resources always differ in address.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403ef750]",
+          "normalized": "evidence.json#functions[addr=0x1403ef750]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403da940]",
+          "normalized": "evidence.json#functions[addr=0x1403da940]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e6370]",
+          "normalized": "evidence.json#functions[addr=0x1403e6370]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8460]",
+          "normalized": "evidence.json#functions[addr=0x1403c8460]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14039cc40]",
+          "normalized": "evidence.json#functions[addr=0x14039cc40]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c7880",
+      "Finding": "The dedicated primary-bank release helper passes nonnull C+0 to 39DA10 and clears C+0 only after that call returns. Its complete body does not clear C+8, C+24, or the holder fields.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c7880]",
+        "evidence.json#functions[addr=0x14039da10]"
+      ],
+      "Limitations": "No live use-after-free is inferred: 39DA10 decrements a cache counter and does not itself deallocate payload bytes. Other cleanup can run in callers.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c7880]",
+          "normalized": "evidence.json#functions[addr=0x1403c7880]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14039da10]",
+          "normalized": "evidence.json#functions[addr=0x14039da10]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403ef4a0",
+      "Finding": "This descriptor-style cleanup wrapper takes the actor in RDX, calls 3C7880 on Actor+344, and then tailcalls 3DABE0 with that actor in RCX. Constructor 3EF750 passes the address 74E4A8 to the pointer encoder and stores its result at Actor+0. The first QWORD of that descriptor object is 5C9408; this original 96-byte callback table places 3EF4A0 at byte offset +48.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403ef4a0]",
+        "evidence.json#functions[addr=0x1403c7880]",
+        "evidence.json#functions[addr=0x1403dabe0]",
+        "evidence.json#functions[addr=0x1403ef750]",
+        "evidence.json"
+      ],
+      "Limitations": "This proves a static constructor/table/wrapper association and the local wrapper order. It does not prove when +48 is dispatched relative to other callbacks. In particular the table also contains 3EF520 at +72; child unlink and overall callback scheduling belong to the separate controller study. No physical deallocation is claimed.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403ef4a0]",
+          "normalized": "evidence.json#functions[addr=0x1403ef4a0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7880]",
+          "normalized": "evidence.json#functions[addr=0x1403c7880]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403dabe0]",
+          "normalized": "evidence.json#functions[addr=0x1403dabe0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403ef750]",
+          "normalized": "evidence.json#functions[addr=0x1403ef750]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#data[addr=0x14074e4a8]",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#data[addr=0x1405c9408]",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403ef990",
+      "Finding": "This second specialized cleanup entry takes the actor in RCX, calls 3C7880 on Actor+344, and then tailcalls 3DABE0 with the same actor.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403ef990]",
+        "evidence.json#functions[addr=0x1403c7880]",
+        "evidence.json#functions[addr=0x1403dabe0]"
+      ],
+      "Limitations": "Only this complete wrapper body and its local order are claimed. A constructor or descriptor identity for 3EF990 is not established here.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403ef990]",
+          "normalized": "evidence.json#functions[addr=0x1403ef990]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7880]",
+          "normalized": "evidence.json#functions[addr=0x1403c7880]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403dabe0]",
+          "normalized": "evidence.json#functions[addr=0x1403dabe0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403b43c0",
+      "Finding": "Constructor 3B3200 stores the Type-4 getter result at Actor+2696, that object virtual +64 callback result at Actor+1968, and the Type-7 getter result at Actor+2016 on the nonnull path. Common early cleanup releases Holder+16/+24/+32 via 3E61E0 before using Actor+2696 and Actor+1968 in the object virtual +72 callback; it clears Actor+2696 only afterward. The equivalent descriptor-style entry 3B2DB0 receives the actor in RDX. Holder getters 3E62E0/3E6310 return decoded Type-4/Type-7 aliases without another cache acquisition.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403b43c0]",
+        "evidence.json#functions[addr=0x1403b2db0]",
+        "evidence.json#functions[addr=0x1403e61e0]",
+        "evidence.json#functions[addr=0x1403e62e0]",
+        "evidence.json#functions[addr=0x1403e6310]",
+        "evidence.json#functions[addr=0x1403b3200]"
+      ],
+      "Limitations": "The callback implementation and allocation lifetime are not inferred from these aliases. The observed callback follows the holder counter decrement; the decrement body itself does not physically free payload bytes. This ordering observation is not a safety proof for retaining aliases.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403b43c0]",
+          "normalized": "evidence.json#functions[addr=0x1403b43c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403b2db0]",
+          "normalized": "evidence.json#functions[addr=0x1403b2db0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e61e0]",
+          "normalized": "evidence.json#functions[addr=0x1403e61e0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e62e0]",
+          "normalized": "evidence.json#functions[addr=0x1403e62e0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e6310]",
+          "normalized": "evidence.json#functions[addr=0x1403e6310]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403b3200]",
+          "normalized": "evidence.json#functions[addr=0x1403b3200]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403dabe0",
+      "Finding": "The ordinary pre-destruction cleanup calls controller cleanup 3C7300 before tailcalling 3B43C0 and releasing holder references. Its complete local path does not explicitly clear primary C+0 or current Motion C+24. 3C7300 releases its separate optional DWORD reference and invokes its optional callback, while retaining those bank/motion pointer fields.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403dabe0]",
+        "evidence.json#functions[addr=0x1403b43c0]",
+        "evidence.json#functions[addr=0x1403e61e0]",
+        "evidence.json#functions[addr=0x1403c7300]"
+      ],
+      "Limitations": "The optional DWORD counter is separate from cache WORD+2. Transitive callback behavior and a universal absence of writes are not claimed; same-pointer snapshots do not establish continuous ownership.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403dabe0]",
+          "normalized": "evidence.json#functions[addr=0x1403dabe0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403b43c0]",
+          "normalized": "evidence.json#functions[addr=0x1403b43c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e61e0]",
+          "normalized": "evidence.json#functions[addr=0x1403e61e0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7300]",
+          "normalized": "evidence.json#functions[addr=0x1403c7300]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403b3d60",
+      "Finding": "The common destructor body calls holder release before controller destruction 3C63C0. The separate descriptor destructor 3B2B80 shows the same local order and then passes the actor to 152570. This differs from the ordinary early-cleanup order, where 3C7300 runs first.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403b3d60]",
+        "evidence.json#functions[addr=0x1403b2b80]",
+        "evidence.json#functions[addr=0x1403c63c0]",
+        "evidence.json#functions[addr=0x1403e61e0]",
+        "evidence.json#functions[addr=0x1403dabe0]"
+      ],
+      "Limitations": "This does not prove that early cleanup was omitted at runtime. Allocator behavior and transitive callees remain outside the claim. No live race, free, or crash was observed.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403b3d60]",
+          "normalized": "evidence.json#functions[addr=0x1403b3d60]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403b2b80]",
+          "normalized": "evidence.json#functions[addr=0x1403b2b80]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c63c0]",
+          "normalized": "evidence.json#functions[addr=0x1403c63c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403e61e0]",
+          "normalized": "evidence.json#functions[addr=0x1403e61e0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403dabe0]",
+          "normalized": "evidence.json#functions[addr=0x1403dabe0]",
+          "archiveMember": null
+        }
+      ]
+    }
+  ],
+  "priorFactsPreserved": [
+    "The normal 3BEEC0 -> 130030 callbacks -> 130130 all-six wait barrier remains an accepted prior fact; resource-worker lifetime is a different domain.",
+    "Cache WORD+2 does not prevent relocation; cache read-scope/provider requirements are unchanged.",
+    "Current 440-byte controller compare contract is unchanged; the 76-byte witness remains a proposal."
+  ],
+  "productChanged": false,
+  "nativeExecution": false,
+  "liveGame": false,
+  "idaMutation": false,
+  "coverageChanged": false,
+  "study": "motion-holder-lifecycle-20261101",
+  "archive": "evidence.zip",
+  "provenance": "provenance.json",
+  "completeSemanticAnalysis": false
+}

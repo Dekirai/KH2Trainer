@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "title": "Motion controller write boundaries beyond NormalBind",
+  "Domain": "native",
+  "claims": [
+    {
+      "addr": "0x1403c88c0",
+      "Finding": "The logical bind wrapper retains incoming logical ID in ESI, calls NormalBind 3C8CD0 at 3C8A08, then writes C+40 at 3C8A11 only if the returned AL is nonzero. Its special logical-zero path can recursively call this wrapper. Thus the inner NormalBind return precedes final logical-ID publication in the outer wrapper.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c88c0]",
+        "evidence.json#functions[addr=0x1403c8cd0]",
+        "evidence.json#functions[addr=0x1403c8a40]"
+      ],
+      "Limitations": "This is local ordering under normal returns. It does not establish a lock, recursion-depth tracker, callback closure, or permission to copy during the outer operation. The logical ID is part of the current Result metadata.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c88c0]",
+          "normalized": "evidence.json#functions[addr=0x1403c88c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8cd0]",
+          "normalized": "evidence.json#functions[addr=0x1403c8cd0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8a40]",
+          "normalized": "evidence.json#functions[addr=0x1403c8a40]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c6740",
+      "Finding": "The controller update clears byte C+341 even when C+24 is null. With a current motion it clears C+252..267; when flags C+52 mask 1 is clear it updates frame C+68 from incoming delta times speed C+336, handles blend completion through C+72/C+76, and can consume a queued entry. The queue consumer advances C+84 before invoking entry callback(C+16). It then selects borrowed or normal binding; the borrowed branch writes C+352 after 3C64A0 returns, and both branches set C+52 mask 2 after their inner bind call. 40E5C0 and the optional 40E740 trigger follow those writes.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c6740]",
+        "evidence.json#functions[addr=0x1403c64a0]",
+        "evidence.json#functions[addr=0x1403c88c0]"
+      ],
+      "Limitations": "Branches are conditional; callback and virtual-call effects are not exhaustively resolved. This body is a concrete outer mutation boundary, not proof that all frame writers or queue producers are known. Queue data may be changed by a callback; no stability of the entry across that callback is assumed.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c6740]",
+          "normalized": "evidence.json#functions[addr=0x1403c6740]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c64a0]",
+          "normalized": "evidence.json#functions[addr=0x1403c64a0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c88c0]",
+          "normalized": "evidence.json#functions[addr=0x1403c88c0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c8520",
+      "Finding": "The root-motion helper uses its XMM1 frame argument, falling back to C+68 when that argument is ordered below zero. When C+24 is nonnull and C+72 is not ordered greater than zero, it invokes currentMotion virtual slot +40 with a stack matrix and the selected frame. It computes a four-float delta against C+236 through 13FD20, adds it into C+252 through 13FCE0, replaces C+264 with the result of 3B6F20, then calls 1A8E60 to copy the four-float root value into C+236. These writes cover C+236..267 within the 440-byte witness.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c8520]",
+        "evidence.json#functions[addr=0x14013fd20]",
+        "evidence.json#functions[addr=0x14013fce0]",
+        "evidence.json#functions[addr=0x1401a8e60]"
+      ],
+      "Limitations": "The exact selected virtual implementation and all callback effects are outside this study. Helper 3B6F20 is named as a called boundary; no universal numeric guarantee is inferred for arbitrary floats. The writes are outside the 76 bytes explicitly interpreted by the current payload copier.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c8520]",
+          "normalized": "evidence.json#functions[addr=0x1403c8520]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14013fd20]",
+          "normalized": "evidence.json#functions[addr=0x14013fd20]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14013fce0]",
+          "normalized": "evidence.json#functions[addr=0x14013fce0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1401a8e60]",
+          "normalized": "evidence.json#functions[addr=0x1401a8e60]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c6aa0",
+      "Finding": "The pose worker clears C+52 mask 0x80 and changes C+360 to (old & ~2) | 1 before checking owner+1968. With a status and motion it chooses the blend evaluation call 1A4CD0 when C+72 is ordered positive, otherwise 1A4D40; the blend path passes snapshots C+288/C+296 and frame/blend. It may dispatch new motion events through 3B5E80, then sets C+360 mask 2. Those flag stores occur independently of NormalBind.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c6aa0]"
+      ],
+      "Limitations": "The evaluator and event callbacks are not transitively closed. The event-ID array at C+528 uses two-byte entries with count C+560; both lie outside the 440-byte witness. No scheduling or single-thread guarantee follows from this body.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c6aa0]",
+          "normalized": "evidence.json#functions[addr=0x1403c6aa0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c73c0",
+      "Finding": "The controller preparation body can call 3C7040, publish snapshot pointers at C+288 and C+296 after 1C5D00 calls, reset the root vector C+236..251 and clear C+52 mask 1. It always reaches 3C8520 after the mask-1 branch, copies C+236..251 into C+268..283 through 1A8E60, sets C+52 mask 0x80, conditionally clears handles in C+364+8*i, and finally updates masks 0x1000/0x2000 in C+52. Its apparent +68 writes at 3C771A and 3C7734 instead target linked-list nodes reached from C+504.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c73c0]",
+        "evidence.json#functions[addr=0x1403c7040]",
+        "evidence.json#functions[addr=0x1403c8520]",
+        "evidence.json#functions[addr=0x1401a8e60]"
+      ],
+      "Limitations": "The listed writes are conditional as indicated and not a complete transitive effect summary. Snapshot allocation, transform helpers, and callbacks retain their own lifetime requirements. The linked-list node +68 stores are excluded from the controller-frame writer set.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c73c0]",
+          "normalized": "evidence.json#functions[addr=0x1403c73c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c7040]",
+          "normalized": "evidence.json#functions[addr=0x1403c7040]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c8520]",
+          "normalized": "evidence.json#functions[addr=0x1403c8520]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1401a8e60]",
+          "normalized": "evidence.json#functions[addr=0x1401a8e60]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c7040",
+      "Finding": "For each nonnull pointer at C+288 and C+296, this helper obtains 152590(), calls 1C5CB0 with owner+1968 and that pointer, then clears the corresponding controller QWORD after the call returns. These post-call clears mutate the current 440-byte witness.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c7040]"
+      ],
+      "Limitations": "The called helper is an opaque lifetime boundary here; this claim does not prove allocation ownership, concurrency safety, or all effects of 1C5CB0.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c7040]",
+          "normalized": "evidence.json#functions[addr=0x1403c7040]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c87c0",
+      "Finding": "This body directly sets C+72 from XMM1, C+76 from XMM2, and C+68 to float 2.0 before dereferencing C+24 and calling its virtual slot +32. It then conditionally expands six stored bounds at C+304..324 using the returned stack values.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c87c0]",
+        "evidence.zip"
+      ],
+      "Limitations": "There is no null check for C+24 in this body. The complete current IDA xref capture has only a non-code .pdata RVA reference; ordinary runtime reachability is not established. This is a confirmed body-level writer, not a proven active call path. No numeric behavior for NaNs is generalized.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c87c0]",
+          "normalized": "evidence.json#functions[addr=0x1403c87c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "root-capture/frame-xrefs.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/root-capture/frame-xrefs.json"
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c77a0",
+      "Finding": "The candidate +68 stores are node links: the function traverses nodes from its first argument +504, tests each via 2BE790, and unlinks a selected node by changing head +504 or predecessor+68, adjusts tail +512 when needed, and clears removedNode+68 using EncodeNullable(0). The base registers for the two +68 writes are nodes, not the original first argument.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c77a0]"
+      ],
+      "Limitations": "Only local dataflow is established; 2BE790 and encoder effects are not exhaustively closed. This rejects those two stores as evidence of a direct controller-frame write and does not claim the whole function cannot affect a controller through callbacks.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c77a0]",
+          "normalized": "evidence.json#functions[addr=0x1403c77a0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403c8000",
+      "Finding": "The candidate +68 stores append the incoming second-argument node to a list whose head and tail are firstArg+504/+512. An empty list sets both pointers and clears newNode+68. A nonempty list writes oldTail+68=EncodeNullable(newNode), clears newNode+68, then replaces the tail. No candidate +68 store uses the original first-argument base.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403c8000]",
+        "evidence.zip"
+      ],
+      "Limitations": "Local pointer provenance separates list-node links from controller frame storage. This does not establish caller ownership or a global alias exclusion. The three direct caller targets in the current xref capture are byte-verified, but their complete bodies are not claimed here.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403c8000]",
+          "normalized": "evidence.json#functions[addr=0x1403c8000]",
+          "archiveMember": null
+        },
+        {
+          "original": "root-capture/frame-xrefs.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/root-capture/frame-xrefs.json"
+        }
+      ]
+    },
+    {
+      "addr": "0x1403bfd30",
+      "Finding": "On the ordinary update branch this Actor routine calls descriptor virtual slot +16, then conditionally calls 3C6740 with Actor+344 when Actor+292 mask 0x400000 is clear. Later descriptor slots +24, +120, conditional +32, and +40 precede the call to 3C73C0. A separate paused/restricted branch can also call 3C73C0. Thus the frame-update return occurs before further Actor callbacks and controller preparation in this enclosing body.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403bfd30]",
+        "evidence.json#functions[addr=0x1403c6740]",
+        "evidence.json#functions[addr=0x1403c73c0]",
+        "evidence.zip"
+      ],
+      "Limitations": "The earlier Actor/status/global gates and virtual targets remain conditional. The body gives bounded order only, not a globally safe post-frame read point, all Actor lifetimes, or a complete thread schedule.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403bfd30]",
+          "normalized": "evidence.json#functions[addr=0x1403bfd30]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c6740]",
+          "normalized": "evidence.json#functions[addr=0x1403c6740]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c73c0]",
+          "normalized": "evidence.json#functions[addr=0x1403c73c0]",
+          "archiveMember": null
+        },
+        {
+          "original": "root-capture/entry-xrefs.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/root-capture/entry-xrefs.json"
+        }
+      ]
+    },
+    {
+      "addr": "0x1403bfab0",
+      "Finding": "If 3BA7C0 returns false, this wrapper calls 3CCB90(Actor), calls 3C6AA0(Actor+344, Actor+2056), then continues through 3BA530 and optional 40A380/40B140 calls. It sets Actor+2488 mask 0x500 on both paths before returning.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403bfab0]",
+        "evidence.json#functions[addr=0x1403c6aa0]"
+      ],
+      "Limitations": "This establishes a concrete enclosing call order. The conditional helper effects and all worker scheduling paths are outside the claim.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403bfab0]",
+          "normalized": "evidence.json#functions[addr=0x1403bfab0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c6aa0]",
+          "normalized": "evidence.json#functions[addr=0x1403c6aa0]",
+          "archiveMember": null
+        }
+      ]
+    },
+    {
+      "addr": "0x1403beec0",
+      "Finding": "The first phase walks the Actor list headed by global 2A17230 and, for selected Actors, directly calls 3C6AA0(Actor+344, Actor+2056) at 3BEF87, performs later helper calls, and removes the Actor from that list. Its later phase submits batches of up to five remaining Actor pointers to 12FDB0 with callback 3BF4E0, including a final partial batch, and invokes 130130 before the final 12FD90 call.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1403beec0]",
+        "evidence.json#functions[addr=0x1403c6aa0]"
+      ],
+      "Limitations": "This body proves direct call and submission order, not worker completion or thread exclusion: 12FDB0, 130130, 12FD90, and 3BF4E0 are opaque here. A name resembling a wait or the last call is not used as proof of a safe copy point.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1403beec0]",
+          "normalized": "evidence.json#functions[addr=0x1403beec0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1403c6aa0]",
+          "normalized": "evidence.json#functions[addr=0x1403c6aa0]",
+          "archiveMember": null
+        }
+      ]
+    }
+  ],
+  "sourceContract": "evidence.zip",
+  "writerList": "evidence.zip",
+  "limitations": [
+    "No native game execution or product changes.",
+    "Four fresh bodies include two rejected displacement-only matches. Reused bodies are not new function discoveries.",
+    "A finite list of verified writes is not all-writer closure or a production synchronization design.",
+    "Current IDA direct xrefs are bounded to the captured session; missing code xrefs do not prove a function dead.",
+    "Candidate scan covers only 70 local inventory functions and selected displacements, excluding stack/RIP bases. It is neither a binary-wide nor semantic writer search."
+  ],
+  "archivedAttachments": {
+    "sourceContract": {
+      "originalPath": "source-witness.json",
+      "archive": "evidence.zip",
+      "member": "study/source-witness.json"
+    },
+    "writerList": {
+      "originalPath": "writer-boundaries.json",
+      "archive": "evidence.zip",
+      "member": "study/writer-boundaries.json"
+    }
+  },
+  "study": "motion-controller-write-boundaries-20261013",
+  "archive": "evidence.zip",
+  "provenance": "provenance.json",
+  "completeSemanticAnalysis": false
+}

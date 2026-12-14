@@ -1,0 +1,147 @@
+{
+  "scope": "M_EX500 reinforcement/effect12 original resource and allocator closure; no product changes",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "findings": [
+    {
+      "id": "m500-effect12-resource",
+      "status": "original-bound",
+      "finding": "Effect12 selects package row17, group262368, subindex0, binding60, flags0x245, sound-1, no optional matrix or secondary binding.",
+      "evidence": [
+        "pax-model.json",
+        "retail-witnesses.json"
+      ],
+      "modPossibility": "Extend the existing owned reinforcement to M_EX500 once admission/lifetime blockers are closed."
+    },
+    {
+      "id": "pax-program-fixup",
+      "status": "original-bound-model",
+      "finding": "46 lookup rows resolve to39 program layouts across M500/M950; all selected descriptor +32 initializers are NULL. Later callback slots remain separate.",
+      "evidence": [
+        "pax-model.json",
+        "world-verification.json"
+      ],
+      "modPossibility": "Exact loaded-resource guard respecting native pointer/relative-offset fixups."
+    },
+    {
+      "id": "effect12-startup-allocation",
+      "status": "observed-static",
+      "finding": "Outer allocations88+120; pool requests208+72 consume224+96 with alignment/header.",
+      "evidence": [
+        "world-verification.json",
+        "pool-model.json"
+      ],
+      "limit": "Not a reservation or complete effect lifetime bound."
+    },
+    {
+      "id": "fragmentation-and-toctou",
+      "status": "synthetic-counterexamples",
+      "finding": "Equal free sums can reject224-byte allocation; an intervening16-byte request can invalidate successful startup simulation.",
+      "evidence": [
+        "pool-model.json"
+      ],
+      "limit": "521 semantic model checks; no original native execution."
+    },
+    {
+      "id": "effect12-later-birth-null",
+      "status": "original-bound-static",
+      "finding": "Three initially due particles request408/444/444;4AFF20 NULL result reaches byte[0x9C] write. Startup success does not protect later birth.",
+      "evidence": [
+        "world-verification.json",
+        "pax-model.json"
+      ],
+      "modPossibility": "Any scoped effect/reinforcement guard must cover deferred particle allocations too."
+    },
+    {
+      "id": "effect-pool-serialization",
+      "status": "unresolved",
+      "finding": "No allocator-local lock in4AF240. Field-scheduler registration of binding updates does not prove exclusivity of all pool users.",
+      "evidence": [
+        "../xrefs/0x1404AF240.json",
+        "../xrefs/0x142B0EC08.json",
+        "world-verification.json"
+      ],
+      "required": "Prove common serialized execution or design a separately reviewed owned reservation/failure path covering later allocations."
+    },
+    {
+      "id": "native-effect-ownership",
+      "status": "reused-prior-evidence",
+      "finding": "Actor128 owns context/workers and native actor destruction reaches2C5730 cleanup. This is not new and does not justify direct destructor calls or ownerless effects.",
+      "evidence": [
+        "artifacts/rea-next-20261102/world/native-proof.json"
+      ]
+    }
+  ],
+  "verification": {
+    "recordedFunctions": 11,
+    "heads": 924,
+    "paxAssets": 2,
+    "paxRecords": 46,
+    "selectedPrograms": 39,
+    "fullM500RetailWitnesses": 3,
+    "allocatorModelChecks": 521
+  },
+  "sources": [
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1402BD510.json",
+      "evidenceId": "ev_b2415e9feb763c9680ebfe8a0471668b886ba7b5b89bcdb74ffe92cd5e4c60da",
+      "sha256": "921e32ee364b76aafc6638fcce2c2d2fb1030b88d3494f18dc75fc89d249477c"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1402C5F70.json",
+      "evidenceId": "ev_10c8cf90de5b2775ead6c8d66e949a5f8ea359e620d7cd2729cb91e75368c943",
+      "sha256": "997d539518f91aabdd6a4308dbed8cbbed96c68280454432878e3f08c7ee369d"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1402BEC80.json",
+      "evidenceId": "ev_f550d584e505c9465dbdd238d4914f1b37a26977d5bc235f371409ed308904f8",
+      "sha256": "c678d2dd4a52537b7510beb303b93a527952187653b4c6358689e3ca3826a36a"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1402C3470.json",
+      "evidenceId": "ev_8783ab9b1bf812cc3c1285140965b5027634f2be76c2e8596288151674cd0a1b",
+      "sha256": "ed128c1cdbb5fa097a544e23e241f55f6325a10d26607700705fddf08ea6e377"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1404B1600.json",
+      "evidenceId": "ev_9c12eca246d14b0bacd7fa384cd85fe45bcfd3111801d58f7dfe148ec8a1606d",
+      "sha256": "e8d990ba1506743102ecefe2559a480ccb8f180f8a1f3fd1e87b85bfaf2d66f4"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1402C54B0.json",
+      "evidenceId": "ev_0e2a33820c989098fab32e82bcf4c7d47a7720c14b4e30b099c42e82df0b9e00",
+      "sha256": "70e1f173305bc0b60bb19050d52ef0d3cf069ccc3a383934a756e6258877c4c0"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1404B06D0.json",
+      "evidenceId": "ev_ffd2f2a88be3967cd260544ae3a8bc47a223feb7b03bbf00bc97839009f56501",
+      "sha256": "e4b2710761b7911a1f9b50112f40ebf0d34222a43462b66e071089196bf77294"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1402C2020.json",
+      "evidenceId": "ev_56b5db0870fd6ec83115203375c7b95bbb0c33b1a77f648a3de89dec3a574f6b",
+      "sha256": "b25e12f197f7753617f8f8202100e8888ef79b5ef5e975d431f3641940dba2fd"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1404AF240.json",
+      "evidenceId": "ev_9c5cf83aa42ed67ee606bfea9dd5a87fbb1821c1f17e60b342f7ff419f0f868c",
+      "sha256": "64d8e97ed9c5345cc440ba91efc0a18352300d662a0324d7ea9453bf435ff0a9"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1402C4330.json",
+      "evidenceId": "ev_0c1b13fded0c18f56f94f307f33a72af0ec2502decbe100630639c69013771f7",
+      "sha256": "38315f8ce937e294b72dc924fb1d5abadfeb7e383fbcf196e381ebfafe2a7466"
+    },
+    {
+      "path": "artifacts/rea-round29-20261102/functions/0x1404AFF20.json",
+      "evidenceId": "ev_31db2be5be36f02ecfa94f9027c792caeb47678e40342163ab22dac76f2e3d95",
+      "sha256": "fe761ba3845ecfefb047f07c8da5c2a0e16cef675c745fd4fd8c7a74bf07bc71"
+    }
+  ],
+  "remaining": [
+    "Runtime rig/bone60 guard",
+    "Known resource fixup-aware runtime match",
+    "Atomic admission/reservation against all relevant heap writers",
+    "Deferred particle birth/descriptor callback allocation and cleanup failure contract"
+  ],
+  "productAdmission": "Not enabled; no always-rejecting placeholder added"
+}

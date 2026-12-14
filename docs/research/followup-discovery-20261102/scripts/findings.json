@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "date": "2026-11-02",
+  "status": "research_only_not_implemented_not_live_tested",
+  "report": "docs/research/followup-discovery-20261102/scripts/report.txt",
+  "reproduceFrom": "C:\\Users\\shinz\\source\\repos\\KH2Trainer",
+  "commands": [
+    "py -3 artifacts/rea-followup-20261102/scripts/inspect_actions.py",
+    "py -3 artifacts/rea-followup-20261102/scripts/verify_actions.py"
+  ],
+  "outputs": [
+    "artifacts/rea-followup-20261102/scripts/action-structure.json",
+    "artifacts/rea-followup-20261102/scripts/B_AL100_1ST.listing.txt",
+    "artifacts/rea-followup-20261102/scripts/B_NM000.listing.txt",
+    "artifacts/rea-followup-20261102/scripts/M_EX950.listing.txt",
+    "artifacts/rea-followup-20261102/scripts/verification.json"
+  ],
+  "findings": [
+    {
+      "id": "enemy_named_signal_stagger",
+      "candidate": "Coordinated counterattacks and a pending-signal training display",
+      "asset": "obj/M_EX950.mdlx",
+      "scriptSha256": "f61b62b071083703df86a59ae2754a591bb4584f8cf389c0d7af2bd64ca6efd4",
+      "scriptPCs": [4938, 4947, 4991, 8155, 8164, 8167, 8184, 10349, 10203, 10457],
+      "nativeRVAs": ["0x431F70", "0x3CE980", "0x41DC40", "0x42F960", "0x3CACD0", "0x3C9D40", "0x3CA550", "0x3CA950", "0x42B5D0", "0x42C7D0", "0x3CAA90"],
+      "closed": [
+        "Hit classification gate and random Float32(0.8) branch; not HP percentage",
+        "64-slot producer, silent saturation, distributed single pending cell per actor",
+        "30 scales random native-delay units; no distributor distance check",
+        "Native delta countdown, matching-name registry lookup, record+20 callback",
+        "M_EX950 callback excludes its own origin and requests priority200 mode_revenge",
+        "Native priority/lock filtering and immediate replacement clears existing queue",
+        "Current mode selects brush/dice/card action family, then next-mode randomness and mode_battle queue"
+      ],
+      "openForImplementation": [
+        "Sender and recipient actor/wrapper generations across delayed callbacks",
+        "Ownership and cancellation without clearing unrelated native signals",
+        "Observable request correlation, delivery and refund semantics",
+        "Resource/phase and cleanup contracts for each selected attack family"
+      ]
+    },
+    {
+      "id": "boss_fear_retreat_drill",
+      "candidate": "Specific reaction and retreat training",
+      "asset": "obj/B_AL100_1ST.mdlx",
+      "scriptSha256": "00d0855fa822685005de4b30904b05432f4c961b8d6de6bdaf624d71bc479ece",
+      "scriptPCs": [1942, 1951, 2010, 2105, 2123, 2129, 2135, 6597, 6704, 7570, 7772, 7846],
+      "nativeRVAs": ["0x432170", "0x42F7D0", "0x431030", "0x4310B0", "0x431C90", "0x3D4120", "0x3D4960", "0x42B320", "0x42B480", "0x42B440"],
+      "closed": [
+        "Alive and above HP-floor gate; motion202/203/204 exclusions; hit-parameter byte9 equals2",
+        "Separate native recoil write before immediate fear and queued move_back",
+        "Fear motion221, native end observation, yield loops and movement side path",
+        "Retreat20 native-time units, speed from own work, target-relative movement and exit conditions"
+      ],
+      "openForImplementation": [
+        "Current boss phase and loaded motion resources",
+        "Precise semantics and cancellation of auxiliary wait predicates",
+        "Real hit lifetime for natural reaction mode; no fabricated hit pointer",
+        "Separate admission, child start and normal completion receipts"
+      ]
+    },
+    {
+      "id": "arena_escape_return_phase",
+      "candidate": "Arena phase training with all dependent actors",
+      "asset": "obj/B_NM000.mdlx",
+      "scriptSha256": "1aeb8d922565a70786dcc7dfb8b0b06410d8fe737d385f5cfcd9438e37f926e3",
+      "scriptPCs": [1559, 1564, 1665, 1783, 1789, 5170, 6739, 7053],
+      "nativeRVAs": ["0x42F350", "0x42F390", "0x42BA50", "0x3BA720"],
+      "closed": [
+        "Phase-gated3600 native timer or HP-floor trigger",
+        "STATUS and phase operations before action pair",
+        "Native Actor288 mask0x2D set/clear path with conditional clear admission",
+        "Dependent wrapper at+128 receives move_return; three wrappers at+192/+208/+224 receive lift_all_red",
+        "No registered exit callback for either action"
+      ],
+      "openForImplementation": [
+        "Complete arena helper and STATUS-writer effects",
+        "Every dependent actor/wrapper/VM and motion resource",
+        "Semantically valid phase cancellation and restoration",
+        "Mission progression effects"
+      ],
+      "rejectedShortcut": "Generic teleport or temporary arbitrary-boss Twitch action"
+    },
+    {
+      "id": "action_lifecycle_completion",
+      "candidate": "Truthful progress receipts for future named-action controls",
+      "nativeRVAs": ["0x3CA0E0", "0x42E220", "0x3CAE60", "0x3CAB00", "0x3CA2C0", "0x3CAD00", "0x3CAEC0", "0x3CA550", "0x3E1C80"],
+      "closed": [
+        "Native-proven registration entry, exit, signal and auxiliary callback offsets",
+        "Immediate replacement runs exit cleanup and clears queue",
+        "15 usable queue entries; consume only at zero current priority",
+        "ChildVM ended and no children, no intervening dispatch, then cleanup and priority zero"
+      ],
+      "limit": "Queue consumption is not visible attack completion. Registration does not prove loaded resources or safe phase."
+    }
+  ],
+  "coverageLimit": "REA procedure.body.available=false. Independently decoded reported instruction heads and completed pages do not prove exhaustive native body/transitive coverage.",
+  "nativeVerification": {"captures": 33, "instructionHeads": 1075, "gapsBetweenReportedHeads": 0},
+  "liveValidation": false,
+  "productChanges": false
+}

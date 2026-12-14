@@ -2,7 +2,7 @@ using KH2Trainer.Core;
 
 namespace KH2Trainer.Twitch;
 
-/// <summary>Published guard mode (slot 483). Lethal-only forwards every hit that leaves the character standing.</summary>
+/// <summary>Published guard mode (slot 500). Lethal-only forwards every hit that leaves the character standing.</summary>
 public enum DamageGuardMode { Off = 0, Full = 1, LethalOnly = 2 }
 
 /// <summary>Guard effectiveness, mode, owner and actor identity from one fresh native publication.</summary>
@@ -15,8 +15,8 @@ public readonly record struct DamageGuardSnapshot(bool Available, ActorMovementI
 
     public static DamageGuardSnapshot FromSnapshot(TrainerSnapshot snapshot, uint now)
     {
-        if (snapshot.ProtocolVersion != 4 || !GameplayState.HasFreshPublication(snapshot, now) || !snapshot.Supports(472) ||
-            !Integer(snapshot, 106, 1, out uint full) || !Integer(snapshot, 483, 2, out uint published) || !Integer(snapshot, 471, 2, out uint observer) ||
+        if (snapshot.ProtocolVersion != BridgeProtocol.Version || !GameplayState.HasFreshPublication(snapshot, now) || !snapshot.Supports(472) ||
+            !Integer(snapshot, 106, 1, out uint full) || !Integer(snapshot, 500, 2, out uint published) || !Integer(snapshot, 471, 2, out uint observer) ||
             !Integer(snapshot, 467, uint.MaxValue, out uint gl) || !Integer(snapshot, 468, uint.MaxValue, out uint gh) ||
             !Integer(snapshot, 469, uint.MaxValue, out uint bl) || !Integer(snapshot, 470, uint.MaxValue, out uint bh) ||
             !Integer(snapshot, 473, uint.MaxValue, out uint ol) || !Integer(snapshot, 474, uint.MaxValue, out uint oh)) return Unavailable;

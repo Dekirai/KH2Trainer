@@ -8,6 +8,25 @@ public interface IGameControl
     bool IsConnected { get; }
     bool SceneReady { get; }
     GameplayState Gameplay { get; }
+    ShortcutLoadout? Shortcuts => null;
+    ShortcutRoundSnapshot ShortcutRound => default;
+    MagicPlanner? Magic => null;
+    MovementGrowth? Growth => null;
+    MovementTraining? GrowthGoal => null;
+    EnemyExperience? EnemyForecast => null;
+    AccessoryAp? AccessoryGuide => null;
+    ElementScan? Elements => null;
+    // PublishedAbilities is the immutable last observation, safe to read at EventSub receipt.
+    AbilityLoadout? PublishedAbilities => null;
+    AbilityLoadout? Abilities => null;
+    TrainingGift? PublishedGift => null;
+    TrainingGift? CurrentGift => null;
+    TrainingState? Training => null;
+    WorldLevelField? WorldLevels => null;
+    BattleBonusField BattleBonusField => default;
+    MaterialField MaterialField => KH2Trainer.Core.MaterialField.Offline;
+    PartyGrowth? PartyProgress => null;
+    SoraProgress? LevelProgress => null;
     bool Supports(int capabilitySlot);
     bool TryRead(int valueSlot, out double value);
     /// <summary>Sends a trainer command. Throws when the bridge rejects it.</summary>
@@ -18,6 +37,19 @@ public interface IGameControl
     DamageGuardSnapshot DamageGuard => DamageGuardSnapshot.Unavailable;
     /// <summary>Command-table ownership and its independent bridge identity from one fresh publication.</summary>
     DriveRevertLockSnapshot DriveRevertLock => DriveRevertLockSnapshot.Unavailable;
+    /// <summary>Command restriction ownership, including a retained but currently ineffective lease.</summary>
+    CommandChallengeSnapshot CommandChallenge => CommandChallengeSnapshot.Unavailable;
+    CameraOrbitSnapshot CameraOrbit => CameraOrbitSnapshot.Unavailable;
+    ScreenSpinSnapshot ScreenSpin => ScreenSpinSnapshot.Unavailable;
+    ReinforcementSnapshot Reinforcements => ReinforcementSnapshot.Unavailable;
+    ContactWindowSnapshot ContactWindow => ContactWindowSnapshot.Unavailable;
+    MissionGaugePauseSnapshot MissionGaugePause => MissionGaugePauseSnapshot.Unavailable;
+    GummiDrainSnapshot GummiDrain => GummiDrainSnapshot.Unavailable;
+    TargetStasisSnapshot TargetStasis => TargetStasisSnapshot.Unavailable;
+    SidecarRouteSnapshot SidecarRoute => SidecarRouteSnapshot.Unavailable;
+    LaserBarrageSnapshot LaserBarrage(LaserBarrageKind kind) => LaserBarrageSnapshot.Unavailable;
+    MechanicsSnapshot Mechanics(MechanicKind kind) => MechanicsSnapshot.Unavailable;
+    NativeRequestSnapshot NativeRequest(NativeRequestKind kind) => NativeRequestSnapshot.Unavailable;
     /// <summary>Exact targeting pair captured together; older adapters fail closed.</summary>
     LockOnPairSnapshot LockOnPair => LockOnPairSnapshot.Unavailable;
     /// <summary>The bridge's developer-desktop status (2 hidden, 3 visible); -1 when an adapter cannot tell.</summary>
@@ -38,7 +70,11 @@ public interface IRedemptionSink
 
 /// <summary>A channel point redemption, or a local test run (IsTest) that never touches Twitch.</summary>
 public sealed record Redemption(string Id, string RewardKey, string UserName, string UserInput, DateTimeOffset RedeemedAt,
-    string TwitchRewardId = "", bool IsTest = false);
+    string TwitchRewardId = "", bool IsTest = false)
+{
+    internal TrainingGift? BoundGift { get; init; }
+    internal SupportOffer? BoundSupport { get; init; }
+}
 
 /// <summary>Looks up trainer features by catalog ID.</summary>
 public sealed class FeatureMap
@@ -93,6 +129,10 @@ public sealed class EffectDefinition
     public required int Cost { get; init; }
     /// <summary>0 for one-time effects.</summary>
     public int DurationSeconds { get; init; }
+    /// <summary>Native lifetime bound, also applied to settings and displayed reward duration.</summary>
+    public int MaxDurationSeconds { get; init; } = int.MaxValue;
+    /// <summary>False when the native effect has a fixed one-shot lifetime.</summary>
+    public bool CanExtend { get; init; } = true;
     /// <summary>0 when the effect has no adjustable amount.</summary>
     public int Amount { get; init; }
     public string AmountLabel { get; init; } = "";
@@ -151,7 +191,7 @@ public sealed class EffectDefinition
 /// and use a conditional value comparison at the end. Actor-bound movement and damage protection
 /// use separate native ownership contracts; ordinary scalar values have no actor-generation proof.
 /// </summary>
-public sealed class EffectContext
+public sealed partial class EffectContext
 {
     private sealed class OwnedValue(FeatureDefinition feature, double applied, double? original, bool restore, bool sustain, bool written)
     {
@@ -171,6 +211,7 @@ public sealed class EffectContext
     private DamageGuardEffectLease? damageGuardLease;
     private LockOnPairEffectLease? lockOnPairLease;
     private DriveRevertEffectLease? driveRevertLease;
+    private CommandChallengeEffectLease? commandChallengeLease;
 
     public EffectContext(EffectDefinition definition, Redemption redemption, int durationSeconds, int amount,
         IGameControl game, FeatureMap features, Random random, Func<TimeSpan, Task> delay)
@@ -198,6 +239,20 @@ public sealed class EffectContext
     /// <summary>The game is in a playable scene (not loading).</summary>
     public bool SceneReady => game.IsConnected && game.SceneReady;
     public GameplayState Gameplay => game.Gameplay;
+    public MagicPlanner? Magic => game.Magic;
+    public MovementGrowth? Growth => game.Growth;
+    public MovementTraining? GrowthGoal => game.GrowthGoal;
+    public EnemyExperience? EnemyForecast => game.EnemyForecast;
+    public AccessoryAp? AccessoryGuide => game.AccessoryGuide;
+    public ElementScan? Elements => game.Elements;
+    public TrainingGift? CurrentGift => game.CurrentGift;
+    public AbilityLoadout? Abilities => game.Abilities;
+    public TrainingState? Training => game.Training;
+    public WorldLevelField? WorldLevels => game.WorldLevels;
+    public BattleBonusField BattleBonusField => game.BattleBonusField;
+    public MaterialField MaterialField => game.MaterialField;
+    public PartyGrowth? PartyProgress => game.PartyProgress;
+    public SoraProgress? LevelProgress => game.LevelProgress;
     /// <summary>DevToolsProtocol.h Status::Visible.</summary>
     internal bool DeveloperDesktopVisible => game.BridgeStatus == 3;
 
@@ -237,10 +292,59 @@ public sealed class EffectContext
         return Readiness.Wait("Waiting for player control (" + blockers + ")");
     }
     /// <summary>Values this effect still has to put back because an earlier restore was rejected.</summary>
-    public bool HasPendingRestores => owned.Any(o => o.Restore) || movementLease?.PendingCleanup == true || damageGuardLease?.PendingCleanup == true || lockOnPairLease?.PendingCleanup == true || HasDriveRevertCleanup;
+    public bool HasPendingRestores => HasShortcutCleanup || owned.Any(o => o.Restore) || movementLease?.PendingCleanup == true || damageGuardLease?.PendingCleanup == true || lockOnPairLease?.PendingCleanup == true || HasDriveRevertCleanup || HasCommandChallengeCleanup || HasCameraOrbitCleanup || HasScreenSpinCleanup || HasReinforcementCleanup || HasNativeRequestCleanup || HasMechanicsCleanup || HasContactWindowCleanup || HasMissionGaugePauseCleanup || HasGummiDrainCleanup || HasTargetStasisCleanup || HasLaserBarrageCleanup;
     internal bool HasActorLease => movementLease != null || damageGuardLease != null;
     internal bool HasDriveRevertCleanup => driveRevertLease?.PendingCleanup == true;
-    internal bool HasDurableCleanup => HasActorLease || lockOnPairLease?.PendingCleanup == true || HasDriveRevertCleanup;
+    internal bool HasDurableCleanup => HasShortcutCleanup || HasActorLease || lockOnPairLease?.PendingCleanup == true || HasDriveRevertCleanup || HasCommandChallengeCleanup || HasCameraOrbitCleanup || HasScreenSpinCleanup || HasReinforcementCleanup || HasNativeRequestCleanup || HasMechanicsCleanup || HasContactWindowCleanup || HasMissionGaugePauseCleanup || HasGummiDrainCleanup || HasTargetStasisCleanup || HasLaserBarrageCleanup;
+    internal bool HasCommandChallengeLease => commandChallengeLease != null;
+    internal bool HasCommandChallengeCleanup => commandChallengeLease?.PendingCleanup == true;
+    internal Readiness CommandChallengeStartReadiness(EffectContext? releasing = null)
+    {
+        var native = CommandChallengeEffectLease.StartReadiness(game, releasing?.commandChallengeLease);
+        if (native.Kind != ReadinessKind.Ready) return native;
+        if (Read("player.form.id") != 0 || Read("drive.phase") != 0)
+            return Readiness.Wait("Waiting for base Sora without a Drive transition");
+        var revert = game.DriveRevertLock;
+        return revert.Available && revert.State == 0 ? Readiness.Ready :
+            Readiness.Wait("Waiting until the Twitch Drive Form and its Revert lock have ended");
+    }
+    internal Readiness CommandChallengeActiveReadiness => commandChallengeLease?.Readiness ?? Readiness.Wait("Waiting for a command restriction");
+    internal EffectProgress CommandChallengeProgress => commandChallengeLease?.ObserveProgress(Established) ?? EffectProgress.Running;
+    internal Readiness CommandChallengeFormReadiness
+    {
+        get
+        {
+            // A bridge without this capability cannot own a command challenge.
+            if (!game.Supports(501)) return Readiness.Ready;
+            var sample = game.CommandChallenge;
+            return sample.Available && sample.State == 0 ? Readiness.Ready :
+                Readiness.Wait("Waiting until the command restriction is released before starting a Drive Form");
+        }
+    }
+    internal Readiness CommandChallengeMpReadiness
+    {
+        get
+        {
+            if (!game.Supports(501)) return Readiness.Ready;
+            var sample = game.CommandChallenge;
+            return sample.Available && (sample.State == 0 || sample.Mode != CommandChallengeMode.Magic)
+                ? Readiness.Ready : Readiness.Wait("Waiting until the magic restriction is released");
+        }
+    }
+    internal async Task StartCommandChallengeAsync(CommandChallengeMode mode)
+    {
+        RequireControl();
+        commandChallengeLease = new(game, mode);
+        await commandChallengeLease.AcquireAsync();
+        if (!await WaitUntilAsync(commandChallengeLease.Confirm, TimeSpan.FromSeconds(2)))
+            throw new EffectDeferredException("The game has not confirmed this reward's effective command restriction.");
+    }
+    internal async Task ReleaseCommandChallengeAsync()
+    {
+        if (commandChallengeLease == null) return;
+        await commandChallengeLease.ReleaseAsync();
+        if (commandChallengeLease.Detail is { } detail) Detail = detail;
+    }
     internal Readiness DriveRevertStartReadiness(EffectContext? releasing = null) => DriveRevertEffectLease.StartReadiness(game, releasing?.driveRevertLease);
     internal Readiness DriveRevertActiveReadiness => driveRevertLease?.Readiness ?? Readiness.Wait("Waiting for a voluntary Revert lock");
     internal EffectProgress DriveRevertProgress => driveRevertLease?.ObserveProgress(Established) ?? EffectProgress.Running;
@@ -394,6 +498,30 @@ public sealed class EffectContext
     public async Task<int> RestoreAsync()
     {
         int failures = 0;
+        await CancelNativeRequestAsync();
+        if (HasNativeRequestCleanup) failures++;
+        await ReleaseCameraOrbitAsync();
+        if (HasCameraOrbitCleanup) failures++;
+        await ReleaseTargetStasisAsync();
+        if (HasTargetStasisCleanup) failures++;
+        await ReleaseLaserBarrageAsync();
+        if (HasLaserBarrageCleanup) failures++;
+        await ReleaseGummiDrainAsync();
+        if (HasGummiDrainCleanup) failures++;
+        await ReleaseMissionGaugePauseAsync();
+        if (HasMissionGaugePauseCleanup) failures++;
+        await ReleaseContactWindowAsync();
+        if (HasContactWindowCleanup) failures++;
+        await ReleaseMechanicsAsync();
+        if (HasMechanicsCleanup) failures++;
+        await ReleaseScreenSpinAsync();
+        if (HasScreenSpinCleanup) failures++;
+        await ReleaseReinforcementAsync();
+        if (HasReinforcementCleanup) failures++;
+        await ReleaseShortcutAsync();
+        if (HasShortcutCleanup) failures++;
+        await ReleaseCommandChallengeAsync();
+        if (HasCommandChallengeCleanup) failures++;
         await ReleaseDriveRevertLockAsync();
         // A proven different bridge or owner invalidates this old form's timer restore.
         // Ordinary owner zero after release does not imply a replacement and still restores normally.

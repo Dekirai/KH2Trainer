@@ -1,0 +1,206 @@
+KH2-Kampfmechaniken: weitere Originalanalyse nach v0.12.26
+2026-11-02 — Forschung, keine neuen Trainerfunktionen implementiert
+
+Ergebnis und Abgrenzung
+
+Zwei bislang nicht angebotene Mechaniken sind jetzt von ihrem Schreiber bis zum
+nativen Verbraucher nachvollzogen: trefferabhängiger, abklingender Rückstoß sowie
+die getrennte Verwaltung von Angriffgruppen-Schutzfenstern und Wiederholtreffern.
+Zusätzlich ist die Auswahl unterschiedlicher Parameter für aufeinanderfolgende
+Treffer derselben Gruppe erschlossen. Das sind Kandidaten für neue Mods und
+Trainingsanzeigen, keine bereits freigegebenen Schalter.
+
+Der unveränderte Katalog enthält 456 Einträge. target.push/target.pull setzen den
+Einmalimpuls Actor+2648; target.replay_action wiederholt eine registrierte Aktion.
+HP-Guard, Revenge und Schadensfaktoren verändern andere Stufen. Keiner dieser
+Einträge steuert den hier untersuchten Rückstoßpuffer Actor+3364/+3376, das
+Trefferfenster Actor+3268 oder die vier Wiederholtreffer-Timer. Der Kataloghash,
+die nächsten vorhandenen Funktionen und die BDX-Deskriptoren stehen in der
+zugehörigen verification.json. Es werden keine 456 unabhängigen Mods behauptet.
+
+1. Trefferabhängigen Rückstoß verstärken, dämpfen oder umkehren
+
+Schreiber: BDX2:3 / 431C90 → 3D4120 → 3D4960.
+431C90 decodiert Wrapper+4 als Actor, Operand1 als Treffer-/Richtungsobjekt und
+übergibt Operand2 als Float in XMM2. Der Decompiler unterschlägt diesen Float
+in den beiden ersten Signaturen; das erfasste native Listing zeigt ihn ausdrücklich.
+3D4120 ruft den Schreiber auf und setzt anschließend Hit+24 Bit0. Die Funktion
+selbst startet keine Flinch-/Guardbreak-Animation und verursacht keine HP-Abnahme.
+
+3D4960 verlangt die native Zulassung 3BA190(Actor):
+  ((Actor+2488 Bit0 && !(Actor+288 Bit0) && !3DA520(Actor))
+    || Actor+1736 Bit0x08000000) && !(Actor+288 Bit0x80).
+Der Vergleich und das Verhalten der aufgerufenen Prädikate werden hier nicht
+mit unbelegten Figurennamen umbenannt. Die vorhandene Actor-Lebenszeitprüfung
+bleibt für einen späteren Hook zusätzlich notwendig.
+
+Bei negativem Scriptwert wird der Eingangsvektor mit -1 skaliert; der Betrag
+wird positiv gemacht. Die Richtung landet normalisiert bei Actor+3364.
+Bei vorhandenem STATUS wird dessen Float+456 zum Betrag addiert. Das Ergebnis
+wird mit 0.1 multipliziert und nach Actor+3376 geschrieben. Ein Scriptwert von
+0 bedeutet daher NICHT zwingend keinen Rückstoß. Ein unabhängiger Scriptzeuge
+des anderen Forschers benutzt tatsächlich 2:3 mit 0.0 vor fear/move_back;
+die sichtbare fear-Motion stammt dabei aus dem Script, nicht aus 3D4120.
+
+Verbraucher: 3D4570 → einziger gefundener Codecaller 3B8BE4 in 3B89A0.
+Das bereits vorhandene REA-Dossier zu 3B89A0 wurde wiederverwendet. Die
+normale Bewegungszusammenstellung addiert diesen Rückstoß nur bei
+Actor+1736 Bit1, außerhalb des Actor+292 Bit0x40-Sonderpfades; danach folgen
+die bereits untersuchten nativen Bewegungs-/Kollisionsschritte. Der daneben
+verarbeitete Actor+2648-Einmalimpuls ist ein separates Feld.
+
+Für endliche nichtnegative Stärke S und Nativtick T gilt in 3D4570:
+  S <= 0: Nullbewegung, Stärke bleibt stehen.
+  0 < S < 1: Nullbewegung und Stärke wird auf 0 gesetzt.
+  S >= 1: Richtungsbeitrag = Richtung * S * T;
+          nächste Stärke = S * pow(Float32(0.9), T).
+Die Decompileransicht zeigt scheinbar nur einen Vektoraufruf. Tatsächlich wird
+XMM1 vor 13FCC0 mit S*T belegt. Der ältere vollständig belegte Helper 13FCC0
+multipliziert alle vier Vektorkomponenten mit XMM1. Dies ist keine feste Distanz
+und keine sekundengenaue Dauer; Kollision, Sonderbewegung und die native Zeit-
+skalierung bleiben wirksam. Unterhalb der Schwelle von 1 endet der Beitrag.
+
+Mögliche Mods/Rewards: "Wuchtige Treffer" mit zeitweise stärkerem Rückstoß bei
+echten Treffern; "Standfest" mit geringerem Rückstoß ohne automatisch HP zu
+schützen; eine umgekehrte Trefferreaktion für geeignete Gegner. Ein Trainings-
+readout könnte verbleibende Stärke und den tatsächlichen Bewegungsbeitrag zeigen.
+Die bestehende Push/Pull-Aktion wäre dadurch nicht bloß umbenannt: ihr Impuls
+wird einmal addiert, während dieses System vom echten Treffer gespeist wird
+und über mehrere native Updates abklingt.
+
+Vor Implementierung offen: actor-/generationgebundener Hook an einer echten
+Treffergrenze, endliche begrenzte Multiplikation, Erhalt fremder Scriptaufrufe,
+Szenen-/Destruktor-/Reentranzvertrag und klare Gültigkeit der Bewegungspfade.
+STATUS+456 sollte nicht pauschal überschrieben werden: STATUS kann geteilt sein.
+Kein künstliches Hit-Objekt und keine geratenen Motionnummern sind nötig oder
+durch diese Forschung freigegeben. Keine Live-Distanz wurde gemessen.
+
+2. Verschiedene Angriffgruppen und wiederholte Treffer getrennt behandeln
+
+Actor+3224 ist eine eigene Trefferverwaltungsstruktur. ATTACK+60 verwendet
+dieselbe Struktur ebenfalls; beliebige Trefferlisten dürfen deshalb nicht als
+Actor interpretiert werden. Der erste DWORD ist ein codierter Owner, danach
+folgen ID-Bits, Gruppen-ID+36, Serienzähler+40, Floatfenster+44 und vier Paare
+aus Attack-ID/Floatzeit bei +48/+52, +56/+60, +64/+68 und +72/+76.
+
+3CF770 prüft für Parametertypen außerhalb 5/6:
+  - Ein bereits gesetztes Bit für ATTACK+32 sperrt diesen Treffer.
+  - Eine andere Gruppe ATTACK+36 sperrt bei positivem Fenster+44.
+  - Dieselbe Gruppe oder Gruppenwert255 passieren die zweite Prüfung.
+Die Parametertypen5/6 sind explizite Ausnahmen dieser Funktion. Im vorgelagerten
+3D2060 bleibt der reine ID-Bit-Test 3CF7D0 jedoch auch für diese Typen wirksam.
+Zusätzlich enthält 3D2060 globale, Ziel-/Owner-, Team-/Masken- und Zustands-
+bedingungen. Diese Untersuchung ist kein Nachweis eines beliebigen Friendly-
+Fire-Schalters und empfiehlt nicht, diese Bedingungen pauschal zu überspringen.
+
+Der Eintragserzeuger 3CF600 setzt sein Accept-Byte nur bei zulässiger Gruppe/ID
+oder der Typausnahme. Bei derselben Gruppe erhöht er den Serienzähler; beim
+Gruppenwechsel schreibt er den neuen Wert und setzt den Zähler auf0. Nur wenn
+der decodierte Owner Actor+1736 Bit2 besitzt, setzt er das Gruppenfenster auf
+30.0. Ein fehlender Owner oder dieses fehlende Bit ergibt keine solche Setzung.
+
+Die Bedeutung des Accept-Bytes ist bis zur HP-Verarbeitung geschlossen:
+3D23C0 ruft 3CF600 und den Hit-Erzeuger 3D12C0 auf. Ist das Accept-Byte0,
+setzt er Hit+24 mit OR3. Der im erfassten Bereich originalgeprüfte3D3BA0 führt
+den HP-Dispatch nur aus, wenn Hit+24 Bit1 zuvor NICHT gesetzt ist. Damit ist
+die blockierte HP-Verarbeitung konkret belegt. Andere Effekte, Script-Events
+oder schon ausgeführte Kontaktlogik werden dadurch nicht nachträglich entfernt.
+"Völlige Unverwundbarkeit" wäre eine falsche Beschreibung.
+
+3CF230 läuft über die globale registrierte Liste; 3CF4B0 bearbeitet eine einzelne
+Struktur. Beide verringern das positive Gruppenfenster um Float717480, außer
+wenn ein vorhandener Owner 3D4880 erfüllt. Dieses Prädikat bedeutet exakt:
+Motionobjekt Actor+344 vorhanden und Motion-ID Actor+384 im Bereich10..39.
+Es wird hier nicht als unspezifischer "Kampf läuft"-Zustand ausgegeben. Die
+Zahl30 ist native Zeit, nicht30Sekunden. Bei Tick1 entsprechen30 Einheiten
+30 zulässigen Updates; Bewegungsskalierung und der genannte Zustand ändern das.
+
+Getrennte Wiederholungstimer: Hat der von3EB230 gewählte Parameter ein nichtnull
+WORD+38, speichert3CF600 die Attack-ID und diesen Wert als Float im ersten freien
+der vier Timerplätze. Das ID-Bit wird unabhängig davon gesetzt. Bei positiver
+abgelaufener Timerzeit löschen3CF230/4B0 das zugehörige ID-Bit und leeren den
+Platz. Diese vier Timer laufen auch dann weiter, wenn das Gruppenfenster wegen
+Motion10..39 pausiert. Sind alle vier Plätze belegt, wird kein fünfter ergänzt.
+Eine laufende Attack-ID ohne belegten Timer kann außerdem durch3CF7F0 bei der
+nativen Attack-Destruktion freigegeben werden; das vorhandene3CFB10-Listing
+belegt den konkreten Aufruf. Weder alle Bits noch die ganze Struktur dürfen blind
+genullt werden, um vermeintlich eine Schutzphase zu beenden.
+
+Mögliche Mods/Rewards: ein zeitweise verlängertes oder verkürztes Fenster gegen
+andere Angriffgruppen; begrenzte Änderung der Wiederholrate langlebiger Angriffe;
+eine Diagnose "Warum traf dieser Angriff nicht erneut?" mit getrennten Anzeigen
+für Gruppenfenster, ID-Sperre und verbleibende Wiederholungstimer. Diese Systeme
+betreffen reale Hit-Admittierung und unterscheiden sich von Revenge und HP-Faktor.
+
+Vor Implementierung offen: genaue Owner-/Listenmitgliedschaft und zulässiger
+Attack-ID-Bereich, eigener Auftrags-/Generationsvertrag, native Threadgrenze und
+begrenzte Änderung nur des passenden bereits existierenden Timerplatzes. Ein
+Restore darf nach Ablauf/Platzreuse keinen anderen Angriff verlängern. Die
+Funktionen selbst führen keinen generischen Bereichstest für Attack-IDs aus.
+Nichtendliche Werte wären für neue Controls abzulehnen. Der Decompiler zeigt
+bei3CF770 >0 und bei3CF600 <=0, doch beide Listings benutzen COMISS/JBE.
+Bei maskierten FP-Ausnahmen nimmt auch NaN in beiden den zulassenden Zweig;
+eine allein aus dem Pseudocode abgeleitete NaN-Abweichung wäre falsch.
+
+3. Zusätzlicher Fund: native Varianten für aufeinanderfolgende Treffer
+
+3CF600 gibt 3EB230(AttackParam,Serienzähler) zurück. 3EB230 läuft in der geladenen
+48-Byte-Parametertabelle ab der Folgezeile weiter, solange WORD+2 und BYTE+1
+mit der Basiszeile übereinstimmen. BYTE+0 ist eine Zählerschwelle. BYTE+37=0
+lässt eine passende Folgezeile generell zu; ansonsten muss es
+((Zähler - Schwelle) & 1) + 1 entsprechen. Dadurch können Parameter ab einem
+bestimmten Treffer sowie abwechselnd ausgewählt werden. Das ist weder der
+Missionscombo-Zähler noch automatisch Soras sichtbare Combozahl.
+
+Ein späterer Treffer-Analyzer könnte anzeigen, welche native Parameterzeile
+ein Mehrfachangriff tatsächlich verwendet. Eine Mod für veränderte Folgen ist
+denkbar, würde aber mehrere Parameterwirkungen und Tabellenlebenszeiten berühren;
+sie ist weniger unmittelbar für eine Freigabe geeignet als eine reine Anzeige.
+Die Bedeutung aller48 Bytes und konkrete Gegner-/Waffentabellen sind hier
+nicht vollständig erschlossen. Keine erfundenen Attacknamen werden zugeordnet.
+
+Verworfene Abkürzungen und Nebenwirkungen
+
+BDX1:87/3B6670 führt in den vorhandenen Effektpfad2C6B30, nicht in einen belegten
+neuen universellen Stagger-Schalter. BDX2:1/3D3F50 wählt tatsächliche Motionen
+nach Trefferrichtung und verändert Bewegungsfelder; bei Actor+1736 Bit0x80
+ruft es zusätzlich3F8310(Actor,1) auf. Ohne Klärung aller Ressourcen-/Motion-
+und Folgeeffekte wird daraus kein künstlicher "kostenloser Stagger" abgeleitet.
+3CE980 ordnet mehrere Rohreaktionswerte den Klassen1/3/4 zu; Klassennamen wie
+Guardbreak oder Superarmor sind damit allein nicht belegt.
+
+Reproduzierbare Evidenz und Prüfgrenzen
+
+Original EXE SHA-256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Private REA-Ansicht:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+Der Dateivergleich bestätigt ausschließlich Unterschiede innerhalb der acht
+CLR-Verzeichnisbytes bei0x260; alle untersuchten Codebytes sind identisch.
+
+35 REA-Dossiers einschließlich2 wiederverwendeter Dossiers, 1.954 unabhängig
+aus dem Original decodierte gemeldete Instruktionsköpfe. Hinzu kommen drei
+vollständig byteverglichene ältere HP-Listingbereiche und der Vektorskalierungs-
+helper mit20 Originalbytes,7 Instruktionen und bestätigtem Pagination-Ende.
+Diese Zählung behauptet weder eine vollständige transitive Codeclosure noch
+eine vollständige Analyse der EXE. Der neue REA-Provider meldet vollständige
+Funktionsbereiche und direkte Callerbeziehungen nicht zuverlässig als eigene
+Facets; konkrete Calls wurden an den Assembly-Adressstellen geprüft.
+
+120 endliche Gate-Modellfälle verdeutlichen die getrennten Prüfungen. Kleine
+mathematische Rückstoßmodelle zeigen Schwelle und exponentielle Abnahme; sie
+verwenden Python-Double zur Illustration und sind keine emulierten Float32-
+Gameplaytests. Die NaN-Korrektur anhand COMISS/JBE ist explizit erfasst. Vollständige native
+Lebenszeit-, Hook- und Produktionstests wären erst bei einer Implementierung nötig.
+
+Reproduktion aus dem Repository:
+  py -3 artifacts/rea-followup-20261102/combat/inspect_hit_dispatch.py
+  py -3 artifacts/rea-followup-20261102/combat/find_hit_gate_consumers.py
+  py -3 artifacts/rea-followup-20261102/combat/verify_combat_findings.py
+  py -3 artifacts/rea-followup-20261102/combat/build_findings_ledger.py
+
+Neue Capture-Dateien: artifacts/rea-followup-20261102/functions/ und xrefs/.
+Eigene Studien/Modelle: artifacts/rea-followup-20261102/combat/.
+findings.json enthält die konkreten Evidence-IDs, Capturehashes und Restlücken.
+Kein Produktcode, Katalog, Releasepaket oder Save wurde geändert. Es gab keinen
+Spielstart, Prozesszugriff, sichtbaren UI-Test oder echten Twitch-Aufruf.

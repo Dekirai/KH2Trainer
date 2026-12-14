@@ -1,0 +1,40 @@
+<UserControl x:Class="KH2Trainer.MaterialSourcesView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
+ <StackPanel Margin="8,4,8,8">
+  <DockPanel Margin="0,0,0,6">
+   <ComboBox DockPanel.Dock="Right" Width="110" AutomationProperties.Name="Language" SelectedIndex="{Binding Language,Mode=TwoWay}">
+    <ComboBoxItem>Deutsch</ComboBoxItem><ComboBoxItem>English</ComboBoxItem>
+   </ComboBox>
+   <TextBlock Text="{Binding SearchLabel}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+  <TextBox Text="{Binding Query,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search materials"/>
+  <ComboBox Margin="0,6,0,0" ItemsSource="{Binding Choices}" IsSynchronizedWithCurrentItem="True" DisplayMemberPath="Name" AutomationProperties.Name="Select material"/>
+  <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap"/>
+  <WrapPanel Orientation="Horizontal" Margin="0,2,0,2">
+   <ComboBox MinWidth="120" Margin="0,0,14,4" SelectedIndex="{Binding SourceType,Mode=TwoWay}" AutomationProperties.Name="Source type">
+    <ComboBoxItem Content="{Binding SourceTypeLabels[0]}"/><ComboBoxItem Content="{Binding SourceTypeLabels[1]}"/>
+    <ComboBoxItem Content="{Binding SourceTypeLabels[2]}"/><ComboBoxItem Content="{Binding SourceTypeLabels[3]}"/>
+    <ComboBoxItem Content="{Binding SourceTypeLabels[4]}"/><ComboBoxItem Content="{Binding SourceTypeLabels[5]}"/>
+   </ComboBox>
+   <CheckBox Margin="0,0,14,4" VerticalAlignment="Center" Content="{Binding CurrentWorldLabel}" ToolTip="{Binding CurrentWorldName}"
+             IsChecked="{Binding CurrentWorldOnly,Mode=TwoWay}" IsEnabled="{Binding HasCurrentWorld}" AutomationProperties.Name="Current world only"/>
+   <CheckBox Margin="0,0,0,4" VerticalAlignment="Center" Content="{Binding HideOpenedLabel}"
+             IsChecked="{Binding HideOpened,Mode=TwoWay}" IsEnabled="{Binding HasChestStatus}" AutomationProperties.Name="Hide opened chests"/>
+  </WrapPanel>
+  <TextBlock Text="{Binding EncounterNote}" Margin="0,2" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+  <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+  <ItemsControl ItemsSource="{Binding Rows}">
+   <ItemsControl.ItemTemplate><DataTemplate>
+    <Grid Margin="0,4,0,4">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <TextBlock Margin="0,0,10,0" Text="{Binding Kind}" Foreground="{DynamicResource MutedBrush}"/>
+     <StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+     </StackPanel>
+    </Grid>
+   </DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+ </StackPanel>
+</UserControl>

@@ -33,7 +33,8 @@ internal static class OverlayTests
         check(state.Active.Count == 1 && state.Active[0] is { Key: "fisheye", Viewers: "Alice" } && state.Active[0].Remaining > 0 && !state.Active[0].Image,
             "overlay: active effects with viewer and time; a non-image file is not offered");
         check(state.Queue.Count == 1 && state.Queue[0] is { Key: "tunnel-vision", Viewer: "Bob", Id: "b" }, "overlay: the queue shows who waits (keyed by redemption)");
-        check(state.Events.Count == 1 && state.Events[0].Text.StartsWith("Alice: ", StringComparison.Ordinal), "overlay: the toast names the viewer and effect");
+        check(state.Events.Count == 1 && !state.Events[0].WrapText && state.Events[0].Text.StartsWith("Alice: ", StringComparison.Ordinal),
+            "overlay: ordinary status toasts retain the compact viewer and effect title");
 
         await using var server = new OverlayServer(0, () => RewardResolver.Overlay(engine, settings), key => RewardResolver.ImagePath(key, settings));
         server.Start();

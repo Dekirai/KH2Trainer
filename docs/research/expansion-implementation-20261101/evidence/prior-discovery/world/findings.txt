@@ -1,0 +1,141 @@
+KH2: camera / world / minigame discovery, 2026-11-01
+Read-only subtask: no game process, injection, UI, Twitch or save actions.
+
+Scope and novelty
+The existing features.json and EffectCatalog.cs were checked. Camera focus/follow
+distance and mission combo are readouts, while free camera, camera roll, recenter,
+snap, map jump, room reload, spawn fields, position bookmark/return, field step,
+walk/run/fall/base-jump speed, Gummi charge/attack/bullet clearing already exist.
+These existing facilities are not counted as discoveries below.
+
+Fresh evidence is in ../functions/ and was supplied by the root REA session.
+It concerns a private native analysis view with only the PE COM descriptor header
+cleared. See ../input/provenance.json and world/original-verification.json. The source
+retail SHA256 is 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+This report does not treat raw decompiler parameter types as authoritative.
+Provider facets with unavailable caller/CFG/reference data remain unknown.
+Independent read-only verification compared all13 captured function spans (3042
+original body bytes), then used Capstone to match all670 original instruction
+addresses against the complete REA assembly pages. The full input hashes and
+the sole eight-byte COM directory transformation were independently checked.
+Three original float constants were also checked. This proves artifact and
+instruction-boundary consistency, not live feature behavior or all semantics.
+
+1. Target-centred orbit and radial dolly
+Fresh evidence: 0x14019D5A0, ev_c357afbb1d9d9fd600e61d32895ea5a91b0c896ccf6cc3bd1528a2e37faf06ec;
+0x14019DF80, ev_5416aa6874c2b42f7fbff62edef5f78a80f0e4ef668ac3838ff7a17321296b3e.
+Observed: 19D5A0 subtracts camera target+88 from eye+72. Axis0 rotates the
+XZ displacement with sin/cos and writes eye X/Z only; target stays unchanged.
+Axis1 constructs a rotation from a cross product with up+104 and writes the eye.
+19DF80 preserves incoming XMM1 at 19DFAF, adds constant623A80 (verified1.0), scales the
+eye-target vector, checks resulting length, then writes the reconstructed eye.
+Its pseudocode omits the incoming float argument; the assembly exposes it.
+The local radial result is target + (eye-target)*(1+fraction), with a native
+approximately1e-5 length threshold. Negative or extreme factors still need an
+external bound; the helper does not provide a camera collision query.
+Candidate: smooth orbit around the chosen focus, recordable camera paths, a
+short Twitch camera-orbit challenge or controlled dolly movement. This geometry
+differs from the current held-camera yaw/pitch, which pivots the target about eye.
+Implementation prerequisites: integrate with the held-camera task before the
+normal render rebuild, finite nondegenerate eye/target, explicit axis and angle
+bounds, correct camera-owner/bank and scene lease, cancellation on handoff.
+Do not claim native collision resolution from these local vector helpers.
+Do not claim a full photo mode while field-paused: field pause stops the normal
+field render path; an independent render design is still needed.
+
+2. Following camera distance and height profile
+Fresh evidence: 0x1401654D0, ev_b89fe8e506d874a0b72617db1a9aecf61c09a6f6fac38988f93de1cd6b9b6e3f;
+0x140164520, ev_a3d982c8f498564f81101c63a8acfb16cacea85c7491a227ad29c14aa97546d6.
+Observed: native zoom input changes controller+88 using input+44, step XMM2,
+controller+4 and multiplier8. The inward branch applies minimum+212, the outward
+branch maximum+216. 164520 consumes distance and computes desired eye height as
+targetY + 150 - (distance-minimum)^2 * coefficient+220. This is a nonlinear
+camera geometry dependency, not simply FOV magnification.
+Candidate: close/normal/wide FOLLOWING-camera presets; a zoom-pressure reward
+that retains the normal player-follow producer rather than freezing the eye.
+Implementation prerequisites: normal owner0/mode0 only, dynamic current preset
+bounds and initialization, finite distance/curve values, scheduling immediately
+before the one normal follow update. Existing follow-distance capability247 is
+read-only and recenter/snap does not provide a distance setter.
+Limit: the four fresh camera bodies alone do not prove complete obstacle handling
+or collision correctness for new distances. Ordinary follow collision is a
+required continuation check. Do not call the entire follow update an extra time.
+
+3. Mission combo intervention
+Fresh evidence: 0x1403FB250, ev_ce8ee4b021bff947441b066947a8168d669ef5ff66cd8fd442cd6f790346fcf3;
+0x1403FB910, ev_7e45f342ff30358e0d88e519148b27dfa681e1eebd8575f691f531214c157c0d.
+Observed: both wrappers use current mission availability and widget flag1 before
+selecting an88-byte object at mission+880 for index0. Add forwards ECX amount,
+XMM1 allowance (saved then forwarded in XMM2) and signed R8D index into3FA790.
+Reset routes the selected object to3FA860. Neither wrapper bounds the index.
+Fresh bodies: 0x1403FA790, ev_29d8c27507f0a5153eddee6a4d573eeca0b5ed93985f3bb21f8fa55e19cba8e7;
+0x1403FA860, ev_19943fd1afda384a4c40a4bb8c87c249ed6cafc2ff79ad2bbea962300574f835.
+3FA790 adds to current+56 with32-bit arithmetic, clamps against maximum+36
+and zero, and on a new peak writes+80 and calls3F9F20. A nonzero threshold+40
+can rise to the new peak. The requested float allowance is stored at+84.
+3FA860 has no calls: it clears allowance+84, writes current=min(maximum,0), and
+clears flag8. It leaves peak+80 untouched. With the existing nonnegative-maximum
+guard, this provides a specific current-combo break while retaining the record.
+Existing catalog479/480/481 only observes current, peak and expiry allowance.
+Candidate: mission-specific Combo Breaker, combo rescue and combo objectives.
+This COMBOCOUNTER is not Sora's normal combat combo chain. No particular minigame
+is promised until its script registration is observed.
+Implementation prerequisites: one registered descriptor with exact vtable/ID,
+active mission and lifetime, full native callback-resource eligibility, amount
+and expiry arithmetic bounds; only index0. No arbitrary widget pointer or write.
+The one-shot reset has a narrower effect than add because the reset body makes
+no native calls. Add still needs the full3F9F20 callback/HUD chain verified for
+the particular mission. This pass establishes no seconds conversion or safe
+continuously held combo shield.
+
+4. Gummi turbulence: lateral impulse plus spin
+Fresh evidence: 0x1401FD7E0, ev_6653fdaaef99c79d0b4d422ad81e5ae7fe486004b18b250cff49edb2d3b1aa07;
+0x140200CE0, ev_133ce5e1c83ea8438d7db9bfc7d2d31ee0225ab51ae21a226616548698450c1f.
+Observed: both reject player state+1496==5, transform and normalize a supplied
+direction, clear local Z, normalize again, and write direction+1112.1FD7E0 sets
+impulse+1504 from config+28 and duration+1508/+1512 from config+32, sets0x400,
+passes config+36 angle to200440 via XMM2, and requests vibration5.200CE0 uses
+attenuation helper1FF930 * config+40, duration+44, spin+48, mask0x800 and
+vibration3.1FD7E0 can also start protection timer+1500 and flag0x20.
+Candidate: Gummi crosswind/impact/short turbulence reward with actual ship
+motion and spin. This differs from existing repair, ammo, special attack and
+bullet-clearing rewards. No direct durability subtraction is in these bodies.
+Implementation prerequisites: live Gummi main player and orientation/scroll,
+correct config with positive finite duration, usable vibration resource,
+scheduler/game-thread context, bounded normalized direction and action rate.
+Prefer a one-shot native action, not a permanent rewrite of reaction fields.
+Fresh consumer bodies:
+0x1401FFE80, ev_f384f66aae3eaf16d7f7dc73d4d778c4e7b94d51a4967a1bf8f2a33cf3c3e5b9;
+0x140200440, ev_4f0c4ca6b8a5905eef075fb530b9d0e1d0731199a78085b591448d5e7f18e90e;
+0x14020FDC0, ev_482fb3107d021c34a658a78b1fc72ae590227af095669a02120bab94d42284a6.
+1FFE80 consumes only an initially positive remaining duration. It computes
+impulse=magnitude*(remaining/total), subtracts native154430 step, and on expiry
+zeros impulse and clears reaction/spin flags. A simultaneous reaction mask1C00
+and flag80 cancels bits through maskFFFFE37F. Later the same body combines
+ordinary lateral movement and reaction direction into a displacement. Initial
+zero/negative/NaN remaining duration skips the expiry branch entirely; it is
+not a safe way to request a no-op reaction or cleanly terminate one.
+200440 normalizes a direction, forms a cross product with native player-up,
+stores the spin axis+1144 and angle+1488, changes shared PRNG783CA0 via*69069,
+chooses angle sign and sets0x6000. This is a shared RNG side effect, not a
+deterministic trainer-private random direction.
+20FDC0 looks up BAR type47 occurrence3/5. It conditionally decodes a nonnull
+result, then unconditionally dereferences result+8 and calls19AE60. Missing
+vibration data is a concrete crash precondition, despite the apparent if-check.
+The caller's degree-to-radian float constant was independently verified.
+Limits: direct calls bypass collision callers' damage/rejection gates. The
+attenuation counter affects other movement too and is not a private strength
+control. Native154430 time units and the downstream vibration task lifetime
+still need their existing contracts applied. No arbitrary-strength or seconds
+guarantee is established; no game-runtime demonstration was performed.
+
+Rejected or deferred leads
+- MapJump/room reload and saved spawn selectors already exist. A boss-replay
+  preset is not proof of safe event rewind or a newly found encounter loader.
+- Tiny/Giant remains a valuable existing research lead, but a scalar write alone
+  is not a safe new discovery: Actor lifetime, writer ownership and the production
+  bound root-motion resource reader/transport remain material prerequisites.
+- Bank9 OBJ3D/camera helpers are a separate menu object renderer; they do not
+  establish a gameplay camera or justify bringing back the unwanted asset browser.
+- The render fog flag is per-primitive diagnostic state, not a proven weather API.
+- Field-step and speed/HP variants are existing mechanisms, not additional finds.

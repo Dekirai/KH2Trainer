@@ -90,18 +90,19 @@ void Fail(Error error, const wchar_t* message) {
     Publish(Failed, error, message);
 }
 
+bool ReadableProtection(const MEMORY_BASIC_INFORMATION& info) {
+    if (info.State != MEM_COMMIT || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS))) return false;
+    const DWORD protection = info.Protect & 0xFF;
+    return protection == PAGE_READONLY || protection == PAGE_READWRITE || protection == PAGE_WRITECOPY ||
+           protection == PAGE_EXECUTE_READ || protection == PAGE_EXECUTE_READWRITE || protection == PAGE_EXECUTE_WRITECOPY;
+}
 bool Readable(const void* address, SIZE_T count) {
     uintptr_t cursor = reinterpret_cast<uintptr_t>(address);
     if (!cursor || count > UINTPTR_MAX - cursor) return false;
     const uintptr_t end = cursor + count;
     while (cursor < end) {
         MEMORY_BASIC_INFORMATION info{};
-        if (!VirtualQuery(reinterpret_cast<void*>(cursor), &info, sizeof(info)) ||
-            info.State != MEM_COMMIT || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS))) return false;
-        const DWORD protection = info.Protect & 0xff;
-        if (protection != PAGE_READONLY && protection != PAGE_READWRITE &&
-            protection != PAGE_WRITECOPY && protection != PAGE_EXECUTE_READ &&
-            protection != PAGE_EXECUTE_READWRITE && protection != PAGE_EXECUTE_WRITECOPY) return false;
+        if (!VirtualQuery(reinterpret_cast<void*>(cursor), &info, sizeof(info)) || !ReadableProtection(info)) return false;
         const uintptr_t next = reinterpret_cast<uintptr_t>(info.BaseAddress) + info.RegionSize;
         if (next <= cursor) return false;
         cursor = next < end ? next : end;
@@ -315,6 +316,48 @@ bool PlayerHealthControlReady(const TrainerContext& c);
 #include "MissionEventFeatures.inl"
 #include "CameraExtraFeatures.inl"
 #include "GameplayStateSupport.inl"
+#include "AntiPointFeatures.inl"
+#include "MoogleCrateFeatures.inl"
+#include "PuzzleJournalFeatures.inl"
+#include "TreasureProgressSnapshot.inl"
+#include "FormTraining.inl"
+#include "TrainingGifts.inl"
+#include "SynthesisPlannerFeatures.inl"
+#include "WorldLevelSnapshot.inl"
+#include "BattleBonusSnapshot.inl"
+#include "MinigameJournalSnapshot.inl"
+#include "MerchantGuideFeatures.inl"
+#include "CommandChallengeFeatures.inl"
+#include "CombatExpansionFeatures.inl"
+#include "DiscoveryWorldFeatures.inl"
+#include "ScriptExpansionFeatures.inl"
+#include "ScreenSpinFeatures.inl"
+#include "ReinforcementFeatures.inl"
+#include "MechanicsAttackFeatures.inl"
+#include "MechanicsGiftFeatures.inl"
+#include "MechanicsCombatFeatures.inl"
+#include "GummiMechanicsFeatures.inl"
+#include "GummiRulesFeatures.inl"
+#include "MissionDriveRulesFeatures.inl"
+#include "MissionGaugePauseFeatures.inl"
+#include "OrbPullFeatures.inl"
+#include "GummiInputFeatures.inl"
+#include "LaserBarrageFeatures.inl"
+#include "SidecarRouteFeatures.inl"
+#include "JafarRouteSnapshot.inl"
+#include "PartyGateSnapshot.inl"
+#include "PartyLevelSnapshot.inl"
+#include "AbilityPlanner.inl"
+#include "MovementRankSnapshot.inl"
+#include "MagicPlanner.inl"
+#include "MagicPulse.inl"
+#include "ShortcutPlanner.inl"
+#include "ShortcutRound.inl"
+#include "EnemyExperience.inl"
+#include "AccessoryAp.inl"
+#include "ElementScan.inl"
+#include "TargetStasisFeatures.inl"
+#include "ContactWindowFeatures.inl"
 #include "MovementTransactionSupport.inl"
 static_assert(offsetof(SharedState,reservedBeforeSnapshot)==movement_tx::RequestOffset,"Typed movement IPC base");
 static_assert(movement_tx::ResponseOffset+sizeof(movement_tx::Response)<=offsetof(SharedState,snapshotSequence),"Typed movement IPC extent");
@@ -356,6 +399,23 @@ void ResetTrainerEffects(const TrainerContext& c) {
     CombatReset(c);
     CollisionReset(c);
     DriveReset(c);
+    shortcut_round::Reset();
+    CombatExpansionReset(c);
+    CommandChallengeReset(c);
+    DiscoveryWorldReset(c);
+    ScriptExpansionReset(c); ScreenSpinReset(c); ReinforcementReset(c);
+    ContactWindowReset(c);
+    GummiMechanicsReset(c);
+    RuntimeRulesReset(c);
+    MissionGaugePauseReset(c);
+    OrbPullReset(c);
+    GummiInputReset(c);
+    LaserBarrageReset(c);
+    SidecarRouteReset(c);
+    TargetStasisReset(c);
+    MechanicsCombatReset(c);
+    MechanicsGiftReset(c);
+    MechanicsAttackReset(c);
     GummiReset(c);
     MotionReset(c);
     MissionReset(c);
@@ -380,6 +440,25 @@ void BestEffortTrainerFailureReset() {
     __try { CombatReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     __try { CollisionReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     __try { DriveReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { shortcut_round::Reset(); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { CombatExpansionReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { CommandChallengeReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { DiscoveryWorldReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { ScriptExpansionReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { ScreenSpinReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { ReinforcementReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { ContactWindowReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { GummiMechanicsReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { RuntimeRulesReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { MissionGaugePauseReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { OrbPullReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { GummiInputReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { LaserBarrageReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { SidecarRouteReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { TargetStasisReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { MechanicsCombatReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { MechanicsGiftReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    __try { MechanicsAttackReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     __try { GummiReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     __try { MotionReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     __try { MissionReset(c); } __except (EXCEPTION_EXECUTE_HANDLER) {}
@@ -407,7 +486,12 @@ void TrainerFrame() {
     // never silently turn a previous actor token into a new actor's identity.
     if(actor_lifetime::Status()==actor_lifetime::Uninstalled && actor_movement::MovementReady(c,true))
         actor_lifetime::Install(c);
-    actor_lifetime::ObserveCurrent(c);
+    const uint64_t currentGeneration = actor_lifetime::ObserveCurrent(c);
+    training_gifts::Expire(c, g_hostExpired ? 0 : currentGeneration);
+    ability_planner::Expire(c, g_hostExpired ? 0 : currentGeneration);
+    magic_planner::Expire(c, g_hostExpired ? 0 : currentGeneration);
+    magic_pulse::Expire(c, g_hostExpired ? 0 : currentGeneration);
+    shortcut_planner::Expire(c, g_hostExpired ? 0 : currentGeneration);
     PlayerMaintainCollision();
     movement_tx::Tick(c,g_hostExpired);
     const LONG request = InterlockedCompareExchange(&g_shared->requestSequence, 0, 0);
@@ -440,12 +524,31 @@ void TrainerFrame() {
         else if (commandId == 1114) {
             ResetTrainerEffects(c);
             result = {0, L"Continuous effects disabled. Completed one-time changes remain applied."};
+        } else if (shortcut_planner::challengeRunning && (commandId == 1501 || commandId == 1502) && args[0] != 0) {
+            result={3,L"Finish the shortcut challenge before blocking commands."};
         } else if (commandId == 1112 || commandId == 1113) {
             InterlockedExchange(&g_shared->command, commandId == 1112 ? Show : Hide);
             result = {0, commandId == 1112 ? L"Developer menu requested; waiting for a playable scene if needed." : L"Developer menu hidden."};
+        } else if (commandId == 1000 + training_gifts::Drive || commandId == 1000 + training_gifts::Summon) {
+            training_gifts::Handle(c, gameplay_state::Inspect(c), currentGeneration, commandId - 1000, args, result);
+        } else if (commandId == 1000 + ability_planner::ActionSlot) {
+            ability_planner::Handle(c, gameplay_state::Inspect(c), currentGeneration, args, result);
+        } else if (commandId == 1000 + magic_pulse::Slot) {
+            magic_pulse::Handle(c, gameplay_state::Inspect(c), currentGeneration, args, result);
+        } else if (commandId == 1672 || commandId == 1674) {
+            shortcut_round::Handle(c,currentGeneration,commandId==1674,args,result);
+        } else if (commandId == 1000 + shortcut_planner::ActionSlot) {
+            shortcut_planner::Handle(c, gameplay_state::Inspect(c), currentGeneration, args, result);
+        } else if (commandId == 1000 + magic_planner::ActionSlot) {
+            magic_planner::Handle(c, gameplay_state::Inspect(c), currentGeneration, args, result);
+        } else if (commandId == 1000 + moogle_crate::ActionSlot) {
+            moogle_crate::Handle(c, gameplay_state::Inspect(c), args, result);
+        } else if (commandId == 1000 + anti_points::SetSlot || commandId == 1000 + anti_points::RaiseSlot ||
+                   commandId == 1000 + anti_points::ClearSlot || commandId == 1000 + final_unlock::BoostSlot) {
+            anti_points::Handle(c, gameplay_state::Inspect(c), commandId - 1000, args, result);
         } else if (commandId >= 1000 && commandId < 1000 + static_cast<LONG>(kValueCount)) {
             const unsigned slot = static_cast<unsigned>(commandId - 1000);
-            if (!ShortcutHandle(slot, args, result) && !PlayerHandle(c, slot, args, result) && !WorldHandle(c, slot, args, result) && !CombatHandle(c, slot, args, result) && !DamageTuningHandle(c, slot, args, result) && !ActorMovementHandle(c, slot, args, result) && !TargetingHandle(c, slot, args, result) && !CollisionHandle(c, slot, args, result) && !GummiProjectileHandle(c, slot, args, result) && !LootHandle(c, slot, args, result) && !DriveHandle(c, slot, args, result) && !GummiHandle(c, slot, args, result) && !GummiExtraHandle(c, slot, args, result) && !GummiEditorHandle(c, slot, args, result) && !DisplayHandle(c, slot, args, result) && !WindowDisplayHandle(c, slot, args, result) && !RendererAaHandle(c, slot, args, result) && !AudioRequestHandle(c, slot, args, result) && !AudioHandle(c, slot, args, result) && !MotionHandle(c, slot, args, result) && !RescueHandle(c, slot, args, result) && !MissionHandle(c, slot, args, result) && !MissionEventHandle(c, slot, args, result) && !CameraExtraHandle(c, slot, args, result))
+            if (!SidecarRouteHandle(c, slot, args, result) && !LaserBarrageHandle(c, slot, args, result) && !TargetStasisHandle(c, slot, args, result) && !OrbPullHandle(c, slot, args, result) && !GummiInputHandle(c, slot, args, result) && !MissionGaugePauseHandle(c, slot, args, result) && !RuntimeRulesHandle(c, slot, args, result) && !GummiMechanicsHandle(c, slot, args, result) && !ContactWindowHandle(c, slot, args, result) && !MechanicsGiftHandle(c, slot, args, result) && !MechanicsAttackHandle(c, slot, args, result) && !MechanicsCombatHandle(c, slot, args, result) && !CombatExpansionHandle(c, slot, args, result) && !DiscoveryWorldHandle(c, slot, args, result) && !ScriptExpansionHandle(c, slot, args, result) && !ScreenSpinHandle(c, slot, args, result) && !ReinforcementHandle(c, slot, args, result) && !CommandChallengeHandle(c, slot, args, result) && !ShortcutHandle(slot, args, result) && !PlayerHandle(c, slot, args, result) && !WorldHandle(c, slot, args, result) && !CombatHandle(c, slot, args, result) && !DamageTuningHandle(c, slot, args, result) && !ActorMovementHandle(c, slot, args, result) && !TargetingHandle(c, slot, args, result) && !CollisionHandle(c, slot, args, result) && !GummiProjectileHandle(c, slot, args, result) && !LootHandle(c, slot, args, result) && !DriveHandle(c, slot, args, result) && !GummiHandle(c, slot, args, result) && !GummiExtraHandle(c, slot, args, result) && !GummiEditorHandle(c, slot, args, result) && !DisplayHandle(c, slot, args, result) && !WindowDisplayHandle(c, slot, args, result) && !RendererAaHandle(c, slot, args, result) && !AudioRequestHandle(c, slot, args, result) && !AudioHandle(c, slot, args, result) && !MotionHandle(c, slot, args, result) && !RescueHandle(c, slot, args, result) && !MissionHandle(c, slot, args, result) && !MissionEventHandle(c, slot, args, result) && !CameraExtraHandle(c, slot, args, result))
                 ProgressionHandle(c, slot, args, result);
         }
         StringCchCopyW(g_shared->resultText, _countof(g_shared->resultText), result.text);
@@ -465,6 +568,23 @@ void TrainerFrame() {
     // Owned command-table cleanup must also retry after the host expires.
     // DriveTick independently gates every new native transition on a fresh host.
     DriveTick(c);
+    CommandChallengeTick(c);
+    shortcut_round::Tick(c,g_hostExpired ? 0 : currentGeneration);
+    CombatExpansionTick(c);
+    DiscoveryWorldTick(c);
+    ScriptExpansionTick(c); ScreenSpinTick(c); ReinforcementTick(c);
+    ContactWindowTick(c);
+    GummiMechanicsTick(c);
+    RuntimeRulesTick(c);
+    MissionGaugePauseTick(c);
+    OrbPullTick(c);
+    GummiInputTick(c);
+    LaserBarrageTick(c);
+    SidecarRouteTick(c);
+    TargetStasisTick(c);
+    MechanicsCombatTick(c);
+    MechanicsGiftTick(c);
+    MechanicsAttackTick(c);
     if (!g_hostExpired) {
         // A queued switch may start its second native transition in this tick.
         c = MakeTrainerContext();
@@ -496,19 +616,103 @@ void TrainerFrame() {
     WindowDisplayCapabilities();
     RendererAaCapabilities();
     GameplayStateCapabilities();
+    SupportCapability(anti_points::SetSlot); SupportCapability(anti_points::RaiseSlot); SupportCapability(anti_points::MissionFactorSlot);
+    SupportCapability(anti_points::ClearSlot);
+    for (unsigned slot=puzzle_journal::First; slot<=puzzle_journal::HintSlot; ++slot) SupportCapability(slot);
+    SupportCapability(form_training::FirstSlot); SupportCapability(form_training::SecondSlot);
+    SupportCapability(training_gifts::Drive); SupportCapability(training_gifts::Summon);
+    treasure_progress::Capabilities();
+    synthesis_planner::Capabilities();
+    party_levels::Capabilities();
+    ability_planner::Capabilities();
+    movement_ranks::Capabilities();
+    magic_planner::Capabilities();
+    SupportCapability(magic_pulse::Slot);
+    shortcut_planner::Capabilities();
+    shortcut_round::Capabilities();
+    world_level::Capabilities();
+    battle_bonus::Capabilities();
+    minigame_journal::Capabilities();
+    merchant_guide::Capabilities();
+    SupportCapability(moogle_crate::ActionSlot); SupportCapability(moogle_crate::MaskSlot);
+    SupportCapability(party_gate::AntiSlot); SupportCapability(party_gate::RescueSlot);
+    SupportCapability(final_unlock::AttemptsSlot); SupportCapability(final_unlock::ThresholdSlot); SupportCapability(final_unlock::BoostSlot);
+    CommandChallengeCapabilities();
+    CombatExpansionCapabilities();
+    DiscoveryWorldCapabilities();
+    ScriptExpansionCapabilities(); ScreenSpinCapabilities(); ReinforcementCapabilities();
+    ContactWindowCapabilities();
+    GummiMechanicsCapabilities();
+    RuntimeRulesCapabilities();
+    MissionGaugePauseCapabilities();
+    OrbPullCapabilities();
+    GummiInputCapabilities();
+    LaserBarrageCapabilities();
+    SidecarRouteCapabilities();
+    SupportCapability(jafar_route::SegmentSlot);
+    SupportCapability(jafar_route::TargetSlot);
+    SupportCapability(jafar_route::DirectionSlot);
+    TargetStasisCapabilities();
+    MechanicsCombatCapabilities();
+    MechanicsGiftCapabilities();
+    MechanicsAttackCapabilities();
     SupportCapability(112); SupportCapability(113); SupportCapability(114); SupportCapability(118);
     PlayerSnapshot(c); WorldSnapshot(c); ProgressionSnapshot(c); CombatSnapshot(c);
     DriveSnapshot(c); GummiSnapshot(c); RenderSnapshot(c);
     AudioSnapshot(c); AudioRequestSnapshot(c); MotionSnapshot(c);
     RescueSnapshot(c);
     MissionSnapshot(c); CameraExtraSnapshot(c);
-    DamageTuningSnapshot(c); DisplaySnapshot(c);
+    const auto xpTarget=DamageTuningSnapshot(c); DisplaySnapshot(c);
     ActorMovementSnapshot(c); LootSnapshot(c); GummiExtraSnapshot(c);
     TargetingSnapshot(c); CollisionSnapshot(c); GummiProjectileSnapshot(c);
     RendererDiagnosticsSnapshot(c); SpatialAudioSnapshot(c); GummiEditorSnapshot(c);
     WindowDisplaySnapshot(c);
     RendererAaSnapshot(c);
-    GameplayStateSnapshot(c);
+    const auto gameplay = GameplayStateSnapshot(c);
+    anti_points::Snapshot(c, gameplay);
+    party_gate::Snapshot(c, gameplay);
+    SupportCapability(enemy_exp::Slot);
+    enemy_exp::Snapshot(c, gameplay, xpTarget);
+    accessory_ap::Capabilities();
+    accessory_ap::Snapshot(c, gameplay);
+    SupportCapability(element_scan::Slot);
+    element_scan::Snapshot(c, gameplay, xpTarget);
+    moogle_crate::Snapshot(c, gameplay);
+    puzzle_journal::Snapshot(c);
+    training_gifts::Snapshot(c, gameplay);
+    treasure_progress::Snapshot(c, gameplay);
+    synthesis_planner::Snapshot(c, gameplay);
+    party_levels::Snapshot(c, gameplay);
+    const uint64_t actionGeneration=gameplay.controllable && !g_hostExpired ? actor_lifetime::ObserveCurrent(c) : 0;
+    ability_planner::Snapshot(c, gameplay, actionGeneration);
+    movement_ranks::Snapshot(c, gameplay);
+    magic_planner::Reading spells{};
+    magic_planner::Snapshot(c, gameplay, actionGeneration, &spells);
+    magic_pulse::Snapshot(c, gameplay, actionGeneration, spells);
+    shortcut_planner::Reading shortcuts{};
+    shortcut_planner::Snapshot(c, gameplay, actionGeneration, spells, &shortcuts);
+    shortcut_round::Snapshot(c, gameplay, actionGeneration, shortcuts);
+    world_level::Snapshot(c, gameplay);
+    battle_bonus::Snapshot(c, gameplay);
+    minigame_journal::Snapshot(c, gameplay);
+    merchant_guide::Snapshot(c, gameplay);
+    CommandChallengeSnapshot(c);
+    CombatExpansionSnapshot(c);
+    DiscoveryWorldSnapshot(c);
+    ScriptExpansionSnapshot(c); ScreenSpinSnapshot(c); ReinforcementSnapshot(c);
+    ContactWindowSnapshot(c);
+    GummiMechanicsSnapshot(c);
+    RuntimeRulesSnapshot(c);
+    MissionGaugePauseSnapshot(c);
+    OrbPullSnapshot(c);
+    GummiInputSnapshot(c);
+    LaserBarrageSnapshot(c);
+    SidecarRouteSnapshot(c);
+    JafarRouteSnapshot(c);
+    TargetStasisSnapshot(c);
+    MechanicsCombatSnapshot(c);
+    MechanicsGiftSnapshot(c);
+    MechanicsAttackSnapshot(c);
     movement_tx::Snapshot(c);
     ShortcutSnapshot();
     // The host must not spend reward time using a snapshot left by a stalled game.
@@ -815,11 +1019,13 @@ intptr_t __fastcall HookedUpdate(void* app) {
         }
     }
     __except (LogFault(GetExceptionCode())) { /* Do not mask engine faults. */ }
+    ScriptExpansionBeginUpdate();
 #ifdef KH2DEV_PAYLOAD_TESTS
     const intptr_t result = g_testOriginalCallout(app);
 #else
     const intptr_t result = g_original(app);
 #endif
+    ScriptExpansionEndUpdate();
     __try { if (InterlockedCompareExchange(&g_hookReady, 0, 0)) OnFrame(app, result); }
     __except (LogFault(GetExceptionCode())) { /* Filter always continues search. */ }
     return result;

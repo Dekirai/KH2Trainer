@@ -22,6 +22,37 @@ $ErrorActionPreference = 'Stop'
 
 # ProductionSource/ProductionDefine: extra compile-only check of the shipping code path.
 $suites = @(
+    @{ Name = 'FormTrainingTests'; Libraries = @('user32.lib') }
+    @{ Name = 'PartyLevelTests'; Libraries = @('user32.lib') }
+    @{ Name = 'AbilityPlannerTests'; Libraries = @('user32.lib') }
+    @{ Name = 'MovementRankTests'; Libraries = @('user32.lib') }
+    @{ Name = 'MagicPlannerTests'; Libraries = @('user32.lib') }
+    @{ Name = 'MagicPulseTests'; Libraries = @('user32.lib') }
+    @{ Name = 'ShortcutPlannerTests'; Libraries = @('user32.lib') }
+    @{ Name = 'ShortcutRoundTests'; Libraries = @('user32.lib') }
+    @{ Name = 'WorldLevelTests'; Libraries = @('user32.lib') }
+    @{ Name = 'BattleBonusTests'; Libraries = @('user32.lib') }
+    @{ Name = 'MinigameJournalTests'; Libraries = @('user32.lib') }
+    @{ Name = 'MerchantGuideTests'; Libraries = @('user32.lib') }
+    @{ Name = 'TreasureProgressTests'; Libraries = @('user32.lib') }
+    @{ Name = 'SynthesisPlannerTests'; Libraries = @('user32.lib') }
+    @{ Name = 'PuzzleJournalTests'; Libraries = @('user32.lib') }
+    @{ Name = 'MoogleCrateTests'; Libraries = @('user32.lib') }
+    @{ Name = 'PartyGateTests'; Libraries = @('user32.lib') }
+    @{ Name = 'AntiPointTests'; Libraries = @('user32.lib') }
+    @{ Name = 'ContactWindowTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'ContactWindowRouterTests'; Libraries = @('user32.lib') }
+    @{ Name = 'GummiMechanicsTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'RuntimeRulesTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'TargetStasisTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'TargetStasisRouterTests'; Libraries = @('user32.lib') }
+    @{ Name = 'JafarRouteSnapshotTests'; Libraries = @('user32.lib') }
+    @{ Name = 'SidecarRouteTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'LaserBarrageTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'MissionGaugePauseTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'OrbPullTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'GummiInputTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'GummiInputRouterTests'; Libraries = @('user32.lib') }
     @{ Name = 'ActorLifetimeTests'; ProductionDefine = 'ACTOR_LIFETIME_PRODUCTION_COMPILE' }
     @{ Name = 'ActorContactDiagnosticsTests'; Libraries = @('user32.lib') }
     @{ Name = 'ActorMovementGuardTests' }
@@ -30,6 +61,19 @@ $suites = @(
     @{ Name = 'CameraExtraGuardTests' }
     @{ Name = 'CollisionGuardTests' }
     @{ Name = 'CombatGuardTests'; Libraries = @('user32.lib') }
+    @{ Name = 'CommandChallengeTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'DiscoveryWorldTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'CombatExpansionTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'ScriptExpansionTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'MechanicsAttackTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'MechanicsGiftTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'MechanicsCombatTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'ScreenSpinTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'ReinforcementTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'ReinforcementAdmissionTests'; Libraries = @('user32.lib'); ProductionSource = '../../src/KH2Trainer.Bridge/TrainerBridge.cpp' }
+    @{ Name = 'EnemyExperienceTests'; Libraries = @('user32.lib') }
+    @{ Name = 'AccessoryTests'; Libraries = @('user32.lib') }
+    @{ Name = 'ElementScanTests'; Libraries = @('user32.lib') }
     @{ Name = 'DamageTuningTests' }
     @{ Name = 'DisplayGuardTests'; ProductionSource = 'DisplayProductionCompile.cpp' }
     @{ Name = 'DriveGuardTests' }

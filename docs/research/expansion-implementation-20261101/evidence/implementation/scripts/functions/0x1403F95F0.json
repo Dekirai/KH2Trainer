@@ -1,0 +1,814 @@
+{
+  "evidence_id": "ev_c252725e47a6620e5f4d512d569394b062d3daaa8b3807f32b963537f8f78d39",
+  "subject": {
+    "name": "kh2-native-view.exe",
+    "digest": {
+      "sha256": "9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc"
+    },
+    "local_path": "C:\\Users\\shinz\\source\\repos\\KH2Trainer\\artifacts\\rea-expansion-20261101\\input\\kh2-native-view.exe",
+    "format": "pe",
+    "architecture": "x86_64"
+  },
+  "provider": {
+    "id": "ida",
+    "name": "IDA MCP adapter",
+    "version": "1"
+  },
+  "analysis_profile": {
+    "provider": {
+      "id": "ida",
+      "name": "IDA MCP adapter",
+      "version": "1"
+    },
+    "parameters": {
+      "version_scope": "rea-ida-adapter",
+      "engine_version": null,
+      "upstream_distribution_version": null,
+      "mode": "headless",
+      "compatibility_profile": "database-supervisor",
+      "database_revision": null,
+      "cache_policy": "live",
+      "registration_digest": "76066e29e7af2a15a27ac569d45dae2518a07b46cc72c21e5f105c8a3992c461"
+    },
+    "digest": "92f25f29c96f897fbb78beda1ad4c436199356d6acf9c84a9fadf52db08440de"
+  },
+  "predicate_type": "rea.analysis",
+  "operation": "analyze_function",
+  "parameters": {
+    "procedure": "0x1403F95F0"
+  },
+  "raw_result": {
+    "upstream": {
+      "name": "ida-pro-mcp",
+      "version": "1.0.0"
+    },
+    "metadata_before": {
+      "status": "ok",
+      "uptime_sec": 3065.233,
+      "idb_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe.i64",
+      "module": "kh2-native-view.exe",
+      "input_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe",
+      "imagebase": "0x140000000",
+      "auto_analysis_ready": true,
+      "hexrays_ready": true,
+      "strings_cache_ready": true,
+      "strings_cache_size": 14761
+    },
+    "metadata_after": {
+      "status": "ok",
+      "uptime_sec": 3065.48,
+      "idb_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe.i64",
+      "module": "kh2-native-view.exe",
+      "input_path": "C:\\Users\\shinz\\AppData\\Local\\Temp\\rea-ida-67eb2c656fe5708f3f8c15aee82b41e1\\kh2-native-view.exe",
+      "imagebase": "0x140000000",
+      "auto_analysis_ready": true,
+      "hexrays_ready": true,
+      "strings_cache_ready": true,
+      "strings_cache_size": 14761
+    },
+    "observations": [
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x1403F95F0"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x1403F95F0",
+            "fn": {
+              "addr": "0x1403f95f0",
+              "name": "sub_1403F95F0",
+              "size": "0x9f"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "disasm",
+        "arguments": {
+          "addr": "0x1403f95f0",
+          "offset": 0,
+          "max_instructions": 100,
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": {
+          "addr": "0x1403f95f0",
+          "asm": {
+            "name": "sub_1403F95F0",
+            "start_ea": "0x1403f95f0",
+            "segment": ".text",
+            "lines": [
+              {
+                "addr": "1403f95f0",
+                "instruction": "push rbx",
+                "label": "sub_1403F95F0"
+              },
+              {
+                "addr": "1403f95f2",
+                "instruction": "sub rsp, 130h"
+              },
+              {
+                "addr": "1403f95f9",
+                "instruction": "mov rax, cs:__security_cookie",
+                "refs": [
+                  {
+                    "addr": "0x1407591f8",
+                    "name": "__security_cookie"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9600",
+                "instruction": "xor rax, rsp"
+              },
+              {
+                "addr": "1403f9603",
+                "instruction": "mov [rsp+138h+var_18], rax"
+              },
+              {
+                "addr": "1403f960b",
+                "instruction": "lea rdx, aProj; \"%PROJ%\"",
+                "refs": [
+                  {
+                    "addr": "0x1405c9de8",
+                    "name": "aProj",
+                    "string": "%PROJ%"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9612",
+                "instruction": "mov rbx, rcx"
+              },
+              {
+                "addr": "1403f9615",
+                "instruction": "call strstr",
+                "refs": [
+                  {
+                    "addr": "0x140471a4e",
+                    "name": "strstr"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f961a",
+                "instruction": "test rax, rax"
+              },
+              {
+                "addr": "1403f961d",
+                "instruction": "jz short loc_1403F9623",
+                "refs": [
+                  {
+                    "addr": "0x1403f9623",
+                    "name": "loc_1403F9623"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f961f",
+                "instruction": "xor eax, eax"
+              },
+              {
+                "addr": "1403f9621",
+                "instruction": "jmp short loc_1403F9676",
+                "refs": [
+                  {
+                    "addr": "0x1403f9676",
+                    "name": "loc_1403F9676"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9623",
+                "instruction": "mov r9, rbx",
+                "label": "loc_1403F9623"
+              },
+              {
+                "addr": "1403f9626",
+                "instruction": "lea r8, aDummyString; \"dummy_string\"",
+                "refs": [
+                  {
+                    "addr": "0x142bd4340",
+                    "name": "aDummyString",
+                    "string": "dummy_string"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f962d",
+                "instruction": "lea rdx, aSS_0; \"%s/%s\"",
+                "refs": [
+                  {
+                    "addr": "0x140585a54",
+                    "name": "aSS_0",
+                    "string": "%s/%s"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9634",
+                "instruction": "lea rcx, [rsp+138h+Buffer]; Buffer",
+                "comments": [
+                  "Buffer"
+                ]
+              },
+              {
+                "addr": "1403f9639",
+                "instruction": "call sub_14007C540",
+                "refs": [
+                  {
+                    "addr": "0x14007c540",
+                    "name": "sub_14007C540"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f963e",
+                "instruction": "mov rcx, cs:qword_14079CFC0",
+                "refs": [
+                  {
+                    "addr": "0x14079cfc0",
+                    "name": "qword_14079CFC0"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9645",
+                "instruction": "call sub_1400FDDC0",
+                "refs": [
+                  {
+                    "addr": "0x1400fddc0",
+                    "name": "sub_1400FDDC0"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f964a",
+                "instruction": "call cs:__imp_clock",
+                "refs": [
+                  {
+                    "addr": "0x14057bb58",
+                    "name": "__imp_clock"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9650",
+                "instruction": "mov rcx, cs:qword_14079CFC0",
+                "refs": [
+                  {
+                    "addr": "0x14079cfc0",
+                    "name": "qword_14079CFC0"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9657",
+                "instruction": "lea rdx, [rsp+138h+Buffer]"
+              },
+              {
+                "addr": "1403f965c",
+                "instruction": "xor r8d, r8d"
+              },
+              {
+                "addr": "1403f965f",
+                "instruction": "call sub_1401063D0",
+                "refs": [
+                  {
+                    "addr": "0x1401063d0",
+                    "name": "sub_1401063D0"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9664",
+                "instruction": "mov rcx, cs:qword_14079CFC0",
+                "refs": [
+                  {
+                    "addr": "0x14079cfc0",
+                    "name": "qword_14079CFC0"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f966b",
+                "instruction": "movsxd rbx, eax"
+              },
+              {
+                "addr": "1403f966e",
+                "instruction": "call sub_1400FDCB0",
+                "refs": [
+                  {
+                    "addr": "0x1400fdcb0",
+                    "name": "sub_1400FDCB0"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9673",
+                "instruction": "mov rax, rbx"
+              },
+              {
+                "addr": "1403f9676",
+                "instruction": "mov rcx, [rsp+138h+var_18]",
+                "label": "loc_1403F9676"
+              },
+              {
+                "addr": "1403f967e",
+                "instruction": "xor rcx, rsp; StackCookie",
+                "comments": [
+                  "StackCookie"
+                ]
+              },
+              {
+                "addr": "1403f9681",
+                "instruction": "call __security_check_cookie",
+                "refs": [
+                  {
+                    "addr": "0x140439a60",
+                    "name": "__security_check_cookie"
+                  }
+                ]
+              },
+              {
+                "addr": "1403f9686",
+                "instruction": "add rsp, 130h"
+              },
+              {
+                "addr": "1403f968d",
+                "instruction": "pop rbx"
+              },
+              {
+                "addr": "1403f968e",
+                "instruction": "retn"
+              }
+            ],
+            "stack_frame": [
+              {
+                "name": "Buffer",
+                "offset": "0x20",
+                "size": "0x1",
+                "type": "char"
+              },
+              {
+                "name": "var_18",
+                "offset": "0x120",
+                "size": "0x8",
+                "type": "_QWORD"
+              },
+              {
+                "name": "__return_address",
+                "offset": "0x138",
+                "size": "0x8",
+                "type": "_UNKNOWN *"
+              }
+            ],
+            "return_type": "__int64",
+            "arguments": [
+              {
+                "name": "arg0",
+                "type": "_QWORD"
+              }
+            ]
+          },
+          "instruction_count": 34,
+          "total_instructions": null,
+          "cursor": {
+            "done": true
+          }
+        }
+      },
+      {
+        "tool": "decompile",
+        "arguments": {
+          "addr": "0x1403f95f0",
+          "offset": 0,
+          "max_lines": 100,
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": {
+          "addr": "0x1403f95f0",
+          "code": "__int64 __fastcall sub_1403F95F0(const char *a1)\n{\n  __int64 v2; // rbx\n  char Buffer[256]; // [rsp+20h] [rbp-118h] BYREF\n\n  if ( strstr(a1, \"%PROJ%\") ) /*0x1403f9615*/\n    return 0; /*0x1403f961f*/\n  sub_14007C540(Buffer, \"%s/%s\"); /*0x1403f9639*/\n  sub_1400FDDC0(qword_14079CFC0); /*0x1403f9645*/\n  clock(); /*0x1403f964a*/\n  v2 = (int)sub_1401063D0(qword_14079CFC0, Buffer, 0); /*0x1403f966b*/\n  sub_1400FDCB0(qword_14079CFC0); /*0x1403f966e*/\n  return v2; /*0x1403f9676*/\n}",
+          "line_count": 14,
+          "total_lines": 14,
+          "truncated": false,
+          "cursor": {
+            "done": true
+          },
+          "refs": [
+            {
+              "addr": "0x140471a4e",
+              "name": "strstr"
+            },
+            {
+              "addr": "0x1405c9de8",
+              "name": "aProj",
+              "string": "%PROJ%"
+            },
+            {
+              "addr": "0x14007c540",
+              "name": "sub_14007C540"
+            },
+            {
+              "addr": "0x140585a54",
+              "name": "aSS_0",
+              "string": "%s/%s"
+            },
+            {
+              "addr": "0x1400fddc0",
+              "name": "sub_1400FDDC0"
+            },
+            {
+              "addr": "0x14079cfc0",
+              "name": "qword_14079CFC0"
+            },
+            {
+              "addr": "0x14057bb58",
+              "name": "__imp_clock"
+            },
+            {
+              "addr": "0x1401063d0",
+              "name": "sub_1401063D0"
+            },
+            {
+              "addr": "0x1400fdcb0",
+              "name": "sub_1400FDCB0"
+            }
+          ]
+        }
+      },
+      {
+        "tool": "callees",
+        "arguments": {
+          "addrs": [
+            "0x1403f95f0"
+          ],
+          "limit": 500,
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "addr": "0x1403f95f0",
+            "callees": [
+              {
+                "addr": "0x140471a4e",
+                "name": "strstr",
+                "type": "internal"
+              },
+              {
+                "addr": "0x14007c540",
+                "name": "sub_14007C540",
+                "type": "internal"
+              },
+              {
+                "addr": "0x1400fddc0",
+                "name": "sub_1400FDDC0",
+                "type": "internal"
+              },
+              {
+                "addr": "0x14057bb58",
+                "name": "__imp_clock",
+                "type": "external"
+              },
+              {
+                "addr": "0x1401063d0",
+                "name": "sub_1401063D0",
+                "type": "internal"
+              },
+              {
+                "addr": "0x1400fdcb0",
+                "name": "sub_1400FDCB0",
+                "type": "internal"
+              },
+              {
+                "addr": "0x140439a60",
+                "name": "__security_check_cookie",
+                "type": "internal"
+              }
+            ],
+            "more": false
+          }
+        ]
+      },
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x140471a4e"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x140471a4e",
+            "fn": {
+              "addr": "0x140471a4e",
+              "name": "strstr",
+              "size": "0x6"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x14007c540"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x14007c540",
+            "fn": {
+              "addr": "0x14007c540",
+              "name": "sub_14007C540",
+              "size": "0x5e"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x1400fddc0"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x1400fddc0",
+            "fn": {
+              "addr": "0x1400fddc0",
+              "name": "sub_1400FDDC0",
+              "size": "0x10"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x1401063d0"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x1401063d0",
+            "fn": {
+              "addr": "0x1401063d0",
+              "name": "sub_1401063D0",
+              "size": "0x69"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x1400fdcb0"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x1400fdcb0",
+            "fn": {
+              "addr": "0x1400fdcb0",
+              "name": "sub_1400FDCB0",
+              "size": "0x29"
+            },
+            "error": null
+          }
+        ]
+      },
+      {
+        "tool": "lookup_funcs",
+        "arguments": {
+          "queries": [
+            "0x140439a60"
+          ],
+          "database": "rea-eabd77cd-d872-4dec-b50b-1edf492f86f3"
+        },
+        "result": [
+          {
+            "query": "0x140439a60",
+            "fn": {
+              "addr": "0x140439a60",
+              "name": "__security_check_cookie",
+              "size": "0x21"
+            },
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  "normalized_result": {
+    "procedure": {
+      "address": "0x1403f95f0",
+      "name": "sub_1403F95F0",
+      "classification": null,
+      "body": {
+        "available": false,
+        "reason": "IDA MCP does not report complete function body ranges."
+      },
+      "signature": "__int64 sub_1403F95F0(_QWORD arg0)",
+      "locals": []
+    },
+    "pseudocode": "__int64 __fastcall sub_1403F95F0(const char *a1)\n{\n  __int64 v2; // rbx\n  char Buffer[256]; // [rsp+20h] [rbp-118h] BYREF\n\n  if ( strstr(a1, \"%PROJ%\") ) /*0x1403f9615*/\n    return 0; /*0x1403f961f*/\n  sub_14007C540(Buffer, \"%s/%s\"); /*0x1403f9639*/\n  sub_1400FDDC0(qword_14079CFC0); /*0x1403f9645*/\n  clock(); /*0x1403f964a*/\n  v2 = (int)sub_1401063D0(qword_14079CFC0, Buffer, 0); /*0x1403f966b*/\n  sub_1400FDCB0(qword_14079CFC0); /*0x1403f966e*/\n  return v2; /*0x1403f9676*/\n}",
+    "assembly": [
+      "0x1403f95f0: push rbx",
+      "0x1403f95f2: sub rsp, 130h",
+      "0x1403f95f9: mov rax, cs:__security_cookie",
+      "0x1403f9600: xor rax, rsp",
+      "0x1403f9603: mov [rsp+138h+var_18], rax",
+      "0x1403f960b: lea rdx, aProj; \"%PROJ%\"",
+      "0x1403f9612: mov rbx, rcx",
+      "0x1403f9615: call strstr",
+      "0x1403f961a: test rax, rax",
+      "0x1403f961d: jz short loc_1403F9623",
+      "0x1403f961f: xor eax, eax",
+      "0x1403f9621: jmp short loc_1403F9676",
+      "0x1403f9623: mov r9, rbx",
+      "0x1403f9626: lea r8, aDummyString; \"dummy_string\"",
+      "0x1403f962d: lea rdx, aSS_0; \"%s/%s\"",
+      "0x1403f9634: lea rcx, [rsp+138h+Buffer]; Buffer",
+      "0x1403f9639: call sub_14007C540",
+      "0x1403f963e: mov rcx, cs:qword_14079CFC0",
+      "0x1403f9645: call sub_1400FDDC0",
+      "0x1403f964a: call cs:__imp_clock",
+      "0x1403f9650: mov rcx, cs:qword_14079CFC0",
+      "0x1403f9657: lea rdx, [rsp+138h+Buffer]",
+      "0x1403f965c: xor r8d, r8d",
+      "0x1403f965f: call sub_1401063D0",
+      "0x1403f9664: mov rcx, cs:qword_14079CFC0",
+      "0x1403f966b: movsxd rbx, eax",
+      "0x1403f966e: call sub_1400FDCB0",
+      "0x1403f9673: mov rax, rbx",
+      "0x1403f9676: mov rcx, [rsp+138h+var_18]",
+      "0x1403f967e: xor rcx, rsp; StackCookie",
+      "0x1403f9681: call __security_check_cookie",
+      "0x1403f9686: add rsp, 130h",
+      "0x1403f968d: pop rbx",
+      "0x1403f968e: retn"
+    ],
+    "comments": [],
+    "callers": [],
+    "callees": [
+      {
+        "address": "0x14057bb58",
+        "name": "__imp_clock",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      },
+      {
+        "address": "0x140471a4e",
+        "name": "strstr",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      },
+      {
+        "address": "0x14007c540",
+        "name": "sub_14007C540",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      },
+      {
+        "address": "0x1400fddc0",
+        "name": "sub_1400FDDC0",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      },
+      {
+        "address": "0x1401063d0",
+        "name": "sub_1401063D0",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      },
+      {
+        "address": "0x1400fdcb0",
+        "name": "sub_1400FDCB0",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      },
+      {
+        "address": "0x140439a60",
+        "name": "__security_check_cookie",
+        "classification": null,
+        "body": {
+          "available": false,
+          "reason": "IDA MCP does not report complete function body ranges."
+        }
+      }
+    ],
+    "incoming_references": [],
+    "outgoing_references": [],
+    "referenced_strings": [],
+    "referenced_names": [],
+    "basic_blocks": [],
+    "native_api": null,
+    "native_value_flow": null,
+    "facet_availability": {
+      "pseudocode": {
+        "available": true
+      },
+      "assembly": {
+        "available": true
+      },
+      "comments": {
+        "available": false,
+        "reason": "IDA adapter does not expose typed comments."
+      },
+      "callers": {
+        "available": false,
+        "reason": "Upstream xrefs do not establish direct caller relationships."
+      },
+      "callees": {
+        "available": true
+      },
+      "references": {
+        "available": false,
+        "reason": "IDA adapter does not expose typed reference edges."
+      },
+      "strings_names": {
+        "available": false,
+        "reason": "IDA adapter does not expose function-referenced strings and names."
+      },
+      "cfg": {
+        "available": false,
+        "reason": "IDA adapter does not expose basic blocks."
+      }
+    },
+    "limitations": [
+      "Provider version identifies the REA IDA adapter. IDA engine and upstream distribution versions are unknown unless separately observed; MCP serverInfo is reported independently.",
+      "Results describe the current IDA analysis database. Input identity does not prove an unmodified database; patches, annotations, analysis completeness, and database revision remain unknown.",
+      "Live results are never replayed from analysis snapshots. Target checks before and after a request do not provide an atomic lock against external GUI changes.",
+      "Caller cancellation drains the in-flight MCP request before cleanup; it does not prove that IDA engine work was interrupted.",
+      "Headless workers are released through the upstream database lifecycle. Abrupt termination of REA, its proxy, or the supervisor cannot prove worker cleanup; inspect upstream inventory after an interrupted process.",
+      "Complete function body ranges, typed references, unresolved indirect calls, referenced data, and basic blocks are unavailable in this adapter. Empty unsupported dossier facets are unknown, not observed absence.",
+      "Upstream xrefs classify references as code or data, without proving call edges. Direct callers are unavailable in this profile.",
+      "Stack frame records are not evidence of source locals. Rendered comments do not identify regular versus inline origin."
+    ]
+  },
+  "confidence": "observed",
+  "authority": "shipped-artifact",
+  "environment": null,
+  "limitations": [
+    "Provider version identifies the REA IDA adapter. IDA engine and upstream distribution versions are unknown unless separately observed; MCP serverInfo is reported independently.",
+    "Results describe the current IDA analysis database. Input identity does not prove an unmodified database; patches, annotations, analysis completeness, and database revision remain unknown.",
+    "Live results are never replayed from analysis snapshots. Target checks before and after a request do not provide an atomic lock against external GUI changes.",
+    "Caller cancellation drains the in-flight MCP request before cleanup; it does not prove that IDA engine work was interrupted.",
+    "Headless workers are released through the upstream database lifecycle. Abrupt termination of REA, its proxy, or the supervisor cannot prove worker cleanup; inspect upstream inventory after an interrupted process.",
+    "Complete function body ranges, typed references, unresolved indirect calls, referenced data, and basic blocks are unavailable in this adapter. Empty unsupported dossier facets are unknown, not observed absence.",
+    "Upstream xrefs classify references as code or data, without proving call edges. Direct callers are unavailable in this profile."
+  ],
+  "relationship_coverage": {
+    "status": "unknown",
+    "reason": "Callers: Upstream xrefs do not establish direct caller relationships.",
+    "limited_directions": [
+      "callers"
+    ]
+  },
+  "locations": [
+    {
+      "kind": "artifact-path",
+      "path": "C:\\Users\\shinz\\source\\repos\\KH2Trainer\\artifacts\\rea-expansion-20261101\\input\\kh2-native-view.exe"
+    },
+    {
+      "kind": "address",
+      "address": "0x1403f95f0"
+    }
+  ],
+  "evidence_links": []
+}

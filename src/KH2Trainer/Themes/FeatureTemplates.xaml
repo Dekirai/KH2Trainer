@@ -42,6 +42,15 @@
  </DataTemplate>
 
  <!-- A control row: name | live value | input | apply button or switch. -->
+ <DataTemplate x:Key="ShortcutPickerTemplate"><local:ShortcutPickerView/></DataTemplate>
+ <DataTemplate x:Key="MagicPickerTemplate">
+  <StackPanel Margin="4,8,0,0">
+   <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected,Mode=TwoWay}" DisplayMemberPath="Label"
+             IsSynchronizedWithCurrentItem="False" MaxDropDownHeight="260" AutomationProperties.Name="MP action"
+             IsEnabled="{Binding HasItems,RelativeSource={RelativeSource Self}}"/>
+   <TextBlock Text="{Binding Hint}" Style="{StaticResource Text.Small}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+  </StackPanel>
+ </DataTemplate>
  <DataTemplate x:Key="FeatureControlTemplate" DataType="{x:Type local:FeatureVm}">
   <!-- The outer border draws the inset separator; the inner one is the rounded hover highlight. -->
   <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="14,0">
@@ -88,6 +97,51 @@
     <CheckBox Grid.Column="4" Style="{StaticResource Switch}" IsChecked="{Binding ToggleValue}" IsEnabled="{Binding CanToggle}" Margin="12,0,0,0" VerticalAlignment="Center"
               Visibility="{Binding IsToggle,Converter={StaticResource BoolVisibility}}" AutomationProperties.Name="{Binding Name}"/>
 
+    <ContentControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Focusable="False" HorizontalContentAlignment="Stretch">
+     <ContentControl.Style>
+      <Style TargetType="ContentControl">
+       <Setter Property="Visibility" Value="Collapsed"/>
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding Id}" Value="shortcuts.edit">
+         <Setter Property="Visibility" Value="Visible"/>
+         <Setter Property="Content" Value="{Binding ShortcutPicker}"/>
+         <Setter Property="ContentTemplate" Value="{StaticResource ShortcutPickerTemplate}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Id}" Value="shortcuts.challenge">
+         <Setter Property="Visibility" Value="Visible"/>
+         <Setter Property="Content" Value="{Binding ShortcutPicker}"/>
+         <Setter Property="ContentTemplate" Value="{StaticResource ShortcutPickerTemplate}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Id}" Value="magic.rule">
+         <Setter Property="Visibility" Value="Visible"/>
+         <Setter Property="Content" Value="{Binding MagicPicker}"/>
+         <Setter Property="ContentTemplate" Value="{StaticResource MagicPickerTemplate}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Id}" Value="magic.pulse">
+         <Setter Property="Visibility" Value="Visible"/>
+         <Setter Property="Content" Value="{Binding MagicPicker}"/>
+         <Setter Property="ContentTemplate" Value="{StaticResource MagicPickerTemplate}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Id}" Value="player.support_activate">
+         <Setter Property="Visibility" Value="Visible"/>
+         <Setter Property="Content" Value="{Binding SupportPicker}"/>
+         <Setter Property="ContentTemplate">
+          <Setter.Value>
+           <DataTemplate>
+            <StackPanel Margin="4,8,0,0">
+             <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected,Mode=TwoWay}" DisplayMemberPath="Label"
+                       IsSynchronizedWithCurrentItem="False" MaxDropDownHeight="300" AutomationProperties.Name="Support copy"
+                       IsEnabled="{Binding HasItems,RelativeSource={RelativeSource Self}}"/>
+             <TextBlock Text="{Binding Hint}" Style="{StaticResource Text.Small}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+           </DataTemplate>
+          </Setter.Value>
+         </Setter>
+        </DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </ContentControl.Style>
+    </ContentControl>
     <ItemsControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ItemsSource="{Binding Arguments}" ItemTemplate="{StaticResource ArgumentTemplate}" Margin="4,10,0,0"
                   Visibility="{Binding HasArguments,Converter={StaticResource BoolVisibility}}" Focusable="False">
      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -104,6 +158,41 @@
  </DataTemplate>
 
  <!-- A readout: label and live value on one line. -->
+ <DataTemplate x:Key="MinigameJournalTemplate"><local:MinigameJournalView/></DataTemplate>
+ <DataTemplate x:Key="ShortcutLoadoutTemplate"><local:ShortcutLoadoutView/></DataTemplate>
+ <DataTemplate x:Key="ShortcutStatusTemplate">
+  <UniformGrid Columns="3" Margin="8,4,0,6" TextElement.Foreground="{DynamicResource TextBrush}">
+   <StackPanel>
+    <TextBlock Text="{Binding OwnerLabel}" Style="{StaticResource Text.Small}" TextWrapping="Wrap"/>
+    <TextBlock Text="{Binding Owner}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+   </StackPanel>
+   <StackPanel>
+    <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource Text.Small}" TextWrapping="Wrap"/>
+    <TextBlock Text="{Binding Mode}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+   </StackPanel>
+   <StackPanel>
+    <TextBlock Text="{Binding EffectLabel}" Style="{StaticResource Text.Small}" TextWrapping="Wrap"/>
+    <TextBlock Text="{Binding Effect}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+   </StackPanel>
+  </UniformGrid>
+ </DataTemplate>
+ <DataTemplate x:Key="MagicPlannerTemplate"><local:MagicPlannerView/></DataTemplate>
+ <DataTemplate x:Key="MovementGrowthTemplate"><local:MovementGrowthView/></DataTemplate>
+ <DataTemplate x:Key="AbilityPlannerTemplate"><local:AbilityPlannerView/></DataTemplate>
+ <DataTemplate x:Key="PartyLevelTemplate"><local:PartyLevelView/></DataTemplate>
+ <DataTemplate x:Key="LevelRoadmapTemplate"><local:LevelRoadmapView/></DataTemplate>
+ <DataTemplate x:Key="EnemyExperienceTemplate"><local:EnemyExperienceView/></DataTemplate>
+ <DataTemplate x:Key="AccessoryApTemplate"><local:AccessoryApView/></DataTemplate>
+ <DataTemplate x:Key="ElementScanTemplate"><local:ElementScanView/></DataTemplate>
+ <DataTemplate x:Key="FormTrainingTemplate"><local:FormTrainingView/></DataTemplate>
+ <DataTemplate x:Key="WorldLevelTemplate"><local:WorldLevelView/></DataTemplate>
+ <DataTemplate x:Key="BattleBonusTemplate"><local:BattleBonusView/></DataTemplate>
+ <DataTemplate x:Key="ChestChecklistTemplate"><local:ChestChecklistView/></DataTemplate>
+ <DataTemplate x:Key="MaterialSourcesTemplate"><local:MaterialSourcesView/></DataTemplate>
+ <DataTemplate x:Key="MerchantGuideTemplate"><local:MerchantGuideView/></DataTemplate>
+ <DataTemplate x:Key="SynthesisPlannerTemplate">
+  <local:SynthesisPlannerView/>
+ </DataTemplate>
  <DataTemplate x:Key="FeatureReadoutTemplate" DataType="{x:Type local:FeatureVm}">
   <Border x:Name="Tile" Background="Transparent" CornerRadius="6" Padding="2,5,10,5" ToolTip="{Binding ToolTipText}" ToolTipService.InitialShowDelay="400">
    <Grid>
@@ -115,9 +204,147 @@
      <TextBlock x:Name="FeatureDescription" Text="{Binding Description}" Style="{StaticResource Text.Small}" Foreground="{StaticResource DimBrush}" Margin="0,2,0,0" Visibility="{Binding ShowDescription,Converter={StaticResource BoolVisibility}}"/>
     </StackPanel>
     <TextBlock x:Name="FeatureLiveValue" Grid.Column="2" Text="{Binding LiveValue}" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+    <ContentPresenter x:Name="Planner" Grid.Row="1" Grid.ColumnSpan="3" Visibility="Collapsed"/>
    </Grid>
   </Border>
   <DataTemplate.Triggers>
+   <DataTrigger Binding="{Binding Id}" Value="synthesis.planner">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding RecipePlanner}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource SynthesisPlannerTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="journal.minigame_records">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Minigames}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource MinigameJournalTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="shortcuts.loadout">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Shortcuts}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource ShortcutLoadoutTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="shortcuts.owned">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Shortcuts}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource ShortcutStatusTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="magic.planner">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Magic}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource MagicPlannerTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="movement.growth">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Movement}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource MovementGrowthTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="player.ability_planner">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding AbilityPlanner}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource AbilityPlannerTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="party.next_levels">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding PartyPlanner}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource PartyLevelTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="player.level_roadmap">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding LevelRoadmap}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource LevelRoadmapTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="combat.enemy_exp">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding EnemyForecast}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource EnemyExperienceTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="player.accessory_ap">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding AccessoryGuide}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource AccessoryApTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="combat.element_scan">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Elements}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource ElementScanTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="form.training">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Training}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource FormTrainingTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="world.battle_levels">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding WorldLevels}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource WorldLevelTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="mission.battle_bonus">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding BattleBonus}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource BattleBonusTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="journal.material_chest_checklist">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding ChestChecklist}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource ChestChecklistTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="materials.sources">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding MaterialGuide}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource MaterialSourcesTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding Id}" Value="shops.guide">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Visibility" Value="Collapsed"/>
+    <Setter TargetName="Planner" Property="Visibility" Value="Visible"/>
+    <Setter TargetName="Planner" Property="Content" Value="{Binding Merchants}"/>
+    <Setter TargetName="Planner" Property="ContentTemplate" Value="{StaticResource MerchantGuideTemplate}"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding WrapLiveValue}" Value="True">
+    <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="Grid.Column" Value="1"/>
+    <Setter TargetName="FeatureLiveValue" Property="Grid.Row" Value="1"/>
+    <Setter TargetName="FeatureLiveValue" Property="Grid.ColumnSpan" Value="2"/>
+    <Setter TargetName="FeatureLiveValue" Property="MaxWidth" Value="Infinity"/>
+    <Setter TargetName="FeatureLiveValue" Property="HorizontalAlignment" Value="Left"/>
+    <Setter TargetName="FeatureLiveValue" Property="Margin" Value="2,8,10,0"/>
+    <Setter TargetName="FeatureLiveValue" Property="TextWrapping" Value="Wrap"/>
+    <Setter TargetName="FeatureLiveValue" Property="TextTrimming" Value="None"/>
+   </DataTrigger>
    <DataTrigger Binding="{Binding Id}" Value="audio.requests.gates">
     <Setter TargetName="FeatureReadoutText" Property="Grid.ColumnSpan" Value="2"/>
     <Setter TargetName="FeatureName" Property="TextWrapping" Value="Wrap"/>
@@ -150,7 +377,18 @@
     <TextBlock Text="LIVE VALUES" Style="{StaticResource Text.Overline}"/>
     <Border Style="{StaticResource Card}" Padding="8,6">
      <ItemsControl ItemsSource="{Binding Readouts}" ItemTemplate="{StaticResource FeatureReadoutTemplate}" Focusable="False">
-      <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:AdaptiveGrid MinColumnWidth="320" MaxColumns="3" ColumnSpacing="18"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate>
+       <local:AdaptiveGrid MinColumnWidth="320" ColumnSpacing="18">
+        <local:AdaptiveGrid.Style>
+         <Style TargetType="local:AdaptiveGrid">
+          <Setter Property="MaxColumns" Value="3"/>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding Title}" Value="Shortcuts"><Setter Property="MaxColumns" Value="1"/></DataTrigger>
+          </Style.Triggers>
+         </Style>
+        </local:AdaptiveGrid.Style>
+       </local:AdaptiveGrid>
+      </ItemsPanelTemplate></ItemsControl.ItemsPanel>
      </ItemsControl>
     </Border>
    </StackPanel>

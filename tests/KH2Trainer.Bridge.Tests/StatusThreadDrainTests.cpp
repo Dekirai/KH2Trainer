@@ -102,11 +102,24 @@ void RealCaptures() {
     Check(*reinterpret_cast<const uintptr_t*>(s.bytes+s.size-8)==hashSample,"snapshot owns unchanged bytes");
     Check(CaptureRemote(thread,id,teb,s,debt)==Capture::Complete && Inspect(s,realRoots)==Scan::Clear,
         "fresh full stack proves a live thread drained after root return");
+    HANDLE queryOnly=nullptr;
+    Check(DuplicateHandle(GetCurrentProcess(),thread,GetCurrentProcess(),&queryOnly,
+        THREAD_QUERY_INFORMATION|SYNCHRONIZE,FALSE,0)!=FALSE,"obtain query-only handle to the same test worker");
+    if(queryOnly) {
+        Check(GetThreadId(queryOnly)==id && WaitForSingleObject(queryOnly,0)==WAIT_TIMEOUT,
+            "restricted handle still identifies the live worker");
+        Check(CaptureRemote(queryOnly,id,teb,s,debt)==Capture::Unavailable && !debt.owed &&
+              !s.complete && Inspect(s,realRoots)==Scan::Unknown,
+            "unavailable capture of a live worker invalidates the previously clean snapshot");
+        CloseHandle(queryOnly);
+    }
     InterlockedExchange(&releaseOuter,1);
     if(WaitForSingleObject(thread,10000)!=WAIT_OBJECT_0){printf("FATAL own drained worker did not exit\n");ExitProcess(92);}
     Check(CaptureRemote(thread,id,teb,s,debt)==Capture::Exited && !s.complete,"signaled retained handle proves thread ended");
-    CloseHandle(thread);
-    Check(CaptureRemote(thread,id,teb,s,debt)==Capture::Unavailable,"closed handle cannot reuse old observation");
+    Check(CloseHandle(thread)!=FALSE,"release the retained exited worker");
+    thread=nullptr;
+    Check(CaptureRemote(thread,id,teb,s,debt)==Capture::Unavailable && !s.complete,
+        "an absent handle after release supplies no observation");
 
     thread=Start(id);if(!thread){s.Free();return;}
     const uintptr_t teb2=QueryTeb(query,thread,id);

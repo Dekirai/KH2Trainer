@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "targetRelease": "0.12.28",
+  "implementedMechanisms": [
+    {"mode": 1, "command": 1820, "name": "Native receiver group-window multiplier", "range": [0, 4], "requiresOwnerFlag4": true},
+    {"mode": 2, "command": 1821, "name": "Fresh native repeat-timer shortening", "percentRange": [25, 100], "minimumNativeUnits": 1},
+    {"mode": 3, "command": 1822, "name": "Suppress newly created repeat-timer IDs", "acceptedAndAlreadySeenRejectedContacts": true, "preservesPreexistingTimers": true}
+  ],
+  "receivers": ["Current controlled player", "Validated living common-descriptor type4 locked enemy"],
+  "lifecycle": {"seconds": [1, 30], "ownerBits": 64, "bridgeBits": 64, "stopCommand": 1823, "cleanupPendingRetainsOwnership": true, "historicalTimerRestore": false},
+  "snapshotSlots": [824, 840],
+  "nativeBoundary": {"callRva": "0x3D23FC", "targetRva": "0x3CF600", "returnRva": "0x3D2401", "originalCallsPerInvocation": 1},
+  "newImplementationFindings": [
+    "Accepted-only single-hit interception is insufficient because rejected contacts allocate new timers too.",
+    "First-CAS publication needs a resolved three-state protocol to avoid claiming a never-owned foreign INT3.",
+    "Observed context, hook or code loss must terminate ownership immediately even if restored before the next trainer Tick.",
+    "Pinned Resolve already validates observer integrity and live actor identity; duplicate ObserveCurrent is unnecessary during the bound callback."
+  ],
+  "tests": {"featureChecks": 410, "routerChecks": 256, "failures": 0, "realWindowsExceptions": true, "joinedConcurrentCalls": 80000, "nativeGameExecuted": false},
+  "performance": {"idleListScans": false, "idleTableScans": false, "idleCodePinScans": false, "activeMaintenanceCodePollMs": 100, "inGameBenchmark": false},
+  "limits": [
+    "Exact-value foreign ABA cannot be attributed to another writer.",
+    "After any successful installation, a later same-address foreign breakpoint cannot be distinguished from an already-raised owned breakpoint without global thread suspension.",
+    "The native exception and bounded active guards add unbenchmarked overhead while enabled.",
+    "Preexisting repeat timers retain native lifetime; stopping the session allows original code to create future timers again.",
+    "Original byte extents and instruction evidence do not establish complete transitive function-body closure."
+  ]
+}

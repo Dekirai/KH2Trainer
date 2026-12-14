@@ -42,7 +42,7 @@ def main():
     spec=importlib.util.spec_from_file_location('coverage_rules',ROOT/'scripts/update-analysis-coverage.py');rules=importlib.util.module_from_spec(spec);spec.loader.exec_module(rules)
     inventory={num(f['address']):f['size'] for line in (ROOT/'docs/research/coverage/function_status.jsonl').read_text('utf8').splitlines() if (f:=json.loads(line))['domain']=='native'}
     evidence=load(H/'evidence.json');source_map={m['addr']:m for m in provenance['normalizedSources']};cs=Cs(CS_ARCH_X86,CS_MODE_64)
-    aliases={'retn':'ret','jz':'je','jnz':'jne','jnb':'jae','jna':'jbe','jnl':'jge','jng':'jle','cmovz':'cmove','cmovnz':'cmovne','setz':'sete','setnz':'setne','setnb':'setae','sal':'shl'}
+    aliases={'retn':'ret','jz':'je','jnz':'jne','jnb':'jae','jna':'jbe','jnl':'jge','jng':'jle','cmovz':'cmove','cmovnz':'cmovne','setz':'sete','setnz':'setne','setnb':'setae','setnbe':'seta','sal':'shl'}
     source_evidence=json.loads(members['study/evidence.json'])
     assert {k:v for k,v in evidence.items() if k not in ('functions','normalization')}=={k:v for k,v in source_evidence.items() if k!='functions'}
     for dep in evidence.get('dependencies',[]):
@@ -89,7 +89,10 @@ def main():
             assert covered==set(range(at,at+len(b))),('Unclassified instruction/data gap',f['addr'])
             totals['instructions' if key=='functions' else 'rangeInstructions']+=count
     for f in evidence.get('data',[])+evidence.get('tables',[]):
-        b=bytes.fromhex(f.get('originalBytes',f.get('bytes','')));assert len(b)==f['size'] and b==pe(num(f['addr']),len(b)) and sha(b)==f['sha256'];totals['dataBytes']+=len(b)
+        b=bytes.fromhex(f.get('originalBytes',f.get('bytes','')))
+        assert len(b)==f['size'] and b==pe(num(f['addr']),len(b))
+        if 'sha256' in f:assert sha(b)==f['sha256']
+        totals['dataBytes']+=len(b)
     report=load(H/'report.json');claims=report['claims'];ranges=report.get('findings',[]);refs=0
     if 'study/report.json' in members:
         old=json.loads(members['study/report.json']);before=old['claims']+old.get('rangeFindings',[])

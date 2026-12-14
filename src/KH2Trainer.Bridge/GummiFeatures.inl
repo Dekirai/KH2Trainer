@@ -65,6 +65,7 @@ bool ModuleListed() {
         if (node == g_base + ModuleRva) ++matches;
         const uint32_t next = *reinterpret_cast<const uint32_t*>(node + 20);
         node = DecodePacked(next);
+        if (next && !node) return false; // An unresolved packed link is not a list terminator.
     }
     return matches == 1;
 }

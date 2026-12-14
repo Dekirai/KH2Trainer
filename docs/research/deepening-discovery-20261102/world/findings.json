@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "scope": "Static read-only first-tick deepening, M_EX020 and M_EX060 priority",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "productChanged": false,
+  "runtimeObserved": false,
+  "findings": [
+    {
+      "id": "world.enemy_tick_route",
+      "observation": "Enemy descriptor7528E8/vtable5D2D68 slot32 forwards419B10 to3B4460. Parent VM runs before the Action controller. Slot120 forwards419C10 to3BFA40 and controls the ordinary update admission.",
+      "newConnection": "Actual Enemy slot mapping applied to the four previously modeled start scripts; OBJ3B2D60 is not mislabeled as Enemy callback.",
+      "evidence": ["artifacts/rea-implementation-20261101/world/enemy-descriptor.json", "artifacts/rea-implementation-20261101/scripts/functions/0x1403bfd30.json", "artifacts/rea-deepening-20261102/world/original-regions.json"],
+      "limit": "No observed scheduling/frame timing; native and external update guards remain operative."
+    },
+    {
+      "id": "world.event1_requests",
+      "observation": "020 attempts appear_shadow then queues mode_battle;060 attempts appear and queues wait only when Actor2556 equals1, else mode_battle. Both pause after querying native controller busy and optionally attempting mode_battle again.",
+      "newConnection": "Actor2556/index2 is an additional parameter beyond Event0 Actor2552/index1.",
+      "evidence": ["artifacts/rea-deepening-20261102/world/entry1-model.json"],
+      "limit": "Ten conditional request transcripts, no native request success or visible animation claim."
+    },
+    {
+      "id": "world.appearance_binding",
+      "observation": "Native1:110 reads byte28 through Actor2544, returningFFFFFFFF for null.020 has special branch only for3;060 takes helper3000 for2/FFFFFFFF and3163 otherwise.",
+      "newConnection": "514 checked prefixes partition every byte and the null sentinel; existing spawn proposal does not transfer this binding or Actor2556.",
+      "evidence": ["artifacts/rea-deepening-20261102/functions/0x1403B50D0.json", "artifacts/rea-deepening-20261102/world/appearance-prefix-model.json", "src/KH2Trainer.Bridge/ReinforcementFeatures.inl"],
+      "limit": "Source/room record writer and lifetime remain unclosed; arbitrary pointer cloning is not justified."
+    },
+    {
+      "id": "world.shadow_side_effects",
+      "observation": "020 appear_shadow first ORs Actor288 bits3/1; later clears them, uses Motion162/47, and conditionally interpolates Actor52 unless Actor2552 equals99. Selector3 additionally dispatches Enemy128/136 callbacks.",
+      "newConnection": "The initial action has persistent Actor effects beyond successful Event0 and can be interrupted before its own cleanup.",
+      "evidence": ["artifacts/rea-deepening-20261102/world/first-tick-inventory.json", "artifacts/rea-deepening-20261102/world/original-regions.json"],
+      "limit": "No complete interruption/pose/collision/3CD820 closure."
+    },
+    {
+      "id": "world.motion_resources",
+      "observation": "Two complete original MSET payloads match loose sources. Seven selected BAR ordinals have nonempty Type9 entries. Original primary bank flags0 bypass variant remapping in3C7C50.",
+      "newConnection": "Concrete first-appearance resources of020/060, beyond shared model/script identity.",
+      "evidence": ["artifacts/rea-deepening-20261102/world/mset-original-witnesses.json", "artifacts/rea-deepening-20261102/world/original-regions.json", "docs/research/motion-resource-binding-20261011/evidence.json"],
+      "limit": "No proof for live modified banks, override selection, triggers, projection or collision."
+    },
+    {
+      "id": "world.late_child_allocation",
+      "observation": "3CAD00 allocates a child via3E1970 at action request after Event0.3E1970 lacks a null-safe allocation failure path.41B320 only initializes the VM; child interpreter execution is through the controller.",
+      "newConnection": "Previously known allocator behavior now tied to first appearance after the existing Init receipt.",
+      "evidence": ["docs/research/bdx-bank9-calls-20261008/evidence.json", "artifacts/rea-followup-20261102/functions/0x1403CAD00.json", "artifacts/rea-deepening-20261102/world/original-regions.json"],
+      "limit": "Heap headroom is already checked but is not a reservation. No crash observed and no universal OOM guarantee inferred."
+    },
+    {
+      "id": "world.existing_guards_preserved",
+      "observation": "Menu2A16328 and Cutscene2A11478 are used by native appearance wait helpers and are already checked by GameplayStateSupport via Controlled at Start.",
+      "newConnection": "These existing gates now explain yields in the selected initial actions; they are not classified as missing admission guards.",
+      "evidence": ["artifacts/rea-deepening-20261102/functions/0x1403BBEA0.json", "artifacts/rea-deepening-20261102/functions/0x1403AC220.json", "src/KH2Trainer.Bridge/GameplayStateSupport.inl"],
+      "limit": "Future phase changes and Enemy type-specific update masks differ from a one-time player-controllable check."
+    }
+  ],
+  "nextValidation": [
+    "Observe first native child VM and Motion binding before claiming enemy is active",
+    "Bound appearance binding provenance and parameter policy",
+    "Validate selected loaded Motion/trigger resources and player coordinate lifetime",
+    "Exercise yielding, scene changes and native retirement during appearance",
+    "Do not silently ignore unmodeled Event6/Event13 or extra action-record scratch words"
+  ]
+}

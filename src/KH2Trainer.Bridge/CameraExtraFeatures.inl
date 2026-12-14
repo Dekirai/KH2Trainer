@@ -3,6 +3,8 @@
 namespace camera_extra {
 using TaskFn = void (__fastcall *)(void*);
 using RequestFn = void (__fastcall *)();
+// The discovery extension uses the same normal-follow task, never a second update.
+void (*extensionBeforeFollow)(void*) = nullptr;
 constexpr uintptr_t Controller=0x718C60, Camera=0xAC1020;
 constexpr float Pi=3.14159265358979323846f;
 constexpr DWORD RequestTimeout=1500;
@@ -148,7 +150,7 @@ unsigned BeforeFollow(void* task) {
     return action;
 }
 void __fastcall FollowFrame(void* task) {
-    __try { BeforeFollow(task); }
+    __try { BeforeFollow(task); if(extensionBeforeFollow) extensionBeforeFollow(task); }
     __except(EXCEPTION_EXECUTE_HANDLER) { pending={}; }
     TaskFn original=reinterpret_cast<TaskFn>(g_base+0x164860);
 #ifdef KH2_CAMERA_EXTRA_TESTS

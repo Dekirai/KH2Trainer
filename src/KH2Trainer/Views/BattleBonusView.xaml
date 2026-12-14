@@ -1,0 +1,30 @@
+<UserControl x:Class="KH2Trainer.BattleBonusView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
+ <StackPanel Margin="8,4,8,8">
+  <DockPanel Margin="0,0,0,6">
+   <ComboBox DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" SelectedIndex="{Binding Language,Mode=TwoWay}" AutomationProperties.Name="Language">
+    <ComboBoxItem>Deutsch</ComboBoxItem>
+    <ComboBoxItem>English</ComboBoxItem>
+   </ComboBox>
+   <ComboBox ItemsSource="{Binding Worlds}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding World,Mode=TwoWay}" AutomationProperties.Name="Bonus world"/>
+  </DockPanel>
+  <DockPanel Margin="0,0,0,6">
+   <ComboBox DockPanel.Dock="Right" IsEnabled="{Binding Offline}" MinWidth="190" Margin="8,0,0,0"
+             SelectedIndex="{Binding Mode,Mode=TwoWay}" AutomationProperties.Name="Bonus difficulty">
+    <ComboBoxItem Content="{Binding BaseMode}"/>
+    <ComboBoxItem Content="{Binding CriticalMode}"/>
+   </ComboBox>
+   <ComboBox IsEnabled="{Binding Manual}" ItemsSource="{Binding Battles}" SelectedValuePath="Id" DisplayMemberPath="Name"
+             SelectedValue="{Binding Selected,Mode=TwoWay}" AutomationProperties.Name="Bonus mission"/>
+  </DockPanel>
+  <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" Margin="0,4" TextWrapping="Wrap"/>
+  <ItemsControl ItemsSource="{Binding Rows}">
+   <ItemsControl.ItemTemplate><DataTemplate>
+    <TextBlock Text="{Binding}" Margin="0,2" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+   </DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+  <TextBlock Text="{Binding Shared}" Margin="0,3" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+ </StackPanel>
+</UserControl>

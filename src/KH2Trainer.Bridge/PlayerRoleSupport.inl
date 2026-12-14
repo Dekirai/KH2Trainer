@@ -31,31 +31,43 @@ bool AllocatedStatus(uintptr_t status) {
     }
     return !free[(status-pool)/632] && Field<int>(status,612)>0 && Field<int>(status,612)<INT_MAX;
 }
-bool Listed(uintptr_t actor) {
+template<SIZE_T N> bool ListedAll(const uintptr_t (&actors)[N]) {
     if(!Range(g_base+0x2A171C8,8)) return false;
-    uintptr_t seen[2048]{}; unsigned count=0; bool found=false;
+    uintptr_t seen[2048]; unsigned count=0;
+    bool found[N]{};
     uintptr_t node=At<uintptr_t>(0x2A171C8);
     while(node) {
         if(count==2048 || !Range(node,2708)) return false;
         for(unsigned i=0;i<count;++i) if(seen[i]==node) return false;
-        seen[count++]=node; found|=node==actor;
-        node=DecodePacked(Field<uint32_t>(node,2704));
+        seen[count++]=node;
+        for(SIZE_T i=0;i<N;++i) found[i]|=node==actors[i];
+        const uint32_t next=Field<uint32_t>(node,2704);
+        node=DecodePacked(next);
+        if(next&&!node) return false; // An unresolved packed link is not a list terminator.
     }
-    return found;
+    for(bool present:found) if(!present) return false;
+    return true;
 }
-bool ObjectMember(uintptr_t object) {
-    if(!Range(g_base+0x2A25030,3*sizeof(uintptr_t))) return false;
+bool Listed(uintptr_t actor) {
+    const uintptr_t actors[]={actor};
+    return ListedAll(actors);
+}
+template<class ValidateRange> bool ObjectMember(uintptr_t object, ValidateRange validate) {
+    if(!validate(g_base+0x2A25030,3*sizeof(uintptr_t))) return false;
     bool found=false;
     for(unsigned i=0;i<3;++i) {
         const uintptr_t table=At<uintptr_t>(0x2A25030+sizeof(uintptr_t)*i);
         if(!table) continue;
-        if(!Range(table,8)) return false;
+        if(!validate(table,8)) return false;
         const int count=Field<int>(table,4);
-        if(count<1 || count>65536 || !Range(table,8+static_cast<SIZE_T>(count)*96)) return false;
+        if(count<1 || count>65536 || !validate(table,8+static_cast<SIZE_T>(count)*96)) return false;
         const uintptr_t first=table+8,end=first+static_cast<SIZE_T>(count)*96;
         if(object>=first && object<end && (object-first)%96==0) found=true;
     }
     return found;
+}
+bool ObjectMember(uintptr_t object) {
+    return ObjectMember(object, Range);
 }
 Info Inspect(const TrainerContext& c) {
     Info result;

@@ -1,0 +1,177 @@
+Natürliche Trefferbewegung und Kontaktaktionen – Umsetzung für v0.12.27
+02.11.2026. Quellen und synthetische Speicherprüfungen; kein KH2-/Twitch-Livetest.
+
+Neu umgesetzt
+
+Ein zeitlich begrenzter Modifikator verändert die neue, vom Spiel selbst erzeugte
+Trefferbewegung des aktuell manuell anvisierten lebenden gewöhnlichen Gegners.
+Horizontale Bewegung, vertikale Bewegung und native Rückstoßstärke können getrennt
+mit Faktoren0..3 skaliert werden. Dauer1..30 Sekunden, manuell oder als besessene
+Twitch-Session. Ein zweiter Modus wiederholt eine neu beobachtete natürliche
+Kontaktaktion einmal über die bestehende native Aktionswarteschlange. Beide Modi
+können in einer gemeinsamen Session laufen. Der Modifikator löst selbst keinen
+Treffer aus, startet keinen beliebigen Aktionsnamen und verändert keine atkp-Zeile.
+
+Damit unterscheiden sich diese Funktionen von dem vorhandenen einmaligen
+Gegnerimpuls und dem vorhandenen manuellen Replay der aktuellen Aktion: Die neue
+Wirkung wird an ursprünglichen Treffer-/Kontaktcallbacks während einer begrenzten
+Session angewandt und auf den gebundenen Gegner beschränkt. Neue Rohdiagnostik
+zeigt die beobachteten Parameter+12/+14, ursprüngliche/aktuelle Reaktionscodes,
+deren Klasse, native Bewegungswerte und tatsächlich beobachtete Kontaktaktionsnamen.
+
+Originalbindung und native Ausführungsgrenze
+
+Originaldatei:
+E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-\KINGDOM HEARTS II FINAL MIX.exe
+SHA256 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+Private native-view SHA256
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+Die Dateien unterscheiden sich ausschließlich im CLR-Verzeichniseintrag0x260..267.
+
+16 ausdrücklich begrenzte Originalspannen mit4743 Bytes binden Movement-/Contact-
+Callbacks, Caller, Klassifizierung, Parametergetter und Aktionslookup/Queue.
+Generierung und unabhängige Originalprüfung liegen in generate_pins.py / verify.py.
+Die zwei18er Klassen-Switchtabellen werden für jeweils256 Eingabecodes geprüft.
+Die 14-DWORD-Switchdaten am Ende3D2FE0 sind als Daten gepinnt, nicht als zusätzlich
+dekodierte Instruktionen dargestellt. REA procedure.body.available=false meldet
+keine vollständigen Funktionskörperbereiche; eine transitive Vollanalyse oder
+Vollabdeckung des Spiels wird deshalb ausdrücklich nicht behauptet.
+
+Ordinary-Enemy-Deskriptor7528E8 verweist auf Vtable5D2D68. Slot+200 ist419D80,
+der native Thunk nach3D2FE0. Slot+208 ist419D90 nach411060. Die eingebauten Wrapper
+rufen jeweils genau einmal den ursprünglichen Callback auf. Sie akzeptieren für
+eigene Nachbearbeitung nur den Spielthread und die ursprünglichen Rücksprungstellen
+411046 (Trefferbewegung) beziehungsweise3D2219 (Kontakt).
+
+Hit-Lebensdauer: Original410D60 ruft41103F [DescriptorVtable+200]. Unmittelbar nach
+dessen Rückkehr lädt411046 denselben Hit ausRDI nachRDX,411049 den Actor nachRCX
+und ruft41104C die Funktion3D2FD0. Die Nachbearbeitung liegt an genau dieser Grenze.
+3D2FE0 markiert selbst am Ende Hit+24 Bit0. Zusätzlich werden Actor-Generation,
+STATUS-Zuordnung, Lebendzustand, Lockziel und unveränderte Reaktionscodes geprüft.
+ATTACK-Zeiger werden nach dem Kontaktcallback dagegen überhaupt nicht mehr gelesen:
+Event19 kann sie bereits freigegeben haben. Der kopierte Name ist lokaler Speicher.
+
+Trefferbewegung
+
+Hit+32 muss auf eine ausgerichtete48-Byte-Zeile im aktuell geladenen originalen
+atkp-Container zeigen. Der gemeinsam benutzte ReadSpan-Parser bindet00battle/BAR,
+image-residente Systemarena, Allokationskopf, erste type2/atkp-Zeile, Payloadgrenzen,
+Version6 und2713 Zeilen. Es wird kein Pointer auf Zeile oder Hit über den Callback
+hinaus gespeichert. Parallelprofile für M_EX950 ändern nur+6/+38; diese Felder
+werden hier weder beschrieben noch als unveränderlich vorausgesetzt.
+
+Die ursprüngliche Klasse ausHit39 und aktuelle Klasse ausHit38 müssen übereinstimmen.
+Unterstützt sind Klassen1,3,4,14, für die die originale normale Enemy-Verarbeitung
+den hier geprüften Bewegungsweg tatsächlich verwendet. Klasse5/radiale Berechnung
+und unbekannte/abweichende Klassen werden nicht umgedeutet.
+
+Klasse4: signedWORD12/14 sind die native vertikale/horizontale Vorgabe. Nur0/0
+nimmt die globalen Standardwerte+36/+40; einzelne Nullen bleiben echte Nullen,
+32767 ist hier kein Sentinel. Nach dem Originalaufruf sind Motion16/18, neu
+geänderte xyz-Werte, vertikal=-Vorgabe und horizontale Länge=abs(Vorgabe) nötig.
+Erst dann werden Actor+32/+36/+40 skaliert. Jeder resultierende Betrag muss<=200
+bleiben; ansonsten wird die gesamte zusätzliche Änderung übersprungen.
+
+Klassen1/3/14: signedWORD12 verwendet bei32767 den ursprünglichen Default+48
+beziehungsweise+52 für Klasse3. Aktuelle Reaktion12/13 halbiert den Wert. Native
+3D4960 erzeugt (abs(Wert)+STATUS456)*0.1 und berücksichtigt zuvor seine eigene
+Zulassung/Drehrichtung. Die Nachbearbeitung verlangt eine gegenüber vorher neu
+geänderte Rückstoßgruppe und genau diese native Stärke, dann skaliert sie nur
+Actor+3376. Ergebnis0..100; die native Richtung bleibt unverändert.
+
+Identische alte Bewegungswerte werden konservativ nicht noch einmal skaliert,
+auch wenn ein neuer legitimer Treffer zufällig dieselben Werte ergeben hätte.
+Verschachtelte Callbackaufrufe unterdrücken die äußere Nachbearbeitung vollständig.
+Native Exceptions werden nach Auflösen der Wrapper-Tiefe weitergegeben; die eigene
+Session endet dabei. Bereits erzeugte Bewegung wird beim Stop nicht zurückgesetzt.
+
+Kontaktaktion
+
+Original3D2140 ruft Enemy+208 nur ohne ATTACK-Flag0x100. Die zusätzliche Zulassung
+verlangt außerdem noch nicht gesetztes Flag0x40, passenden Angriffsbesitzer, eine
+gültige Basiszeile ATTACK+48, byte19!=2 und einen nichtleeren ASCII-Namen aus dem
+belegten atkp-Stringanhang. Der signedDWORD24-Offset ist relativ zur jeweiligen
+Zeile; auch echte Suffixnamen werden korrekt akzeptiert, keine Offset-Namensvermutung.
+
+Nach genau einem Originalcallback muss der aktuelle ActionRecord oder dessen
+Child-VM-Zeiger neu sein. Ein128er Lookup bestätigt den exakt gleichen eindeutigen
+registrierten Namen als aktuelle Aktion, gültigen Actor-Wrapper/Parent-VM und eine
+leere16er Warteschlange. Erst dann stellt3CAB00 diese Aktion einmal an. Die Receipt
+fordert den erwarteten Schreib-/Leseindex und den passenden ActionRecord in der
+Ringzelle. Fremde, blockierte, unbekannte oder bereits volle Queues werden nicht
+verändert. Kein beliebiger zusätzlicher Treffer wird behauptet: Ob eine Kontakt-
+aktion Bewegung, Angriff oder einen anderen Scriptzustand enthält, bestimmt das
+Originalscript. Eine natürliche neue Aktion mit identisch wiederverwendetem Record
+und Child-Zeiger wird konservativ übersprungen. Das ist keine garantierte Verdopplung
+jedes Kontakts und keine ununterbrechbare Aktionssperre.
+
+Ein bereits akzeptierter Queue-Eintrag gehört dem nativen Aktionssystem. Ablauf,
+Szenenwechsel oder Stop entfernen ihn nicht nachträglich; die Session verhindert
+lediglich weitere eigene Einträge. Der Name ist nur eine Beobachtung, kein auswählbarer
+Raw-Name oder Versprechen, jede mode_revenge/ref_blow-Aktion starten zu können.
+
+Besitz und Laufzeitkosten
+
+Eine exklusive Session pinnt die beobachteten Generationen von Spieler und Ziel;
+STATUS-Generation, Objektbindung, Raumdaten, Heap, Scheduler und manuelles Lockziel
+gehören zur Zulassung. Ablauf, Heartbeatverlust, Kontext-/Bridgewechsel, Fremdhook,
+Reset oder Fehler beenden die eigene Session. Deadline/Bridge/Heartbeat werden auch
+direkt im natürlichen Callback geprüft, bevor der nächste Trainer-Tick kommen muss.
+
+Owner0 ist manuell. Ein Twitch-Owner!=0 benötigt die aktuelle64-Bit-Bridgekennung.
+Fremde Stops bleiben wirkungslos; der zuletzt beendete Owner wird als begrenzter
+Tombstone gegen späte Wiederaufnahme gespeichert, nicht als unbegrenztes Journal.
+Die Hostschicht darf unsicher beantwortete Starts nicht mit neuer Kennung automatisch
+erneut ausführen. Die DLL wird gepinnt, bevor ein Callback veröffentlicht wird.
+
+Installation/Rücknahme verwenden Pointer-CAS und prüfen MEM_IMAGE, AllocationBase,
+Slotalignment und ursprünglichen Callback. Fremde Callbackpointer bleiben erhalten.
+Nur der selbst ausgeliehene Seitenschutz PAGE_READWRITE darf zurückgestellt werden;
+ein anderer zwischenzeitlicher Schutzwert wird übernommen. Ausstehende Rücknahme
+wird zunächst alle250ms, nach vier Versuchen nur noch einmal pro Sekunde versucht.
+Sie kann nach vorübergehendem Fehler später abschließen und blockiert keine Frames
+mit einer dauerhaft laufenden Suchschleife. Ein inert verbleibender Wrapper ruft
+ohne aktive Session lediglich den Originalcallback auf.
+
+Idle-Tick durchsucht weder Actor- noch Angriffspools. Readiness wird500ms gecacht.
+Eine vollständige, lineare und auf512 Knoten begrenzte Actorliste wird nur für
+Zulassung und passende Callback-Nachbearbeitung geprüft, mit Zyklus-/Packed-Link-
+Fehlererkennung. Es gibt keinen Kontaktpoolscan und keine2713er-Zeilensuche pro
+Treffer. Native Codepins und kleine Kontextprüfungen sind begrenzt.
+
+Wire-Vertrag
+
+780 /1780 Movement: [horizontal,vertical,recoil,seconds,ownerLo,ownerHi,bridgeLo,bridgeHi]
+781 /1781 Contact: [seconds,ownerLo,ownerHi,bridgeLo,bridgeHi,0,0,0]
+782 /1782 Combined: wie780
+783 /1783 Stop: [ownerLo,ownerHi,bridgeLo,bridgeHi,0,0,0,0]
+Faktoren0..3; ganzzahlige Sekunden1..30; manuelle Owner-/Bridgeargumente0.
+
+784 mode0/1/2/3;785 movementReady;786 contactReady;787 remainingSeconds;
+788/789 owner;790/791 bridge;792 EndReason0none1deadline2context3foreignHook
+4stop5reset6host7fault;793 movementCount;794 contactQueueCount;
+795/796/797 Faktoren (idle1);798/799 signed12/14;800 originalHit39;
+801 effectiveHit38;802 Klasse;803 ursprüngliche Rückstoßstärke;
+804 native vertikale Bewegung;805 native horizontale Länge;
+806 ContactResult0none1observed2notNativeAction3queueBusy4queued5queueRefused;
+807..814 gepackter32-Byte-ASCII-Name;815 Ziel-ObjektID.816..819 reserviert.
+Nie beobachtete Diagnostik bleibt unavailable, nicht erfundeneNull. Letzte bekannte
+Diagnostik/Zähler können nach Ende erhalten bleiben; aktive Owner-/Zeitfelder werden0.
+
+Prüfung / Reproduktion
+
+MechanicsCombatTests:381 Prüfungen,0 Fehler, Produktionsübersetzung/W4 ohne Warnungen.
+Die Fixture bindet die echte TrainerBridge.cpp ein und prüft1780/1781/1782/1783 durch
+TrainerFrame. Abgedeckt sind Defaults/Sentinel/Vorzeichen/Halbierung, frische und
+alte Impulse, Grenzwerte, unveränderte atkp/HP, natürliche Callbackherkunft, Queue-
+ACK/Gates, im Original zerstörte Kontakte, Rekursion, SEH, Generation/Owner/Bridge,
+TTL/Clockwrap, Fremdhooks, Teilinstallation, spätere Restore-Reparatur und Idle-Scans.
+verify.py prüft Originalpins/Deskriptorslots/Caller,512 Klassenfälle und die Quell-
+und Loghashes unabhängig nach. verification.json ist erfolgreich.
+
+Aus dem Repository:
+  & tests/KH2Trainer.Bridge.Tests/run-tests.ps1 -Suite MechanicsCombatTests -OutputDirectory artifacts/mechanics-combat-native -LogDirectory artifacts/mechanics-combat-native
+  py -3 -B docs/research/mechanics-implementation-20261102/combat/verify.py
+  py -3 -B docs/research/mechanics-implementation-20261102/combat/generate_pins.py
+Der letzte Befehl regeneriert ausschließlich den neuen Pins-Header und seine
+neue Belegdatei; eingefrorene frühere Forschung wird nur gelesen.

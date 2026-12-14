@@ -1,0 +1,152 @@
+Gift carried-stock transfer – implemented contract, 2026-11-02
+
+Scope and delivery
+==================
+MechanicsGiftFeatures.inl implements a real native drop action and carried-stock
+readout for the original Halloween Town collection mission NM00_MS202. It does
+not invoke the unchecked loss helper3F8310, introduce arbitrary IDs, add stock,
+grant inventory, patch saves, or install another native hook.
+
+The action uses native3DF930(2179,position,0), confirms a NEW linked PRIZE_BOX_NM
+Actor and its resource reference, invokes its native init when needed, and then
+debits one carried unit. A confirmed batch announces exactly the delivered count
+through the ordinary synchronous3AABE0(80,count). The mission script and normal
+pickup/enemy-collection rules continue to apply. World objects remain owned and
+updated by the game. Reset/StopAll never delete them or restore committed stock.
+
+Manual amount:1..3. Requested amount must fit both current carried stock and the
+mission counter. Twitch requests1. A NULL factory result before any delivery
+rejects without stock/counter loss. A NULL result after earlier confirmed units
+ends the batch, announces only those units, and returns Completed with the actual
+count. The native helper's known debit-on-allocation-failure behavior is removed.
+
+Bridge contract
+===============
+slot750 / command1750 / gift.drop: args[0]=amount1..3,args[1]=uint32 nonce,
+args[2..7]=0. Manual nonce0 accepted; host rewards use a correlated nonzero nonce.
+Slot751 gift.carried: validated current player's carried count in world14.
+Slot752 gift.request_serial: uint32, skips0 on wrap.
+Slot753 gift.request_outcome:0Never,1Accepted,2Completed,3Changed,4SceneEnded,
+                           5TimedOut(unused here),6Rejected.
+Slot754 gift.request_nonce: exact command nonce.
+Slot755 gift.ready: cheap upper-bound hint, not full command admission.
+Slot756 gift.requested: requested batch size.
+Slot757 gift.delivered: actual confirmed units committed by this request.
+Slot758 gift.mission_linked: exact known mission-script/counter binding in world14.
+Slots759/760: current bridge instance low/high32bits.
+
+Valid requests receive a correlated rejection receipt even when admission fails.
+The last nonzero nonce is idempotent: it cannot repeat a native drop after an
+uncertain acknowledgement. No automatic retry. Completed requires native message
+return, unchanged source/scene/mission binding, and the expected observed mission
+counter reduction. An uncertain result is not chargeable merely because a native
+call was attempted. There is no pending asynchronous cleanup state for this action.
+
+Exports: MechanicsGiftHandle/Tick/Snapshot/Capabilities/Reset. Include after
+ReinforcementFeatures.inl. Tick performs no work. Reset changes request metadata
+only and invalidates an in-progress confirmation via a reset epoch.
+
+Admission and original evidence
+===============================
+- Current bridge/update thread, live host, controlled gameplay, world14, coherent
+  living current player/status/backlink and the known shared player descriptor.
+  The carrier field must be within the trainer's nonnegative0..4096 bound. This
+  is an admission bound, not a newly claimed native capacity.
+- Exact668-byte original NM00_MS202 BDX; active registered mission counter0 with
+  known vtable, valid bounds, writable current field and checked HUD callbacks.
+  There must be exactly ONE matching script VM in the event receiver registry.
+  Script identity compares bytes, not language directory names: supplied loose
+  fr/gr/it/sp/us script payloads are identical. Only US has the separately frozen
+  full original-package witness; runtime still requires those exact bytes.
+- The unique selected original96-byte object row2179 must match exactly across
+  the active object tables. Type18 selects3040-byte allocation and3F8010.
+- A live retained cache row for obj/PRIZE_BOX_NM.mdlx must already be in state3.
+  Its count is bounded with reference headroom. The loaded BAR must have the
+  original4/7/23 entries, lengths/tags/links and relocated payload addresses.
+  No extra type3 script is allowed. The current mission BAR also needs a live
+  retained cache row. All packed linked lists reject nonzero→NULL decoding.
+- The fixed object's flagbyte+72=1 skips the auxiliary audio-bank branch; its
+  empty MSET name skips that branch. With the existing model cache state3,
+  3E0160 returns the allowed resident status and3E63D0 avoids39D250 loading.
+  This narrow fixed object does not need the enemy VM/STATUS/Event0 machinery.
+- Original code pins and descriptor/state tables are checked on command admission.
+  The native engine mutex is acquired nonblocking. Heap structures, linked-block
+  accounting, contiguous headroom and the allocator semaphore are checked.
+  Both documented allocator shapes are accepted: active field heap or the known
+  manager forwarding to the static VM heap. Headroom is NOT a reservation; the
+  nonrecursive heap semaphore is released before native allocation calls.
+- Immediate message prerequisites reuse the existing mission event checks:
+  pending-event pool, registered handlers/capacity, VM entry/work references,
+  supported Actor event thunks, and the bounded deferred-VM list. Resource and
+  Actor list scans are bounded linear walks in this module. Existing birth
+  observation is pinned temporarily to prove the source player's generation.
+
+Lifecycle closure
+=================
+Original descriptor74F178→vtable5C9728:
+ slot8→3F7DC0→3B44D0 init. With no model type3 BDX it performs no new VM creation;
+ the init bit and resource binding are verified before counting delivery.
+ slot56→3F7F10→3B4700 retirement. Ordinary native world ownership is retained.
+Original action table750D30[12]→750A10→5CD018+8→3F8950 sets native scatter motion.
+Pickup action13's table750A20→5CD070+56→3F8590 eventually invokes Actor slot56
+when its recipient/lifetime condition ends. The trainer never calls that cleanup
+slot as speculative rollback and never retains newly created Actor pointers.
+
+The source scene, source birth token, stock and mission counter are rechecked
+after each factory/init and before message dispatch. A new Actor must not have
+existed in the pre-call list, must be present in the complete post-call list,
+have the exact descriptor/object/resource/scatter shape, and have caused the
+expected cache reference increment. No stock mutation occurs before those checks.
+After the native message, only confirmation reads and metadata/pin release occur.
+
+Explicit failure boundary
+=========================
+A fault or context change AFTER factory/init can already leave a native world
+object present while delivery remains unconfirmed. The module does not delete
+an uncertain Actor, invent a compensating pickup, restore stock, or resend the
+command. Likewise a fault AFTER stock commit/message cannot safely be rolled
+back. Synthetic tests assert this limitation rather than hiding it with a false
+success. Native/script callbacks retain their normal effects; their entire
+transitive behavior is not proven by these immediate structure guards.
+
+Performance
+===========
+Snapshot does no factory/native calls, code-pin comparison, heap/cache/Actor-list
+scan, generation-hook inspection, or repeated controllability inspection. It uses
+the coherent player fields, bounded mission BAR header (maximum64 entries), and
+668-byte script comparison. The actual command uses the full existing gameplay
+inspection. Tick is empty; there is no per-frame scan or write. This distinction
+is tested with deliberately invalid deep-list/heap pointers and a disabled full
+controllability test probe while the snapshot hint remains usable.
+
+Verification and reproducibility
+===============================
+Original PE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+
+39 whole-inventory code pins are generated from original bytes. This is fixed-
+build verification, not a complete-function/CFG claim. Three fresh REA dossiers
+(3F8950,3F8590,3B4700) contribute161 independently checked instruction heads;
+REA's procedure.body.available=false limitation remains explicit.
+
+From C:\Users\shinz\source\repos\KH2Trainer:
+tests\KH2Trainer.Bridge.Tests\run-tests.ps1 -Suite MechanicsGiftTests -OutputDirectory artifacts\rea-mechanics-implementation-20261102\world\tests
+py -3 -B artifacts\rea-mechanics-implementation-20261102\world\verify.py
+
+Result:251 native fixture checks,0 failures; full TrainerBridge production source
+compiled successfully without warnings;62 additional proof checks,39 original
+pins,161 fresh original heads. The verifier's --check generator mode compares the
+shipping pin header without rewriting it. Full positive synthetic admission is
+covered for both allocator shapes, not just tests of rejection stubs.
+
+Native fixtures also cover amount/nonce limits, exact receipt identity and wrap,
+duplicate delivery protection, insufficient stock, absent/modified mission,
+wrong code/vtables/object rows, loading/overfull/cyclic cache rows, broken packed
+links, modified model layout, unsafe message/handler contexts, missing observer,
+partial/all factory failure, native exceptions, scene/generation/source-count
+changes, init failure, missing resource retention, counter changes, native world
+ownership after reset, and uncertain post-message outcomes.
+
+Peer review by the script-expansion agent found no new concrete blocker and
+confirmed the post-factory/post-message limitation above. No live KH2, UI, Twitch,
+save or package execution was performed. Old research folders remain unchanged.

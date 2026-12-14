@@ -1,0 +1,249 @@
+{
+  "schema": 1,
+  "study": "resource-lookup-consumers-20261101",
+  "status": "bounded-static-study-complete",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "claims": [
+    {
+      "addr": "0x1402b40d0",
+      "Finding": "In the selected changed-value branch, the body writes the new WORD value to global73FD08 before calling12DE20 with the literal title_2ld at2B4176. A nonnull ResourceEntry result is passed to2B4200 with title_2ld9.png for value1, title_2ld10.png for2, title_2ld11.png for3, and title_2ld8.png otherwise. If a replacement node is found, its QWORD+112 is loaded at2B41E1 and passed to191330 together with the object returned by190970(...,8). The inspected191330 writes that supplied pointer to its destination+72. The selected path therefore retains the replacement's texture-object pointer in the destination, not the raw ResourceEntry result itself. The local changed-value gate precedes lookup; a missing ResourceEntry or replacement node does not roll back global73FD08 in this body.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1402b40d0]",
+        "evidence.json#functions[addr=0x14012de20]",
+        "evidence.json#functions[addr=0x1402b4200]",
+        "evidence.json#functions[addr=0x140191330]",
+        "evidence.json",
+        "evidence.zip"
+      ],
+      "Limitations": "This is one original-byte-backed direct lookup consumer, not all title UI behavior, all callers or a runtime retry guarantee. Settings/App helpers,2EC4A0,190970 and later rendering remain opaque here. The local route does not acquire ResourceEntry, replacement-node or texture lifetime ownership, and does not prove whether opaque callees retain further aliases.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1402b40d0]",
+          "normalized": "evidence.json#functions[addr=0x1402b40d0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14012de20]",
+          "normalized": "evidence.json#functions[addr=0x14012de20]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1402b4200]",
+          "normalized": "evidence.json#functions[addr=0x1402b4200]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140191330]",
+          "normalized": "evidence.json#functions[addr=0x140191330]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "0x1402b40d0.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/0x1402b40d0.json"
+        }
+      ]
+    },
+    {
+      "addr": "0x140303cd0",
+      "Finding": "Only the initial named-resource branch is interpreted: on a changed WORD value, the body stores global743FE0 and calls12DE20(camp_2ld) at303D77. With a nonnull ResourceEntry it chooses camp_2ld1.png for1, camp_2ld2.png for2, camp_2ld3.png for3, and camp_2ld0.png otherwise; the actual2B4200 call is303DBC. A nonnull replacement-node result is retained locally in RBX, then its QWORD+112 is passed at303DDF/303DE6 to191330 with the destination from190970(...,0). The selected destination+72 consequently receives the texture-object pointer. The original ResourceEntry is only forwarded to the inspected list search on this selected branch. The complete body is captured, but its later menu logic is outside this claim.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x140303cd0]",
+        "evidence.json#functions[addr=0x14012de20]",
+        "evidence.json#functions[addr=0x1402b4200]",
+        "evidence.json#functions[addr=0x140191330]",
+        "evidence.json",
+        "evidence.zip"
+      ],
+      "Limitations": "No interpretation of the remaining menu state machine, transitive renderer behavior, indirect ResourceEntry consumers or live texture lifetime is claimed. Five paged captures cover the full body; per-page done=true is not evidence of completeness by itself. The decompiler's303DC1 call annotation is superseded by machine instructions showing a call at303DBC and the result move at303DC1.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x140303cd0]",
+          "normalized": "evidence.json#functions[addr=0x140303cd0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14012de20]",
+          "normalized": "evidence.json#functions[addr=0x14012de20]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1402b4200]",
+          "normalized": "evidence.json#functions[addr=0x1402b4200]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140191330]",
+          "normalized": "evidence.json#functions[addr=0x140191330]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        },
+        {
+          "original": "0x140303cd0.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/0x140303cd0.json"
+        }
+      ]
+    },
+    {
+      "addr": "0x1402b4200",
+      "Finding": "This complete leaf body starts from QWORD(ResourceEntry+1648), prefetches the next replacement node through node+8 and compares the requested zero-terminated byte string to the bytes beginning at node+16. It returns the first exactly matching replacement-node address or zero. It performs no calls, local stores, entry unlink, refcount update or ownership acquisition. Its return is a raw replacement-node pointer, distinct from the ResourceEntry passed in and from the texture-object pointer subsequently read from node+112 by the two inspected consumers.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x1402b4200]",
+        "evidence.json#functions[addr=0x1402b40d0]",
+        "evidence.json#functions[addr=0x140303cd0]",
+        "evidence.zip"
+      ],
+      "Limitations": "The leaf assumes readable valid list nodes and zero-terminated strings. It contains no length/cycle bound, lock or lifetime pin. This is not proof of safe traversal under mutation or absence of other direct or indirect callers.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x1402b4200]",
+          "normalized": "evidence.json#functions[addr=0x1402b4200]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1402b40d0]",
+          "normalized": "evidence.json#functions[addr=0x1402b40d0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140303cd0]",
+          "normalized": "evidence.json#functions[addr=0x140303cd0]",
+          "archiveMember": null
+        },
+        {
+          "original": "0x1402b4200.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/0x1402b4200.json"
+        }
+      ]
+    },
+    {
+      "addr": "0x140191330",
+      "Finding": "The entire five-byte function consists of MOV QWORD PTR[RCX+72],RDX and RET. It directly stores the supplied second argument in destination+72 without a null check, retain/release operation, callback or validation. In the two inspected callers the second argument was loaded from replacementNode+112, while the first comes from190970; this establishes that concrete pointer publication only.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x140191330]",
+        "evidence.json#functions[addr=0x1402b40d0]",
+        "evidence.json#functions[addr=0x140303cd0]",
+        "evidence.zip"
+      ],
+      "Limitations": "The destination's class and lifetime, all possible callers, later reads and rendering effects are not established by this setter. The local store cannot itself prove whether another layer owns the texture or how destination+72 is cleared.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x140191330]",
+          "normalized": "evidence.json#functions[addr=0x140191330]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x1402b40d0]",
+          "normalized": "evidence.json#functions[addr=0x1402b40d0]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x140303cd0]",
+          "normalized": "evidence.json#functions[addr=0x140303cd0]",
+          "archiveMember": null
+        },
+        {
+          "original": "0x140191330.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/0x140191330.json"
+        }
+      ]
+    },
+    {
+      "addr": "0x14012b960",
+      "Finding": "This complete texture-list cleanup caches the next node from texture+8, skips nodes whose DWORD+180 is -1, and calls12E230 with the address texture+88 at12B9AD/12B9B1. The reused complete lookup compares its two input QWORD values to ResourceEntry+520/+528 and returns the matching entry.12B960 only tests that returned pointer for zero; a nonzero result skips cleanup, with no local persistence or dereference of the returned ResourceEntry. For a null result, Byte+152==0 permits conditional aligned_free(texture+104) followed by a zero store to+104. It calls119A40(texture+112), clears+112, calls12C930(texture), unlinks the texture from manager+24/+32 and decrements manager+40 if found, then invokes vtable slot0 with EDX=1. The fresh direct-xref query identifies this as the third12E230 code caller alongside the already studied12B770 and12BA80.",
+      "Evidence": [
+        "evidence.json#functions[addr=0x14012b960]",
+        "evidence.json#functions[addr=0x14012e230]",
+        "evidence.json#functions[addr=0x14012b770]",
+        "evidence.json#functions[addr=0x14012ba80]",
+        "evidence.zip",
+        "evidence.json"
+      ],
+      "Limitations": "The two copied identifier values are not an allocation generation or lifetime reservation. The names/semantics of119A40,12C930 and the virtual destructor are not expanded here; those callees may retain or modify other state. The routine assumes valid list and texture state, and this static path does not prove a live dangling pointer, global retirement closure or ordinary MSET admission.",
+      "EvidenceNormalization": [
+        {
+          "original": "evidence.json#functions[addr=0x14012b960]",
+          "normalized": "evidence.json#functions[addr=0x14012b960]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14012e230]",
+          "normalized": "evidence.json#functions[addr=0x14012e230]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14012b770]",
+          "normalized": "evidence.json#functions[addr=0x14012b770]",
+          "archiveMember": null
+        },
+        {
+          "original": "evidence.json#functions[addr=0x14012ba80]",
+          "normalized": "evidence.json#functions[addr=0x14012ba80]",
+          "archiveMember": null
+        },
+        {
+          "original": "xrefs.json",
+          "normalized": "evidence.zip",
+          "archiveMember": "study/xrefs.json"
+        },
+        {
+          "original": "evidence.json",
+          "normalized": "evidence.json",
+          "archiveMember": null
+        }
+      ]
+    }
+  ],
+  "crossReferenceInventory": {
+    "scope": "The freshly queried direct xrefs for exactly four lookup entries; not closure over computed calls or runtime patches.",
+    "12DDA0": {
+      "codeCallers": [
+        "12A200"
+      ],
+      "dataXrefs": 0,
+      "disposition": "Existing texture-construction caller and lookup bodies reused with byte/hash pins."
+    },
+    "12DE20": {
+      "codeCallers": [
+        "2B40D0",
+        "303CD0"
+      ],
+      "dataXrefs": 1,
+      "disposition": "Both direct consumers are named title/camp texture branches; one PE .pdata record is separately verified."
+    },
+    "12E230": {
+      "codeCallers": [
+        "12B770",
+        "12B960",
+        "12BA80"
+      ],
+      "dataXrefs": 0,
+      "disposition": "Two prior texture-cleanup callers reused; third caller inspected here."
+    },
+    "12E310": {
+      "codeCallers": [],
+      "dataXrefs": 1,
+      "disposition": "Only the recorded PE .pdata entry; no reachable consumer is established by this query. Reused body searches replacements by DWORD+104 and node+16 name, returning the containing ResourceEntry."
+    }
+  },
+  "remainingUnknowns": [
+    "Actual ordinary MSET consumers and retained aliases remain unproved by these texture-specific paths.",
+    "Destination+72 texture lifetime/clear routes and opaque renderer/callback effects are outside the selected local trace.",
+    "No all-indirect-call or all-writer closure, bootstrap drain or native lifetime reservation is established."
+  ],
+  "archive": "evidence.zip",
+  "provenance": "provenance.json",
+  "completeSemanticAnalysis": false
+}

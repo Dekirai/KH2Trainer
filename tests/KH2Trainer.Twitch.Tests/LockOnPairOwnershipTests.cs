@@ -137,7 +137,7 @@ internal static class LockOnPairOwnershipTests
     {
         TrainerSnapshot Snapshot()
         {
-            var s=new TrainerSnapshot{Connected=true,ProtocolVersion=4,SceneReady=true,Status=1};
+            var s=new TrainerSnapshot{Connected=true,ProtocolVersion=BridgeProtocol.Version,SceneReady=true,Status=1};
             foreach(var (slot,value) in new (int,double)[]{(463,1000),(475,Bits(1.25f)),(476,Bits(777.25f)),(373,2000.5)})
             {s.Values[slot]=value;s.Valid[slot/64]|=1UL<<(slot%64);s.Supported[slot/64]|=1UL<<(slot%64);}
             return s;

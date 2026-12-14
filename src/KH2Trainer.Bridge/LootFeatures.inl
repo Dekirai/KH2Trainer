@@ -2,7 +2,7 @@
 // Included after DamageTuningFeatures.inl; shares the allocated STATUS guard.
 // No retained actor pointers, callbacks, save edits, or continuous overrides.
 namespace loot_features {
-constexpr unsigned First=352, LastEdit=355, Last=359, PrizeMode=199;
+constexpr unsigned First=352, LastEdit=355, Last=359, PrizeMode=199, OrdinaryItemRolls=111;
 constexpr unsigned Offsets[]={520,568,572,580};
 constexpr double Maxima[]={5000,9,99,100};
 bool PlayerReady(const TrainerContext& c,bool paused=false) {
@@ -62,7 +62,11 @@ void LootSnapshot(const TrainerContext& c) {
     if(!PlayerReady(c,true)) return;
     // 415840 (status-rebuild-ownership-20261007): Actor+1736 bit 0x02000000 selects
     // rescue-Mickey prize mode, where 3DC170 remaps orbs and bypasses Lucky and retention.
-    SnapshotValue(PrizeMode,(combat::Field<unsigned>(c.player,1736)&0x02000000)?1:0);
+    const bool rescueMode=(combat::Field<unsigned>(c.player,1736)&0x02000000)!=0;
+    SnapshotValue(PrizeMode,rescueMode?1:0);
+    // 3DC170 only visits the three item slots with a prize manager and this branch active.
+    const bool itemRolls=At<uintptr_t>(0x2A24E40)!=0 && !rescueMode && (At<unsigned>(0x2A11400)&0x600)==0;
+    SnapshotValue(OrdinaryItemRolls,itemRolls?1:0);
     for(unsigned i=0;i<4;++i) {
         const float value=combat::Field<float>(c.status,Offsets[i]);
         if(isfinite(value)) SnapshotValue(First+i,i==3?value*100.0:value);
@@ -82,4 +86,5 @@ void LootSnapshot(const TrainerContext& c) {
 void LootCapabilities() {
     for(unsigned slot=loot_features::First;slot<=loot_features::Last;++slot) SupportCapability(slot);
     SupportCapability(loot_features::PrizeMode);
+    SupportCapability(loot_features::OrdinaryItemRolls);
 }

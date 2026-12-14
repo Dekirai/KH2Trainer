@@ -1,0 +1,59 @@
+KH2 next implementation — 2026-11-02 — release 0.12.28
+
+Scope
+The user's instruction is persistent: "weiter" includes implementation of usable
+findings, suitable Twitch rewards and a new validated portable executable.
+This phase adds 7 manual actions, 26 catalog entries, 9 rewards and 2 reinforcement
+models. Total catalog 535, rewards 119. It does not claim complete game coverage.
+
+Implemented contracts
+1. ContactWindowFeatures/Router/Pins: group protection 0..4, repeat interval 25..100%,
+   single-contact mode; player or locked ordinary enemy; owner/bridge/generation
+   identity, 1..30 s. Native CALL 3D23FC→3CF600 remains original except an owned
+   one-byte interception while needed. Original return value/accept byte preserved.
+   No historic timers are restored onto reused attack IDs. Already accepted native
+   timing keeps its ordinary lifetime when a session stops.
+2. ReinforcementExpansion: M_EX020/302 and M_EX060/1, in addition to 301/303.
+   Factory defaults, original loaded script/motion bindings, native appearance
+   confirmation, 3 s initialization timeout, owned normal retirement. No arbitrary
+   borrowed appearance record or forced actor deallocation. Existing 3-slot limit.
+3. GummiMechanics: medal progress 1..30 units, mission-variant medal penalty,
+   installed Drain 4→5 release request. Atomic original-rule 16-byte medal changes
+   preserve foreign flag bits/best level; no synthetic pickup points or sound.
+   Receipt confirms exact observed action/nonce/bridge. Drain hit success is not
+   asserted merely because release began.
+
+Managed integration
+ContactWindowSnapshot decodes one fresh publication including actor generation.
+ContactWindowEffectLease uses independent random ownership, validates parameters
+and retains ordered cleanup after an uncertain ACK. Missing state does not prove
+cleanup. A fresh replacement bridge or generation does not authorize foreign writes.
+GummiMechanics is a distinct NativeRequestKind and its receipt includes action kind.
+All 9 rewards have German/English text, conditions and bounded requests. Manual
+controls hide internal identity and reserved wire fields. The dark existing UI
+groups hit windows under Combat/Attack mechanics and Gummi actions under Flight.
+
+Verification and limits
+The release Validation.json and Validation logs are authoritative for the final
+full-build results. Separate focused tests exercised raw snapshot bounds, ownership
+takeovers, initialization, uncertain ACKs, queued requests, foreign modifications,
+native cleanup, UI payloads and unavailable controls. Offscreen render tests create
+no application window. REA/IDA observations were bound back to original bytes;
+isolated native fixtures are not execution of the full game.
+No live KH2 launch/injection/input, save writes or real Twitch actions were performed.
+There is no measured live FPS claim. Idle readiness avoids the newly identified
+duplicate full inspections; active interception still has checking/exception cost.
+
+Evidence locations
+scripts/: contact contracts, original-byte proofs and router/feature tests.
+world/: expansion contracts, original code/asset bindings and fixtures.
+../next-discovery-20261102/breadth/: Gummi consumers and implementation proofs.
+artifacts/rea-next-20261102/: raw new REA dossiers, session exports and integration
+scripts; release-validation.json verifies the package and preserved 0.12.27 files.
+
+Open research (not represented as working controls)
+M_EX500 still needs bounded effect 12/resource admission before adding spawn support.
+M_EX950's default appearance skips three global PostFX allocations, but later
+attack workers/resources still require closure. A timer-watch variable has a HUD
+reader but no established gameplay effect. Many functions have not been examined
+semantically; inventory/xrefs alone are not complete reverse engineering.

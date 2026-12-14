@@ -1,0 +1,278 @@
+M_EX950: Variantenwahl, Motiontrigger und native Abbruchgrenzen
+2026-11-02 — reine Vertiefung, keine Trainer-/Paketänderung oder Liveprüfung
+
+Konkretes Ergebnis
+
+Ein künftiger Variantenwähler sollte die nächste natürliche btl_*‑Entscheidung
+beeinflussen, nicht beliebige atk_*‑Namen sofort ausführen. Diese beiden Eingriffe
+sind nachweislich verschieden. Brush und Card haben vorgeschaltete Bewegungen
+und Zufallszweige; Dice durchläuft Flugvorbereitung und danach Motion202 mit
+eigenen Intervall-/Punkttriggern, einem Exitcallback und einem weiteren nativen
+Bewegungs-Callback. Außerdem kann die übergeordnete Steuerung Leave verlangen.
+
+Die vorbereitenden Abläufe und drei wesentliche Grenzen sind jetzt genauer
+belegt: der natürliche Auswahlpunkt, die tatsächlichen Motiontrigger des Dice-
+Körpers sowie die Priorität von Leave und Callbackfallbacks. Noch nicht belegt
+ist eine fertige, gegen alle Ressourcen-/Lebenszeitwechsel abgesicherte Mod-
+Schnittstelle. Es wurde nichts davon im Spiel ausgeführt.
+
+1. Normaler Auswahlpunkt statt beliebigem Aktionssprung
+
+Unveränderte Scriptfassung: obj/M_EX950.mdlx, BDX m_ex950,
+SHA256 f61b62b071083703df86a59ae2754a591bb4584f8cf389c0d7af2bd64ca6efd4.
+Work+428 ist der Wrapper, Work+548 die Aktionsregistrierung. Das frühere
+Originalobjektzeugnis ordnet M_EX950 der Objekt-ID314, Typ4, STATUS-ID50 zu.
+Das ist kein Nachweis, dass gerade ein solcher Actor im laufenden Spiel existiert.
+
+mode_battle PC9915 führt zunächst Helper7455 mit0 aus. Dieser verwendet den
+nativen Targetlink und1:121; dessen Wirkung wird hier nicht durch einen neuen
+Namen ersetzt. Danach prüft das Script BDX1:39(wrapper,1). Der vorhandene Adapter
+42DB00 und neu geprüfte3B5DF0 lesen hierfür DWORD Actor+2552. Bei Wert1 oder5
+und Helper8496<1000 setzt es Wrapper+108=1. Helper8496 bildet einen Zielvektor,
+setzt dessen Y-Komponente0 und verwendet den Rückgabewert von0:7. Ein anderer
+Actor+2552-Wert setzt das bereits bestehende Wrapper108 nicht automatisch zurück.
+Nur wenn Wrapper108 ungleich0 ist, erreicht mode_battle den weiteren Auswahlpfad.
+
+Vor der Auswahl steht Helper10080/10098, der gegebenenfalls Leave anfordert.
+Erst danach wird beiPC9984 Wrapper+24 gelesen:
+  0 → btl_brush (PC9999, sofort)
+  1 → btl_dice  (PC10016, sofort)
+  sonst → btl_card (PC10024, sofort).
+Danach kann ein separater RNG<0.1 einen footwork-Zweig und die Bestimmung des
+nächsten Modus auslösen. Das aktuelle Modusfeld ist daher kein dauerhafter
+unabhängiger Trainerspeicher. Andere Scriptpfade dürfen es weiter verändern.
+
+Die konkreten btl_*‑Routinen sind jetzt anhand gespeicherter Opcodes modelliert:
+  btl_brush10265: sofort move_run; nur bei RNG<Float32(0.6) queued atk_brush.
+  btl_card10293: sofort move_step; RNG1<Float32(0.1) hängt idle an;
+                unabhängig davon RNG2<Float32(0.4) hängt atk_card an.
+  btl_dice10340: sofort move_fly; kein unmittelbarer atk_dice-Aufruf.
+Ein gewähltes Brush/Card-Kampfmuster garantiert somit keinen Angriff in diesem
+Durchlauf. Ein UI-Text "nächste Kampfroutine" wäre wahrheitsgemäßer als
+"führt garantiert jetzt einen Angriff aus". Die14 gespeicherten Opcodefälle
+in choice-model.json prüfen auch die exakten Float32-Grenzen. Native Anfragen
+werden dabei nur aufgezeichnet, nicht stellvertretend als angenommen gewertet.
+
+2. Brush/Card bewahren Vorbereitung und aktuelle Ressourcen
+
+atk_brush8189 ruft Helper7261 mit Motion201, Modus0 und Folgemotion-Parameter-1
+auf. atk_card8405 verwendet denselben Helper mit Motion203 und hängt anschließend
+Motion0 über BDX1:13 an. Helper7261 wartet zunächst in7115 auf die Kombination
+  (!1:124(wrapper) && 1:60(wrapper)) || 2:5(wrapper).
+Diese nativen Prädikate werden hier als Voraussetzungen bewahrt und nicht durch
+pauschale "ready"-Namen ersetzt. Der Helper richtet den Actor zum nativen Ziel
+aus, wählt die Motion über1:12 und wartet auf deren Endmarke oder Motionwechsel.
+Innerhalb des Loops bleibt2:5 als weiterer Yieldgrund aktiv. Der Floatparameter
+stammt ausWrapper+36/Helper7183. Er wird nicht als Geschwindigkeit oder Sekunden
+umbenannt, weil der Bindungsaufruf ihn nativ weiterreicht.
+
+Damit ist ein sofortiges atk_brush/atk_card weder gleichbedeutend mit der
+normalen btl_*‑Routine noch ausschließlich eine Animation ohne Seiteneffekte.
+Die geladenen Motion-/Triggerdaten, das Target, die nativen Wartebedingungen
+und die Möglichkeit eines fremden Motionwechsels bleiben relevant. Für diese
+beiden Aktionsregistrierungen existiert kein eigener Exit-PC; ein Trainer darf
+deshalb keinen allgemeinen Restore durch sofortigen Namenswechsel behaupten.
+
+3. Dice: Flugvorbereitung, Motionring und originales Wartefenster
+
+move_fly8558 richtet einen nativen Bewegungszustand ein, verändert ein durch
+1:97 bezogenes Feld+12 auf0.0349069983, wählt Motion154 und führt mehrere
+zielbezogene Bewegungsabschnitte aus. Deren Zahl entsteht aus einer Zufallszahl
+zwischen3 und9 mit Integerkonvertierung; je Abschnitt gibt es eine native
+Zufallswartezeit30..120 und tatsächliche Aufrufe von1:111 mitFaktor7. Das sind
+keine Sekundenangaben oder garantierten zurückgelegten Distanzen.
+
+Normaler Abschluss: sofort fly_fall, danach queued atk_dice (PC8894/8900).
+move_fly hat einen echten Exitcallback8946:1:128(wrapper,0), Wiederherstellung
+des genannten Feldes auf0.0523599982 und1:76. Sein Zusatzcallback8972 verwendet
+1:75(wrapper,251). Diese Operationen werden nicht durch erfundene universelle
+Physiknamen ersetzt; eine freie atk-Auslösung würde jedenfalls Vorbereitung
+und diese Callbackgrenzen umgehen.
+
+fly_fall8982 ruft1:179(wrapper,154). Der korrekte Adapter ist42CE00 und schreibt
+Actor+280=154. Dies ist KEIN im Adapter nachgewiesener sofortiger Motionstart.
+Die zunächst angefragte Adresse42D7C0 gehörte zu einem anderen Adapter und wird
+aus den verwendeten Nachweisen ausgeschlossen.
+
+atk_dice8992 startet über1:11 Motion202 mit FloatparameterWrapper36*0.5 und
+hängt über1:13 Motion154 mitWrapper36*1.0 an. Eine frühere Arbeitshypothese
+"sekundäre/parallele Motion" ist damit widerlegt:42B3F0→3C8310 schreibt einen
+Vierer-RING bei C=Actor+344. ProducerindexC+80 wird modulo4 erhöht; Einträge
+enthalten ID+88, Float+92/+96, Callback+104 und Flags+112. Der bereits
+aufgezeichnete Verbraucher3C6740 verwendet ConsumerC+84 beim normalen
+Motionende. Keine zweite gleichzeitig gestartete Animation ist dadurch belegt.
+
+Der Dice-Scriptloop wartet auf1:150(wrapper,1).42D1E0 liest Actor+684 Bit0;
+1:151/42D230 liest Actor+685 Bit0. Das sind zwei verschiedene Motiontrigger-
+Felder, keine allgemeine "Animation fertig"-Abfrage. Innerhalb des Loops löst
+685Bit0 den Scriptlog"hide" und1:109(wrapper,3) aus. Der normale Scriptreturn
+liegt bei9062; eigener Exitcallback9063 ruft1:108(wrapper,3) auf.
+
+Die beiden Modellpfade sind geschlossen bis zu den konkreten virtuellen Slots:
+  1:109→42FD40→3CC9B0→1A7CF0: Actor1968-Modell, dessen Objekt+32, vtable+120;
+  1:108→42FD10→3CD810→1A8A90: entsprechender vtable+112.
+Weitergereicht werden Modell+832 und der Wert3. Der tatsächliche Modelltyp und
+die Implementierungen dieser virtuellen Methoden wurden hier nicht neu als
+generischer Hide-/Show-Vertrag erschlossen. Das Script benennt den ersten Pfad
+als hide; der Gegenaufruf ist belegt, aber kein Restore eines zuvor gesicherten
+beliebigen Zustands. Genau diese Unterscheidung muss ein Trainer respektieren.
+
+4. Originale MSET-Bytes erklären die Trigger; keine geratenen Framewerte
+
+Vier vollständige Dateien wurden neu über HED/PKG gelesen und byteweise mit
+den losen Zeugen verglichen: M_EX950.mset, M_EX950_FLY.mset,
+M_EX950_CARD.mset und M_EX950_DICE.mset. Keine Spieldatei wurde geschrieben.
+Der eigene kleine Archivleser referenziert eine bereits gebaute Core.dll,
+keine Produktprojekt-Referenz. Sein Build schreibt nur im neuen Forschungsordner.
+
+Normale und FLY-MSET haben254 logische Einträge. Ihre verschachtelten BARs für
+154,201,202,203 sind jeweils vollständig byteidentisch. Daraus folgt keine
+Behauptung über den aktuell gebundenen Runtime-MSET: alternative/geliehene
+Banken und Ressourcenwechsel müssen bei einer Mod weiterhin überprüft werden.
+CARD hat252 Einträge mit anderem Inhalt; DICE nur22. Gleiche Namen/Nummern
+über verschiedene Modellbanken hinweg erlauben keinen beliebigen Austausch.
+
+In normalem/FLY Motion202 enthält der originale Typ16-BAR:
+  Intervallopcode0x10 vonFrame0 einschließlich bis168 ausschließlich.
+  Punktopcode9 beiFrame132.
+40E740 prüft Intervalle als start<=current und(end==FFFF || current<end).
+40D810 case0x10 setzt C+340Bit0 (=Actor684).40E5C0 leert dieses Byte vor der
+neuen Intervallauswertung.40E960 prüft echte Frameübertritte und ruft40DD70;
+dort setzt case9 C+341Bit0 (=Actor685).3C6740 leertC341 zu Tickbeginn.
+Die tatsächlichen Original-Sprungtabellenzeilen für0x10 und9 sind zusätzlich
+byteweise geprüft; die Zuordnung beruht nicht nur auf Decompiler-Caselabels.
+
+Damit erklärt sich das Scriptverhalten konkret: Bei normalem Fortschritt des
+passenden Motion202 hält das Intervall den Dice-Loop bis168 offen; der Punkt
+132 löst den hide-Pfad aus. Unterschiedliche Updategrößen, Stillstand,
+Motionwechsel und Ressourcenwechsel bleiben wirksam. Dies sind Animationsframes,
+keine gemessene Dauer; übergroße Frameübersprünge können einzelne sichtbare
+Zwischenschritte auslassen. Ein Poller mit100ms wäre kein Beweis, jeden Punkt
+beobachtet zu haben.
+
+Weitere Motion202-Records sind ausdrücklich keine Dekoration: Pointtype1 mit
+Operand10 beiFrame0 und Operand18 bei130 läuft über die native Effektauswertung
+40DD70. Unter deren Bedingungen kann Event16 mit Actor, ID und Effektobjekt
+an die VM gehen. Der M_EX950-Event16-Einstieg3013 behandelt18 und13;18 führt
+über3057/3077/4265 zu einer zusätzlichen Script-/Arbeitskontext-Anforderung
+(96 Bytes, PC3107, Helper1232/BDX2:20). Diese Zusatzkette wurde in dieser Runde
+nicht als eigener sicherer Ressourcen-/Cleanupvertrag vollständig modelliert.
+Folglich wäre die Behauptung "Motion202 plus zwei Flags genügt" falsch.
+Ein künftiger Wähler muss die normal geladenen Effekt-/VM-Pfade bewahren.
+
+5. Der zusätzliche Dice-Callback ist ein Bewegungsereignis, kein Hitcallback
+
+Registeroperand6 enthältPC9073 und wird nachRecord+14 geschrieben.
+Der neue native Beleg3CA1D0 wählt record+[10+2*index]; Index2 erreicht also
+genau diesen Callback. Er verlangt aktuellenRecord, keineController300Maske0x4-
+Sperre und eine gültige ActorVM; bei fehlenden Argumenten erzeugt er den
+eigenen Wrapper als einzigen Parameter.3CAF80 führt den PC über3E2000 aus.
+
+Zwei Caller mitIndex2 sind originalgebunden: der neu erfasste3B79D0 und der
+wiederverwendete Bewegungsbody3B9090 bei3B96F0. Letzterer hängt unter anderem
+von Bewegungs-/Kontaktflags, einem nichtnegativen Vektor-Y-Wert,3BA1E0 und
+Actor1860Bit0==0 ab. Daraus wird kein unbelegter generischer Treffertyp gemacht.
+3B79D0 leert zunächst Actor288Bit0x08000000, ruft den aktuellen Aktionscallback
+und geht nur bei weiterhin leerem Bit zu Event14 und weiteren virtuellen
+Fallbacks über.
+
+Dice-Callback9073 und move_step-Callback8547 sind identisch:
+  1:74(wrapper), danach1:66(wrapper).
+Die beiden Adapter wurden zusätzlich direkt aus Originalbytes dekodiert.
+1:74 ruft3BFB70 (Actorlistenprüfung; Rückgabe im Adapter nicht ausgewertet)
+und3B4DA0(actor,0). Der alte Originalbeleg zu3B4DA0 zeigt einen Wechsel des
+nativen Actorzustands: alterZustand.vtable+16, neuerZustand0.vtable+8,
+PublikationActor+12 undClearActor2984.1:66 setztActor288Bit0x08000000.
+Das aktuelle Aktionsscript behandelt damit dieses Bewegungsereignis und
+unterdrückt den nachfolgenden nativen Event14-/Virtualfallback. Ein Trainer,
+der nur den Actionnamen beobachtet, übersieht diese wesentliche Zustandsänderung.
+
+Der Scope-spezifische Scanner untersucht nur eingefrorene Funktionsbereiche
+zwischen3CA000 und3CB000. Er ist eine Kandidatensuche, keine globale Alias-
+oder Callbackvollständigkeitsbehauptung. Die beiden expliziten Adapter außerhalb
+dieser Spanne sind separat gekennzeichnet, keine frischen REA-Dossiers.
+
+6. Leave darf eine kommende Variantenwahl widerrufen
+
+Helper10098 priorisiert die globalen Originalbits ausDWORD2A11400:
+  Bit7 gesetzt → Leavewunsch wahr;
+  sonst Bit2 gesetzt → Leavewunsch falsch;
+  sonst Vergleich des Positionsvektorwerts ausHelper10171 mitWrapper+60,
+       wenn1:56 wahr, andernfalls mitWrapper+56.
+1:56→42EE40→3BA4A0 verlangtActor2488Bit0x400 und verwendet3F3ED0(Actor2200).
+Die Bedeutung dieses letzteren Komponententests wird nicht geraten. Es ist
+konkret der Selektor der beiden vorhandenen Schwellwerte, kein neuer Distanz-
+Regler, dessen sichere Veränderung hier bewiesen wäre.
+
+Helper10080 fordert bei wahr sofort leave und yieldet. Leave ist mit
+Priorität300/Flags3 registriert. Dessen eigener Körper wähltMotion45, verwendet
+1:87, setztActor288Bit3, ruft1:19 mit30 und wartet30 native Deltaeinheiten,
+fordert1:28 an und bleibt danach in einer Yieldschleife. Native Lösch-/
+Actorlebensdauergrenzen werden dadurch nicht in eine gewöhnliche fertig
+zurückkehrende Angriffsroutine verwandelt.
+
+Zusätzlich bleibt der früher belegte Event10/Message74-Pfad maßgeblich:
+BeiWrapper112!=0 wirdWrapper116 vorgemerkt; sonst leave sofort angefordert.
+Event1 löst bei116 && !112 die Leaveanforderung aus und leert116. Eine neue
+Variantenanforderung darf weder diese Vormerkung noch die geschützte Phase
+übergehen. Dies wird hier nur als Auswahlgrenze wiederverwendet, nicht noch
+einmal als neuer Timerfund gezählt.
+
+7. Konkreter zukünftiger Vertrag und verbleibende Arbeit
+
+Der aussichtsreiche Kandidat heißt "nächste natürliche Kampfroutine wählen":
+Request actor-/generationgebunden vormerken; erst an einer tatsächlich
+beobachteten mode_battle-Auswahl nach ihren vorhandenen Zulassungen anwenden;
+Wrapper24 einmal konsistent auf0/1/2 setzen und die originale btl_*‑Routine
+mit Bewegungen, RNGs, Motiontriggers und Callbacks weiterlaufen lassen.
+Ein angenommener Request und ein neu gestarteter passender btl_*‑Child wären
+getrennte Beobachtungen. Kein nativer Dispatch darf automatisch doppelt
+abgeschickt werden. Vor Konsum kann ein Besitzer abbrechen; nach Konsum ist
+die Funktion eine ausgeführte Spielaktion, kein beliebig restaurierbarer Timer.
+
+Vor Implementierung fehlen weiterhin die schmale Hook-/Beobachtungsgrenze,
+Requestkorrelation, Actor-/Parent-/Childgenerationen, aktuell gültige Registry
+und Motion-/Cache-/Modell-/Effektressourcen sowie ein ausdrücklicher Umgang mit
+Leave/RC-/Fremdaktionswechseln. Die native Childallokation3E1970 ist nach altem
+Originalbeleg keine sanfte OOM-Abweisung: Nach fehlgeschlagener Allokation folgt
+ein Zugriff aufChild+56. Ein lesbarer Heap und ein Scriptname beweisen keine
+sichere Allokation. Diese Anforderung bleibt bei jeder künstlichen Aktion relevant.
+
+Ein sofortiger Angriffswähler oder ein Abbruch währendDice-Hide/Flug/RC ist
+durch diese Runde ausdrücklich nicht freigegeben. Die registrierten Exit-
+Callbacks müssen erhalten bleiben; sie sind kein allgemeiner fremdsicherer
+Restore. Bei B_AL100_1ST zeigt die ergänzte Zuordnung von1:150 ebenfalls ein
+Motiontriggerbit statt eines allgemeinen Zustandsprädikats. fear/move_back
+haben weiterhin keinen eigenen Exitcallback. Es entstand daraus kein neuer
+belegter universeller Abbruchpfad; diese Grenze wird nicht hinter einem
+vermeintlichen "Cancel"-Knopf versteckt.
+
+Prüfstand und Reproduktion
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+25 neue und2 wiederverwendete REA-Dossiers,1690 gemeldete Instruktionsköpfe
+gegen Original und native-view unabhängig dekodiert. Sechs weitere alte
+Funktionsbytesätze/Originalbelege werden inverification.json separat ausgewiesen.
+REA meldet body.available=false; gerade40D810/40DD70 haben angehängte
+Sprungtabellen außerhalb des zurückgegebenen Listings. Zwei benötigte
+Tabellenzeilen werden zusätzlich geprüft, keine vollständige semantische
+Body-/Tail-/Transitivabdeckung behauptet.
+
+Der neue BDX-Traversal erfasst3355 gespeicherte Instruktionsköpfe/62 Wurzeln
+fürM_EX950 und4597/55 fürB_AL100_1ST. Das ist syntaktische Abdeckung, keine
+Zahl neuer Funktionen oder ausgeführter Pfade.14 Opcode-Modellfälle und vier
+vollständig paketgleiche MSETs sind erfolgreich geprüft. Die Triggerbeispiele
+sind mathematische Framebedingungen, keine gemessenen Spielabläufe.
+
+Vom Repository C:\Users\shinz\source\repos\KH2Trainer aus:
+  py -3 artifacts/rea-deepening-20261102/scripts/inspect_variants.py
+  py -3 artifacts/rea-deepening-20261102/scripts/model_choices.py
+  py -3 artifacts/rea-deepening-20261102/scripts/scan_callback_reads.py
+  dotnet run --project artifacts/rea-deepening-20261102/scripts/retail-probe/RetailProbe.csproj --configuration Release -- "E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-" "C:\Users\shinz\source\repos\KH2Trainer\artifacts\rea-deepening-20261102\scripts\retail-witnesses.json"
+  py -3 artifacts/rea-deepening-20261102/scripts/inspect_motion_triggers.py
+  py -3 artifacts/rea-deepening-20261102/scripts/verify_deepening.py
+
+Alle neuen Dateien liegen ausschließlich in den beiden neuen scripts-
+Forschungsordnern. Frühere Forschung, Produktquellen, Pakete, Spiel und
+Spielstände blieben unverändert. Keine Live-Injektion oder Twitchaktion.

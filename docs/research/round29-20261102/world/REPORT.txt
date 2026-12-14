@@ -1,0 +1,132 @@
+M_EX500: Effekt12, Speicherbedarf und noch fehlender Zulassungsvertrag
+2026-11-02. Ausgangsprodukt v0.12.28 bleibt in dieser Teilaufgabe unverändert.
+
+Ergebnis
+M_EX500 bleibt ein konkreter Erweiterungskandidat für das vorhandene manuelle
+und Twitch-Verstärkungsfeature. Die bisher offene Effektressource ist jetzt
+an die Originalpakete gebunden und bis zu allen ausgewählten Programmdeskriptoren
+aufgeschlüsselt. Eine sichere Produktfreigabe ist daraus noch nicht ableitbar:
+Neben der fehlenden atomaren Speicherreservierung wurde eine weitere, spätere
+NULL-Dereferenzierung im nativen Particle-Birth nachgewiesen. Es wurde weder
+ein dauerhaft ablehnender Platzhalter noch eine ungesicherte Freigabe eingebaut.
+
+Neu gegenüber den gefrorenen Vorberichten
+Der bereits modellierte Event1 ruft bei PC1920 Native1:87 mit Effekt12 auf;
+dieser Scriptbefund und der Actor-Destruktorpfad sind keine neuen Entdeckungen.
+Neu sind die vollständigen Retail-Vergleiche von M_EX500.a.us, .mdlx und .mset,
+die konkrete PAX-Auswahl samt Fixups und die getrennten Allokationsphasen.
+Das erzeugte Effektobjekt bleibt an Actor+128 und dessen Worker-Liste gebunden.
+Es handelt sich deshalb nicht um einen frei erzeugbaren Weltgegenstand.
+
+Originaldaten und Bindung
+M_EX500.a.us: 306864 Bytes, SHA256
+197e74a5f4a7fed9ef12cbcc46bab47614f0d5a3d40242b6840bfe5f4a05abcd.
+BAR-Typ18 liegt ab64 mit285344 Bytes. Seine PAX-Tabelle hat21 Lookupzeilen,
+das nachgelagerte Effektpaket18 Zeilen. Lookup12 wählt Effekt12, Paketzeile17,
+Groupoffset262368 innerhalb PAX und Subindex0. Flags0x245 bedeuten in den
+betrachteten Consumern: sofortige Binding-Initialisierung, keine optionale
+64-Byte-Matrix und kein zweites Binding. Boneindex60, Sound=-1, Delay=0.
+Die Daten verlangen daher bei diesem Start keinen Soundrequest. Die drei
+Scale-Werte sind etwa0.848639; daraus wird keine sichtbare Effektbeschreibung
+oder Helligkeit abgeleitet. Ein Laufzeitsichttest wurde nicht durchgeführt.
+
+3B6670 nutzt den vorhandenen Actor+128-Kontext; 2C6B30 sucht die80-Byte-
+Lookupzeile und 2BD510 die32-Byte-Paketzeile. 2BEC80 erstellt die Effekt-VM,
+2C3470 wählt die Ressourcengruppe und 4B1600 initialisiert sie. Der geladene
+PAX-Inhalt ist nicht bytegleich zur Datei: 4B06D0 ersetzt Befehls-IDs durch
+gepackte Pointer auf die Originaltabelle779A00, macht Parameter- und Next-
+Offsets relativ und setzt den letzten echten Next-Link auf0. Das Offline-
+Modell erfasst diese Relokationen; es wurde kein Runtime-Guard eingebaut.
+
+Der Parser deckt beide Original-Assets M_EX500/M_EX950 ab:46 Lookupzeilen,
+39 ausgewählte Programmlayouts. Alle darin verwendeten Descriptorfelder+32
+sind im Original NULL. Es werden somit keine zusätzlichen synchronen
+Initializercallbacks über genau dieses Feld ausgeführt. Das schließt NICHT
+die späteren Birth-,Update-,Render- oder Destruktorcallbacks derselben
+Deskriptoren. M_EX500/Effekt12 nutzt drei Emitter und13 Initializer-IDs.
+Ein Beispiel späterer Arbeit ist Descriptor201, pppRyjMegaBirth; der Name
+allein ist kein Sicherheits- oder sichtbarer Gameplayvertrag.
+
+Speicherphasen und konkrete Gegenbeispiele
+Der Start fordert88 Bytes EFFECT und120 Bytes Bindingworker aus dem äußeren
+Heap an. Der separate native Effektpool benötigt208 Bytes für die VM und
+72 Bytes für die drei24-Byte-Emitterrecords. 4AF240 richtet auf16 Bytes aus
+und benötigt jeweils16 Bytes Header:224+96=320 Bytes Poolausdehnung.
+Optionale64-Byte-Matrix und synchrone Descriptorinitializer entfallen hier.
+Diese Zahlen sind exakte beobachtete Anforderungen dieses Pfades, keine
+Kapazitätszusage und kein pauschaler Gesamtbedarf des Effekts.
+
+4AF240 durchsucht eine verkettete Liste freier Belegungen und allokiert vom
+Ende einer passenden Lücke. Gleiche Gesamtfreisumme garantiert nichts:
+getrennte208- und112-Byte-Lücken ergeben320 freie Bytes, können aber die
+erste224-Byte-Anforderung nicht erfüllen. Das Offline-Modell prüft diese
+Fragmentierung und einen Eingriff zwischen Prüfung und Allokation. Ein
+erfolgreicher Probelauf reserviert keine Bytes im echten Pool.
+
+Noch entscheidender ist der spätere4AFF20-Pfad: Alle drei Emitter des
+Effekts12 besitzen den anfänglichen Fälligkeitswert0. Sobald dieser Consumer
+für sie läuft, fordert er408,444,444 Bytes an; mit Header/Ausrichtung sind
+das432+464+464=1360 weitere Poolbytes. Die zuvor ausreichenden320 Startbytes
+reichen also nicht für diese erste Birthphase. Die Summe1680 enthält noch
+keine zusätzlichen Descriptorcallback-Allokationen oder späteren Births.
+
+Die Original-EXE bestätigt einen konkreten Fehlerpfad in4AFF20:
+4AFF94 call4AF240; bei NULL geht der Zweig über4AFFA1 (rdi=rsi, rsi ist0)
+und4AFFA4 nach4B00D6. Danach schreibt4B00DA byte[rdi+0x9C]=0. Es gibt auf
+diesem Fehlerpfad keinen frühen Rücksprung. Ein ausreichender Startguard
+für VM/Emitterrecords kann diesen späteren Fehler nicht verhindern.
+Das ist ein statischer NULL-Pfadbeweis, keine Behauptung, dass im aktuellen
+Spielstand Speichermangel oder ein Absturz beobachtet worden sei.
+
+Serialisierung, Besitz und verbleibende Schritte
+4AF240 enthält keine eigene Sperre. Seine einzigen direkten Hilfsaufrufe
+im erfassten Listing sind der Pointerdecoder/-encoder; bei Misserfolg kann
+zusätzlich ein globaler Callback laufen. Die erfassten Xrefs umfassen22
+Codeverweise,2 Zeiger in.rdata und2 Verweise in.pdata. Der Poolpointer hat zahlreiche
+weitere Leser für Allokation, Updates und Freigaben. Diese statischen Xrefs
+beweisen nicht, dass alle Laufzeitaufrufer auf demselben Thread liegen.
+
+2C4330 registriert die Binding-Updates und Cleanup am Field-Scheduler mit
+Prioritäten20300/92000; in einem anderen Modul31000/72000. Das belegt deren
+Registrierung, nicht die Exklusivität sämtlicher Poolmutationen. Im Legacy-
+Allocator19C2B0 sperrt jeder äußere Heapaufruf einzeln über0FDD90 und entsperrt
+über0FDC90. Letzteres verwendet ReleaseSemaphore. Diese Sperre über den
+gesamten Effektaufruf zu halten wäre ohne anderen Eintrittsvertrag keine
+brauchbare rekursive Sperrlösung. Eine bereits zuvor erworbene Kapazität
+oder echte Reservation für alle relevanten Phasen ist nicht nachgewiesen.
+
+Der frühere native Cleanupbeleg bleibt gültig: Actor-Destruktor3B3D60 führt
+über2C40C0 zu2C5730, entfernt zugehörige Worker, beendet Effekte und gibt
+eigene Zusatzdaten frei. Dieser Pfad soll über native Retirement erreicht
+werden, nicht durch direkten Destruktoraufruf. Eine Lebensdauer für freie,
+vom Actor losgelöste Effektkopien ist daraus nicht bewiesen.
+
+Mögliche Umsetzung nach Schließen der Lücken: Das vorhandene Verstärkungs-
+feature auf M_EX500 erweitern; eigene Actor-Generation und exakte Event1-
+Trapstelle korrelieren; geladenen originalen PAX samt bekannten Fixups,
+Bone60 und Effektheapformen prüfen. Eine synchronisierte Reservation oder
+ein eng begrenzter, geprüfter Fehlervertrag muss auch spätere Particle-
+Births berücksichtigen. Eine Scope-Hook-Idee nur für Effect12 mit Rückgabe0
+bei Startablehnung genügt dafür allein nicht. Parent-VM vorzeitig außerhalb
+der Original-Schedulerreihenfolge weiterlaufen zu lassen wurde verworfen.
+An den Gegner gebundene Originaleffekte als eigene Rewards bleiben eine
+weitere konkrete Möglichkeit; nicht automatisch jede der46 Lookupzeilen
+zulassen, da Sound-,Matrix- und sekundäre Bindingpfade unterschiedlich sind.
+
+Prüfung und Repro
+Arbeitsverzeichnis: C:/Users/shinz/source/repos/KH2Trainer
+py -3 -B artifacts/rea-round29-20261102/world/pax_model.py
+  PASS:2 Assets,46 Lookupzeilen,39 Programmlayouts.
+py -3 -B artifacts/rea-round29-20261102/world/pool_model.py
+  PASS:521 semantische Modellchecks,0 Fehler.
+py -3 -B artifacts/rea-round29-20261102/world/verify_world.py
+  PASS:11 Dossiers,924 Original-Instruktionsköpfe,3 volle Retail-Zeugen.
+dotnet run --project artifacts/rea-round29-20261102/world/retail-probe/RetailProbe.csproj -c Release -- "E:/SteamLibrary/steamapps/common/KINGDOM HEARTS -HD 1.5+2.5 ReMIX-" "artifacts/rea-round29-20261102/world/retail-witnesses.json"
+  PASS:3 vollständig gelesene und mit Loose-Dateien verglichene Paketpayloads.
+
+Grenzen: Die Kopfprüfung bindet Listingadressen/Mnemonics an Originalbytes,
+nicht alle Operanden oder indirekten Laufzeitpfade. REA meldet vollständige
+Funktionskörperbereiche weiterhin als nicht verfügbar. Der Pooltest ist
+ein semantisches Offline-Modell mit synthetischen Pointeridentitäten; kein
+ausgeführter Originalallocator. Kein Live-Spiel-/Twitchtest, keine Save-,
+Asset-, Produkt- oder Paketänderung in dieser Teilaufgabe.

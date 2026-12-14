@@ -1,0 +1,255 @@
+KH2: benannte Gegneraktionen und verzögerte Gruppensignale
+2026-11-02 — neue Forschung nach v0.12.26, keine Produktänderung
+
+Das wichtigste neue Ergebnis ist ein nativer Signalweg zwischen Gegnern.
+M_EX950 kann mit revenge_shout andere passende Akteure zu mode_revenge
+auffordern. Die Zahl 30 ist dabei keine Reichweite und keine Sekundenangabe:
+Sie skaliert eine zufällige Verzögerung je Empfänger. Außerdem sind die
+Bedingungen und Folgeschritte zweier konkreter Boss-Aktionspaare erschlossen.
+Damit lassen sich gezielte Trainings- und Rewardideen begründen; ein sicherer
+allgemeiner Aktionswähler ergibt sich daraus noch nicht.
+
+Umfang und Reproduzierbarkeit
+
+Unveränderte Original-EXE:
+E:\SteamLibrary\steamapps\common\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-\KINGDOM HEARTS II FINAL MIX.exe
+SHA256 9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed.
+REA analysiert die bereits vorhandene native-view-Kopie mit SHA256
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc.
+Alle folgenden nativen Adressen sind RVAs; Imagebase ist 0x140000000.
+BDX-PCs sind Script-Wortindizes; Dateioffset = 16 + 2*PC im BAR-Script.
+
+inspect_actions.py liest ausschließlich gespeicherte Assets. Es prüft die
+vollständigen Asset- und Script-Hashes gegen den früheren Census, erkennt
+zusammenhängende Registeraufrufe und decodiert zusätzliche Aktions- und
+Callback-Einstiege, die ein reiner Event-Census nicht erreicht. Keine VM wird
+ausgeführt. Syntaktische Pfade sind keine beobachteten Laufzeitpfade.
+
+                            Registerstellen  decodierte Instruktionsköpfe
+B_AL100_1ST                           41                 1974
+B_NM000                               33                 1920
+M_EX950                               34                 1568
+Das sind gespeicherte zusammenhängende Registerstellen, keine Behauptung über
+gleichzeitig aktive Einträge. Der Rohdecoder und sämtliche Zeilen stehen in
+artifacts/rea-followup-20261102/scripts/action-structure.json und *.listing.txt.
+
+verify_actions.py prüft 33 verwendete native REA-Dossiers mit insgesamt
+1075 gemeldeten Instruktionsköpfen unabhängig per Capstone gegen die Original-
+EXE und gegen native-view. Alle geprüften Bytes stimmen überein. Zwischen
+diesen gemeldeten Köpfen gibt es keine Lücken. Die REA-Eigenschaft
+procedure.body.available bleibt jedoch false: IDA MCP liefert keine vollständigen
+Funktionsbereichsangaben. Fertige Listingseiten beweisen weder vollständige
+transitive Körperabdeckung noch sämtliche indirekten Aufrufer. Diese Prüfung
+ist auch keine automatische Verifikation jeder Decompilerannotation.
+
+M_EX950 ist zusätzlich durch den früheren vollständigen HED/PKG-Vergleich in
+docs/research/timer-message74-handlers-20261008/retail-witnesses.json gebunden.
+Für die beiden Bossassets wurde in dieser Runde kein neuer Paketvergleich
+gemacht; ihre ganzen Dateien und Scripts stimmen mit den eingefrorenen
+Loose-Asset-Zeugen überein. Die EXE, Produktquellen, Pakete und Konfiguration
+wurden nicht geändert. Kein Spielstart, Hook, Live-Test, Save- oder Twitchzugriff.
+
+1. M_EX950: koordinierte Gegenangriffe mit zufälliger Staffelung
+
+Auslöser im Script: Event6 PC4938 → Helper4947. Der echte Hit-Kontext wird
+mit BDX2:8 geprüft. Dessen Adapter431F70 liest Hit+38, wendet 3CE980 an und
+vergleicht das Ergebnis mit >1. Die bekannte Klassenzuordnung lautet:
+  1/12 → 1; 3/6/8/10/13/16/18 → 3; 4/7/9/11/15/17 → 4;
+  alle übrigen Werte bleiben unverändert.
+Unbelegte Element-/Treffernamen werden diesen Zahlen nicht zugeordnet.
+
+Helper4991 liefert BDX0:17(1.0), also einen Zufallswert, keinen HP-Anteil.
+Unter Float32(0.8) fordert das Script revenge_shout sofort und mode_revenge
+danach in der Queue an. Sonst fordert es nur mode_revenge sofort an. Die
+Schwelle beträgt tatsächlich 0.800000011920929. Die Decompiler-Darstellung
+des RNG kann die Vorzeichenbehandlung verschleiern: 41DC40 schreibt EDX
+und konvertiert danach RDX in Float; die Nullerweiterung macht den 32-Bit-
+LCG-Zustand nichtnegativ. Es folgt die Skalierung mit 2^-32. Float32-Rundung
+kann am oberen Rand 1 ergeben. Das ist kein gemessener 80%-Häufigkeitswert.
+
+revenge_shout ist mit Priorität100, Einstieg8155, Signalcallback8167 und
+ohne Exitcallback registriert. Sein eigentlicher Körper ruft nur
+BDX1:90(wrapper,"revenge_shout",30.0) auf und kehrt bei8166 zurück.
+Es wurde keine eigenständige Schrei-Animation in diesem Körper gefunden.
+
+Der Signalweg ist von der Erzeugung bis zum Empfänger nachvollzogen:
+  42F960 → 3CACD0: globaler Pool2A23D50,64 Einträge zu24 Bytes.
+  Eintrag+0 Namepointer,+8 Ursprungswrapper,+16 Floatverzögerungsskala.
+  Der erste leere Eintrag wird belegt; ist alles voll, bleibt die Anforderung
+  ohne Script-Erfolgsmeldung aus. 3CA020 ist ein weiterer Producer, kein Clear.
+  3C9E30 leert die Namenzellen und registriert den Consumer3C9D40.
+
+3C9D40 verteilt jeden belegten Eintrag über die native Actorenumeration
+3BF4F0. Deren vorhandener Beleg läuft vom Kopf2A171C8 über Actor+2704 und
+überspringt Akteure gemäß3BAA80; hier wird kein umfassender Typname für
+diesen Filter erfunden. Bei positiver Skala schreibt der Consumer:
+  Actor+1216 = Signalname
+  Actor+1224 = Ursprungswrapper
+  Actor+1232 = Float32-Zufall * Skala
+Der zweite LCG verwendet783CA0, wieder69069 und2^-32. Hier nullerweitert ECX
+vor der Konvertierung von RCX. Im Verteilercode gibt es keinen Distanztest.
+Bei Skala<=0 wird3CA950 sofort aufgerufen. Für nichtendliche Eingaben wird
+keine brauchbare Schnittstellensemantik zugesichert.
+
+Es existiert nur EIN solcher verzögerter Slot pro Actor. Ein weiteres Signal
+überschreibt Name, Ursprung und Verzögerung des vorherigen. Nach der Verteilung
+wird der globale Poolname geleert. Es gibt also keine unabhängige Zustellung
+für jedes gestapelte Rewardereignis und keine verlässliche native Sendebestätigung.
+
+Actioncontroller3CA550 liegt bei Actor+912. Solange die Registrierung vorhanden
+ist, reduziert er Controller+320 (=Actor1232) um den globalen Spieltick717480.
+Bei <=0 ruft er3CA950(controller,controller+304) und leert danach den Namen.
+Die Ursprungs- und Floatzellen bleiben dabei stehen. Das ist eine native
+Delta-Zeitverzögerung, keine nachgewiesene Wandzeit in Sekunden.
+
+3CA950 sucht den Signalnamen über3CA700 in der Empfängerregistrierung
+(max128 Einträge zu32 Bytes). Für einen passenden Eintrag und vorhandene
+ActorVM ruft es den WORD-PC bei record+20 über3E2000 auf. Die beiden
+Argumente sind Empfängerwrapper und Ursprungswrapper. Nicht jeder enumerierte
+Actor reagiert: Er braucht den gleichnamigen Eintrag und einen Callback.
+
+M_EX950 Callback8167 prüft BDX1:130(origin,recipient). Adapter42B5D0 decodiert
+beide Actorlinks und liefert die niederwertige Actoradressdifferenz; bei Null-
+link liefert er0. Der eigene Ursprung wird dadurch ausgeschlossen. Dies ist
+kein Fraktions-, Entfernungs- oder Gesundheitstest. Bei ungleich0 fordert der
+Callback mittels1:167 mode_revenge an.
+
+1:167 → 42C7D0 → 3CAA90 respektiert Controller300 Bit0 als Sperre und verlangt
+die Registrierung sowie newPriority>=currentPriority. mode_revenge hat200,
+somit darf die Anforderung eine100er- oder200er-Aktion ersetzen, keine300er.
+Sie führt die bisherige Exitbehandlung aus, löscht die Queueindizes und startet
+die neue Aktion. Ein ignoriertes Signal erhält keine nachträgliche Wartestellung.
+
+mode_revenge PC10349 liest Wrapper+24 und fordert eine konkrete Aktionsfamilie
+an:0→atk_brush,1→atk_dice,sonst→atk_card. Es prüft außerdem den Abstand für
+footwork, bestimmt über Helper10203 den nächsten Modus anhand Float32(0.35)
+und Float32(0.7), und stellt mode_battle hinten an. Weitere Helper, etwa7455,
+haben Nebenwirkungen; die eigentlichen Angriffsressourcen/Hitboxen aller drei
+Familien wurden hier nicht vollständig als neue sichere Dispatchverträge erschlossen.
+
+Neue Möglichkeiten:
+- Ein kontrollierter Gruppen-Gegenangriff mit wählbarer Staffelung für passende
+  Gegner; daraus wäre ein deutlich anderes Reward als aktuelles Action-Replay
+  möglich. Native Delaywerte dürfen nicht als Radius beschriftet werden.
+- Ein Trainingsmodus für die drei belegten Angriffsfamilien mit Anzeige der
+  Priorität und des nächsten Modus.
+- Eine Beobachtungsanzeige für ausstehendes Signal, verbleibende native Delay-
+  zeit, aktuellen Aktionsnamen, Priorität und Annahme/Ablehnung.
+
+Vor einer Implementierung offen: Sender- und Empfängerleben über die Verzögerung,
+der rohe Ursprungswrapper im Empfängerslot, konkurrierende native Signale,
+Generations- und Besitznachweis, saubere Abbruch-/Refundbestätigung und gültige
+Aktionsressourcen. Eine spätere Funktion muss verhindern, dass ein Reward ein
+fremdes Signal löscht oder ein alter Absender dereferenziert wird. Sie sollte
+den passenden nativen Callback/Start beobachten und nicht Sendung als sichtbaren
+Angriffserfolg ausgeben. Die Verteilerspur allein erlaubt keine globale
+"alle Gegner wütend"-Schreiboperation.
+
+2. B_AL100_1ST: fear mit anschließendem Rückzug
+
+Event6 PC1942 → Helper1951 verarbeitet einen echten Hit. Für den fear-Zweig:
+  - STATUS muss vorhanden sein, aktuelle HP>0 und oberhalb der Scriptuntergrenze.
+    BDX1:84→42F7D0 liest STATUS;1:228(...,0) liest+0,1:232(...,0) liest+8.
+    Am/unter dem Minimum geht der andere Pfad überHelper2173 und Aktion sprit.
+  - Die aktuelle Motion darf nicht202,203 oder204 sein.
+  - BDX2:85(hit) muss2 ergeben: Adapter432170 liest aus dem decodierten
+    Hit+32-Parameterblock BYTE+9. Ein Elementname ist nicht belegt.
+Dann folgt2:3(wrapper,hit,0.0), sofort fear und queued move_back (PC2123/2129/2135).
+2:3 startet selbst keine Motion.3D4120→3D4960 schreibt einen gesonderten
+Rückstoßpuffer und markiertHit+24 Bit0. Auch0.0 kann durch STATUS+456 Rückstoß
+ergeben; siehe den parallelen Kampfbericht. Der echte Hitpointer darf nicht
+für einen späteren Button erfunden oder über seine Lebensdauer gehalten werden.
+
+fear: Priorität300, Einstieg6597, kein Exitcallback. Es wählt Motion221 und
+wartet, solange diese Motion läuft und die native Endmarke nicht gesetzt ist.
+In der Yieldschleife gibt es eine durch1:150 und einen Höhenvergleich>-500
+bedingte Bewegung mit Vektor(0,-1,0,1), Faktor1.5 und1:111. Ein weiterer
+Wait verwendet2:5. Die Semantik dieser beiden Prädikate wird nicht aus ihren
+Nummern erfunden. Normaler Rückweg ist return6704.
+
+move_back: Priorität100, Einstieg7846, kein Exitcallback. Es ruft7570 mit
+20.0 nativen Zeiteinheiten, Wrapper+44*1.5 als Bewegungsskala, zweimal180
+Grad und Abstandsschwelle0 auf. Der Helper wählt eine aus dem eigenen
+Arbeitsbereich gelesene Motion, nimmt die Zielposition als Bewegungsbezug,
+wartet/yieldet und reduziert den Timer mit0:3. Er endet bei Timer<=0,
+Motionwechsel oder nicht mehr erfüllter Distanzbedingung (return7772).
+Die Zahl20 wird nicht als20 Sekunden verkauft.
+
+Neue Möglichkeit: gezieltes Reaktions-und-Rückzug-Training für genau diese
+Scriptfassung. Zwei getrennte Modi wären fachlich verschieden: das natürliche
+Trefferereignis beobachten/zulässig beeinflussen oder absichtlich nur die
+registrierte Aktionsfolge anfordern. Letzteres umgeht die natürliche Hit-
+Bedingung und darf daher nicht als echte Trefferreaktion ausgegeben werden.
+Vor Dispatch fehlen noch der geprüfte aktuelle Bossphasenvertrag, die konkreten
+geladenen Motion221-/Bewegungsressourcen, sichere Wait-/Abbruchgrenzen sowie
+ein beobachtbarer Abschluss. Motionnummern allein reichen nicht.
+
+3. B_NM000: move_escape/move_return ist eine Arenaphase
+
+Event1 PC1559 → Helper1564 führt eine längere Kampfsteuerung aus. Der fragliche
+Pfad ist durchHelper2058 und1:39(wrapper,1)==1 bedingt. Er reagiert auf einen
+abgelaufenen3600.0-Nativtimer ODER HP<=Scriptuntergrenze. Vor dem Aktionspaar
+stehen1:311(status,6,0),1:211(wrapper,1), STATUS-/Phasenänderungen anhand
+Work+184/+188, Wrapper+24=1/2 undHelper1520.1:211 setzt laut42BA50 ein Bit
+bei Actor+3344. Erst danach: sofort move_escape PC1783, queued move_return1789.
+Diese Folge ist folglich nicht nur eine zufällige Positionsänderung.
+
+move_escape: Priorität300, Einstieg6739, kein Exitcallback. Neben Hilfsaufrufen
+setzt es über1:70 zunächst Actor+288 Bit2, startet Motion192 und später2,
+wählt anhand des Arena-/Förderbandzustands eine Zielregion und läuft durch
+mehrere Yield-/Ankunftsprüfungen. Später setzt es zusätzlich Bits0,5,3,
+führt eine Bewegung mit Skala300 und eine30.0-Nativwartezeit aus und fordert
+anschließend das Löschen der vier Bits an. Die1:71-Implementierung löscht
+nur, wenn ihr nativer Zulassungscheck3BA720 positiv ist. Insgesamt ist der
+betroffene Maskensatz0x2D; pauschale Flagrestauration wäre fremder Zustand.
+
+move_return: Priorität100, Einstieg5170, kein Exitcallback. Es verwendet unter
+anderem240.0/175.0-Nativzeiten, fordert move_return auf einem ANDEREN Wrapper
+bei eigenemWrapper+128 an, wählt anhand Phase/Work+176 Motion234 oder235/236
+und verlangt zuletzt lift_all_red auf DREI weiteren Wrappern(+192,+208,+224).
+Diese Ressourcen- und Abhängigkeitskette ist für eine isolierte Bossaktion
+wesentlich: Es genügt nicht, dass der Namenseintrag am Boss existiert.
+
+Neue Möglichkeit: ein späteres Arena-Phasentraining mit gemeinsam geprüften
+Boss-/Arenaobjekten und beobachtbarem Phasenübergang. Für ein beliebiges
+zeitbegrenztes Twitchreward ist das Paar derzeit ungeeignet: Ein erzwungener
+Abbruch vor dem normalen Cleanup könnte gesetzte Flags hinterlassen; HP-
+Untergrenze, Phasenfortschritt und andere Akteure können schon verändert sein.
+Vor Umsetzung müssten die Arenahelfer und Statuswriter, alle abhängigen
+Wrapper/VMs, Ressourcen und ein semantisch gültiger Rückweg geschlossen sein.
+Keine entsprechende nichtfunktionale Oberfläche wurde hinzugefügt.
+
+4. Gemeinsamer Aktionsvertrag: Annahme, Queue und tatsächliches Ende
+
+Der Registeradapter1:6/42E220 deklariert12 Operanden; der ältere Befund über
+zusätzlich gelesene Scratchslots bleibt bestehen. Diese Forschung benutzt
+nur nachgewiesen initialisierte Felder: record+8 entryPC(arg3),+10 exitPC(arg4),
++20 Signalcallback(arg9),+22 Zusatzcallback(arg10). Sie mutiert keine Records.
+
+1:8/3CAE60 kann die aktuelle Aktion samt Exitcallback beenden und die Ringqueue
+leeren.1:9/3CAB00 hängt einen vorhandenen Record in den16er-Ring mit15 nutzbaren
+Plätzen; Sperre, unbekannter Name oder volle Queue verhindern die Aufnahme.
+Ein Script erhält keine eindeutige native Erfolgsmeldung.3CA2C0 verbraucht
+den nächsten Eintrag nur bei currentPriority==0. Der StandardqueuedRecord
+startet über3CAD00 einen ChildVM-Einstieg, nicht sofort einen fertigen Angriff.
+
+3CAD00 prüft die ParentVM-Endmarke, räumt den bisherigen Child auf, erzeugt
+den neuen Child und setzt Record, Priorität und Flags.3CAEC0 ruft gegebenenfalls
+den Exit-PC auf und löscht den Child.3CA550 beobachtet3E1C80. Dessen älterer
+Beleg liefert Ende erst bei VM-Endmarke UND leerer Childliste. Wenn während
+des Ticks keine neue Dispatchflag gesetzt wurde, räumt3CA550 auf und setzt
+Priorität0; dadurch kann das folgende Queueglied starten. Weitere native
+Motion-/Actor-Gates im Controller bleiben erhalten.
+
+Ein zukünftiger Reward benötigt deshalb getrennte Zustände: Auftrag angenommen,
+passender Child gestartet, Folgeaktion gestartet, normal beendet oder durch
+fremden/native Zustandswechsel abgelöst. Die Queue-Leseposition allein belegt
+weder eine sichtbare Aktion noch ihren Abschluss. Besonders ein unmittelbares
+Ersetzen von Aktionen ohne Exitcallback kann deren normales Scriptcleanup
+überspringen. Es gibt keinen allgemeinen sicheren "Cancel durch Namenwechsel".
+
+Die Forschung endet hier an konkreten Grenzen, nicht an fehlenden Aktionsnamen:
+Signalwriter/Delay/Callback, native Priorität und Queue-Ende sind nachvollzogen;
+die sichere zukünftige Modintegration verlangt noch Lebenszeit, Besitz,
+konkrete Ressourcen und jeweilige Phasen-/Abbruchverträge. Es werden keine
+neuen implementierten oder live getesteten Funktionen behauptet.

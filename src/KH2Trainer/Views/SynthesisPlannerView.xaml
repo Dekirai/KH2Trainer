@@ -1,0 +1,68 @@
+<UserControl x:Class="KH2Trainer.SynthesisPlannerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:KH2Trainer"
+             Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
+ <StackPanel Margin="8,4,8,8">
+  <DockPanel Margin="0,0,0,8">
+   <ComboBox DockPanel.Dock="Right" Width="112" SelectedIndex="{Binding Language,Mode=TwoWay}" AutomationProperties.Name="Language">
+    <ComboBoxItem>Deutsch</ComboBoxItem><ComboBoxItem>English</ComboBoxItem>
+   </ComboBox>
+   <TextBlock Text="{Binding RecipeLabel}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+  <ComboBox ItemsSource="{Binding Recipes}" DisplayMemberPath="Label" SelectedIndex="{Binding RecipeIndex,Mode=TwoWay}"
+            IsTextSearchEnabled="True" TextSearch.TextPath="Label" AutomationProperties.Name="Synthesis recipe"/>
+  <WrapPanel Margin="0,8,0,4">
+   <TextBlock Text="{Binding LevelLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+   <ComboBox ItemsSource="{Binding Levels}" DisplayMemberPath="Label" SelectedIndex="{Binding Level,Mode=TwoWay}" MinWidth="148" AutomationProperties.Name="Moogle level"/>
+  </WrapPanel>
+  <WrapPanel Margin="0,4,0,8">
+   <CheckBox Content="{Binding RegularLabel}" IsChecked="{Binding RegularMode}" Margin="0,4,16,4"/>
+   <CheckBox Content="{Binding EnergyLabel}" IsChecked="{Binding Energy}" IsEnabled="{Binding EnergyEnabled}" Margin="0,4,16,4"/>
+   <CheckBox Content="{Binding UpgradeLabel}" IsChecked="{Binding Upgrade}" IsEnabled="{Binding UpgradeEnabled}" Margin="0,4,16,4"/>
+   <CheckBox Content="{Binding BrightnessLabel}" IsChecked="{Binding Brightness}" IsEnabled="{Binding BrightnessEnabled}" Margin="0,4,16,4"/>
+  </WrapPanel>
+  <TextBlock Text="{Binding Result}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
+  <TextBlock Text="{Binding Details}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+  <StackPanel Margin="0,0,0,10">
+   <StackPanel.Style><Style TargetType="StackPanel">
+    <Style.Triggers><DataTrigger Binding="{Binding RecipeOrigin}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+   </Style></StackPanel.Style>
+   <TextBlock Text="{Binding RecipeOriginLabel}" Foreground="{DynamicResource MutedBrush}"/>
+   <TextBlock Text="{Binding RecipeOrigin}" TextWrapping="Wrap" AutomationProperties.Name="{Binding RecipeOriginLabel}"/>
+  </StackPanel>
+  <Grid Grid.IsSharedSizeScope="True">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" SharedSizeGroup="Need"/><ColumnDefinition Width="Auto" SharedSizeGroup="Stock"/><ColumnDefinition Width="Auto" SharedSizeGroup="Missing"/></Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding MaterialLabel}" Foreground="{DynamicResource MutedBrush}"/>
+    <TextBlock Grid.Column="1" Text="{Binding QuantityLabel}" Margin="8,0,0,0" HorizontalAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
+    <TextBlock Grid.Column="2" Text="{Binding StockLabel}" Margin="8,0,0,0" HorizontalAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
+    <TextBlock Grid.Column="3" Text="{Binding MissingLabel}" Margin="8,0,0,0" HorizontalAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
+   </Grid>
+   <ItemsControl Grid.Row="1" ItemsSource="{Binding Rows}" Margin="0,3,0,0">
+    <ItemsControl.ItemTemplate><DataTemplate>
+     <Grid Margin="0,2">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" SharedSizeGroup="Need"/><ColumnDefinition Width="Auto" SharedSizeGroup="Stock"/><ColumnDefinition Width="Auto" SharedSizeGroup="Missing"/></Grid.ColumnDefinitions>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Margin="4,0" Padding="5,1" Click="IngredientSources_Click"
+               Content="{Binding DataContext.SourcesLabel, RelativeSource={RelativeSource AncestorType=UserControl}}" AutomationProperties.Name="{Binding Material}"/>
+       <TextBlock Text="{Binding Material}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock Grid.Column="1" Text="{Binding Quantity}" HorizontalAlignment="Right"/>
+      <TextBlock Grid.Column="2" Text="{Binding StockText}" HorizontalAlignment="Right"/>
+      <TextBlock Grid.Column="3" Text="{Binding MissingText}" HorizontalAlignment="Right"/>
+     </Grid>
+    </DataTemplate></ItemsControl.ItemTemplate>
+   </ItemsControl>
+  </Grid>
+  <Expander Header="{Binding SourcesLabel}" IsExpanded="{Binding SourcesExpanded, Mode=TwoWay}" Margin="0,6,0,0">
+   <Expander.Style><Style TargetType="Expander">
+    <Style.Triggers><DataTrigger Binding="{Binding IngredientSources}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+   </Style></Expander.Style>
+   <ContentControl Content="{Binding IngredientSources}">
+    <ContentControl.ContentTemplate><DataTemplate><local:MaterialSourcesView/></DataTemplate></ContentControl.ContentTemplate>
+   </ContentControl>
+  </Expander>
+ </StackPanel>
+</UserControl>

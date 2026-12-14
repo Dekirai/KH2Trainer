@@ -1,0 +1,67 @@
+ROUND30 CANDIDATE: PAUSE ORDINARY MISSION-GAUGE UPDATES
+
+Catalog comparison: v0.12.29 has absolute mission gauge setters, timer pause,
+counter/score/combo controls and the mission Drive factor. It has no owned
+temporary admission block for ordinary mission gauge setters.
+
+Observed consumer boundary
+3FBCB0 checks the current mission and its DWORD+1696 BEFORE selecting the
+gauge at +592+72*index and entering 3FA310. This one mask therefore covers the
+three constructor-provided mission gauge positions. BDX4:8 reaches it directly;
+the relative3FB3A0 and normalized3FBD90 helpers also reach this boundary.
+When blocked, no ordinary value store or downstream boundary event136/137/
+threshold callback from this invocation occurs. Changes are discarded, not
+queued for replay. Values and script progress are not restored on release.
+
+Explicit exclusions
+3FC230 registration calls3FA310 directly for the initial value. Gauge activation
+3F9E40 copies the configured start into float current directly. Configuration
+3FA410 changes start/max/threshold and BDX4:57 independently changes threshold
+state. These remain possible. Other embedded gauge objects also use3FA310
+directly (3D9130/3D96D0/3D9B90); no claim they are mission index0..2 or blocked.
+The feature must be named "Pause normal mission gauge updates", not "stop all
+meters", "freeze minigame", or an absolute immutable-value freeze.
+
+Native ownership evidence
+3A3F20 ORs its supplied mask into currentMission+1696 when currentMission exists.
+3A3E70 clears only supplied bits. The four observed code callers use mask1:
+3DE3D0/3DE460 acquire;3DDFD0/3DE9B0 release. Construction3A2C30 zeroesQWORD+1696.
+Direct xrefs to the static2A0FF50 cell are absent because accesses are through
+the mission pointer; absence is not proof of no unknown indirect writer.
+Trainer proposed bit0x20000000 is distinct from all observed native arguments.
+It is only claimed when initially absent and released with bit-preserving CAS.
+An unrelated program setting exactly the same bit cannot be attributed by value.
+
+Proposed implementation boundary (awaiting root ownership/slots)
+One lease, manual owner0 or exact64-bit Twitch owner+bridge identity. Start:
+duration0..120seconds, ownerLo,ownerHi,bridgeLo,bridgeHi. Duration0 is manual
+only. Stop:ownerLo,ownerHi,bridgeLo,bridgeHi. Foreign stop is successful no-op.
+No raw pointer, mask argument or native BDX dispatch is exposed.
+Require current stable field mission, living player, registered active gauge(s),
+original exact gauge vtable/consumer and owner-helper code, owned image storage,
+valid bounded registry and coherent mission/room/heap/scheduler identity.
+Reject existing native pause/no-op, stale bridge, occupied lease or malformed
+fields. Store all cleanup metadata before the sole acquisition CAS. Recheck
+context before and after acquisition. No automatic reacquisition if ownership
+is lost; generation and owner distinguish sessions.
+End on stop, TTL, heartbeat loss, room/mission/context transition, observed gauge
+registration/configuration change or mask loss. Cleanup removes only the bit
+installed by this lease at the verified fixed image cell; preserve native bits.
+Readonly/unavailable cell keeps a cleanup state until removal can be confirmed.
+Constructor replacement that already removed the bit needs no restoration.
+No permanent hook and no work when idle; admission checks on explicit start,
+cached readiness at500ms with immediate cheap-key invalidation, bounded active
+identity checks. No save writes or artificial mission outcome/threshold event.
+
+Required validation
+Original setter/relative/normalized paths on a private test image: admitted vs
+blocked for all three indices, with a stubbed downstream setter to count calls.
+Actual original bit-helper operations and preserve-native-bit model. Native
+configuration/direct activation stay demonstrably independent. Lifecycle tests
+must cover TTL/manual/foreign owner/bridge, context replacement, original-bit
+changes, failed CAS, readonly cleanup retry, heartbeat/SEH and zero idle work.
+
+All addresses are RVAs under original140000000; original SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+No native game code, live process, save, Twitch or product change by this
+candidate document. Runtime behavior remains a proposal until integrated/tested.

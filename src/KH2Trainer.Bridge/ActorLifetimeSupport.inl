@@ -301,6 +301,27 @@ uintptr_t Resolve(uint64_t generation) {
     } __finally { ReleaseSRWLockExclusive(&lock); }
     return result;
 }
+struct ActorGeneration {
+    uint64_t generation;
+    uintptr_t actor;
+};
+// Resolve a group against one observation of the watch table and one fully
+// validated live list. A new call rechecks both, including the list tail.
+template<SIZE_T N> bool MatchesAll(const ActorGeneration (&bindings)[N]) {
+    bool matches=false;
+    AcquireSRWLockExclusive(&lock);
+    __try {
+        if(!IntegrityLocked()) __leave;
+        uintptr_t actors[N];
+        for(SIZE_T i=0;i<N;++i) {
+            const Watch* watch=FindLocked(bindings[i].generation);
+            if(!watch || !watch->alive || watch->actor!=bindings[i].actor) __leave;
+            actors[i]=watch->actor;
+        }
+        matches=player_role::ListedAll(actors);
+    } __finally { ReleaseSRWLockExclusive(&lock); }
+    return matches;
+}
 bool IsRetired(uint64_t generation) {
     AcquireSRWLockExclusive(&lock);
     bool result=false;

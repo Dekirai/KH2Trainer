@@ -1,0 +1,69 @@
+KH2 Trainer v0.12.27 – Integration der neuen Mechaniken
+
+Die vier Untersuchungsbereiche aus mechanics-discovery-20261102 sind jetzt mit
+echten Bedienelementen und passenden Twitch-Rewards im Quellcode verbunden:
+
+1. Natürliche Trefferreaktionen des anvisierten geeigneten Gegners:
+   horizontale/vertikale Hochschleuderbewegung und Rückstoß skalieren.
+   Die Originalroutine verarbeitet zuerst die Reaktion einschließlich ihrer
+   Default-/Sentinelregeln. Der Trainer verändert nur passend bestätigte Ergebnisse.
+
+2. Natürliche Kontaktaktionen:
+   eine vom Gegner gerade tatsächlich gestartete registrierte Aktion erneut
+   einreihen. Keine beliebigen Aktionsnamen, keine erfundenen ATTACK-Objekte und
+   keine nachträglichen Zugriffe auf möglicherweise verschwundene Kontaktobjekte.
+   Bereits akzeptierte native Aktionen bleiben nach Ende des Modifikators bestehen.
+
+3. Pinsel-, Würfel- und Kartenprofile:
+   Erst-/Folgetrefferkoeffizienten und Trefferabstände der gebundenen Originalzeilen
+   einstellen. Die getrennte Kartenprobe675 bleibt unverändert. Die Stärke der
+   separaten Würfelphase630 bleibt200; ihr Trefferabstand folgt dem Würfelprofil.
+   Der Pinselpfad betrifft den nachgewiesenen Unterkey0. Die Zeilen sind gemeinsam
+   genutzte Angriffsdaten und keine ausschließlich auf einen Actor beschränkten Werte.
+
+4. Halloween-Town-Geschenke:
+   getragene Menge anzeigen und1–3 Geschenke in der unterstützten Sammelmission
+   abwerfen. Erzeugungsfehler vor einem bestätigten Objekt ziehen keinen Vorrat ab.
+   Die normale Missionsnachricht80 und gewöhnliche Aufnahme bleiben aktiv.
+   Ein Abbruch nach erfolgreicher Objekterzeugung oder Bestandsbuchung kann bereits
+   Teile der Wirkung hinterlassen. Solche unbestätigten Ergebnisse werden niemals
+   automatisch wiederholt; fremde Weltobjekte werden nicht zur Kompensation gelöscht.
+
+Insgesamt53 neue Katalogeinträge, darunter11 manuelle Aktionen, und10 neue
+Twitch-Rewards. Der vollständige Katalog umfasst509 Einträge/110 Rewards.
+Die Controls stehen unter Combat > Attack mechanics sowie World > Gifts;
+ergänzende Reaktionsbeobachtungen stehen unter Advanced > Combat.
+
+Zeitliche Twitch-Effekte besitzen eigene64-Bit-Kennungen und native Laufzeitgrenzen.
+Stopp und Wiederherstellung berücksichtigen den jeweiligen Besitzer und die
+Bridge-Instanz. Bei unklarer Bestätigung bleiben nötige Bereinigungen nachverfolgbar.
+Manuelle Sessions werden nicht von einem fremden Twitch-Stopp zurückgesetzt.
+
+Die Oberfläche wurde ohne sichtbares Anwendungsfenster gerendert und visuell
+kontrolliert. Der dunkle Stil bleibt erhalten. Neue Endpunkte sind über den
+vorhandenen Game-Thread-Dispatcher, Capability-Masken und Reset-/Fehlerpfade verbunden.
+Leerlaufarbeit bleibt begrenzt; es gibt keine neuen blockierenden Präsentationslocks
+oder zusätzlichen vollständigen Angriffstabellenscans pro Frame.
+
+Die Teilberichte in scripts/, combat/ und world/ beschreiben Originalbytes,
+native Zulassung, Besitz, Lebensdauer und synthetische Prüfungen. Alte Forschung
+und das ausgelieferte v0.12.26-Paket wurden unverändert gegengeprüft.
+Die drei zusätzlichen REA-Dossiers zum Geschenk-Lebenszyklus sind gespeichert;
+Bundle/Snapshot wurden exportiert und die Sitzung ohne ausstehende Bereinigung
+geschlossen.
+
+Die Prüfungen verwenden isolierte Speicherbereiche und nachgebildete äußere
+Abhängigkeiten. Kein laufendes KH2, kein echter Twitch-Reward und kein Spielstand
+wurde für diese Auslieferung verändert. Ein erfolgreicher Build ist deshalb kein
+Beleg für live beobachtetes Gameplay. Die ausführlichen endgültigen Testprotokolle
+stehen im Validation-Ordner des fertigen Pakets.
+
+Offene Grenzen: gleiche Fremdwerte sind beim Vergleich einzelner Tabellenfelder
+nicht als anderer Schreiber erkennbar; die unterstützten Angriffsdaten sind auf
+diesen Originalbuild beschränkt; Lebensdauer und Zulassung anderer Angriffe,
+Gegnerklassen und Missionen sind hier nicht pauschal freigegeben.
+
+Die dauerhafte Arbeitsvorgabe des Nutzers steht in AGENTS.md: "weiter" umfasst
+weitere Untersuchung UND Integration nutzbarer Funde samt Rewards und EXE.
+Das übergeordnete Suchziel ist aktiv; diese Version schließt nicht die gesamte
+Analyse der Spiel-EXE ab.

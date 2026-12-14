@@ -16,6 +16,8 @@ namespace KH2Trainer;
 /// <summary>What the Twitch page needs from the trainer window.</summary>
 public interface ITwitchHost
 {
+    // Immutable once published. EventSub can read this without touching the UI or the game.
+    TrainerSnapshot LastPublication => TrainerSnapshot.Disconnected;
     string UserFolder { get; }
     IReadOnlyList<FeatureDefinition> Catalog { get; }
     bool IsConnected { get; }
@@ -47,14 +49,65 @@ internal sealed class TrainerGameControl(ITwitchHost shell) : IGameControl
     public bool IsConnected => shell.IsConnected && Current is { Connected: true, Status: >= 1 };
     public bool SceneReady => Current.SceneReady;
     public GameplayState Gameplay => shell.IsConnected ? Current.Gameplay : GameplayState.Unavailable;
+    public MovementTraining? GrowthGoal => shell.IsConnected ? MovementTraining.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public ShortcutLoadout? Shortcuts => shell.IsConnected ? ShortcutLoadout.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public ShortcutRoundSnapshot ShortcutRound => shell.IsConnected ? ShortcutRoundSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : default;
+    public MagicPlanner? Magic => shell.IsConnected ? MagicPlanner.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public MovementGrowth? Growth => shell.IsConnected ? MovementGrowth.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public AbilityLoadout? PublishedAbilities => AbilityLoadout.FromSnapshot(shell.LastPublication, unchecked((uint)Environment.TickCount));
+    public AbilityLoadout? Abilities => shell.IsConnected ? AbilityLoadout.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public TrainingGift? PublishedGift => TrainingGift.FromSnapshot(shell.LastPublication, unchecked((uint)Environment.TickCount));
+    public TrainingGift? CurrentGift => shell.IsConnected ? TrainingGift.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public PartyGrowth? PartyProgress => shell.IsConnected
+        ? PartyGrowth.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public SoraProgress? LevelProgress => shell.IsConnected
+        ? SoraProgress.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public EnemyExperience? EnemyForecast => shell.IsConnected
+        ? EnemyExperience.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public AccessoryAp? AccessoryGuide => shell.IsConnected
+        ? AccessoryAp.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public ElementScan? Elements => shell.IsConnected
+        ? ElementScan.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public TrainingState? Training => shell.IsConnected
+        ? TrainingState.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public WorldLevelField? WorldLevels => shell.IsConnected
+        ? WorldLevelField.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : null;
+    public BattleBonusField BattleBonusField => shell.IsConnected
+        ? KH2Trainer.Core.BattleBonusField.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : default;
+    public MaterialField MaterialField => shell.IsConnected
+        ? KH2Trainer.Core.MaterialField.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : KH2Trainer.Core.MaterialField.Offline;
     public MovementSnapshot Movement => shell.IsConnected && shell is ITwitchMovementHost
         ? MovementSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : MovementSnapshot.Unavailable;
     public DamageGuardSnapshot DamageGuard => shell.IsConnected
         ? DamageGuardSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : DamageGuardSnapshot.Unavailable;
     public DriveRevertLockSnapshot DriveRevertLock => shell.IsConnected
         ? DriveRevertLockSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : DriveRevertLockSnapshot.Unavailable;
+    public CommandChallengeSnapshot CommandChallenge => shell.IsConnected
+        ? CommandChallengeSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : CommandChallengeSnapshot.Unavailable;
     public LockOnPairSnapshot LockOnPair => shell.IsConnected
         ? LockOnPairSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : LockOnPairSnapshot.Unavailable;
+    public CameraOrbitSnapshot CameraOrbit => shell.IsConnected
+        ? CameraOrbitSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : CameraOrbitSnapshot.Unavailable;
+    public ScreenSpinSnapshot ScreenSpin => shell.IsConnected
+        ? ScreenSpinSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : ScreenSpinSnapshot.Unavailable;
+    public ReinforcementSnapshot Reinforcements => shell.IsConnected
+        ? ReinforcementSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : ReinforcementSnapshot.Unavailable;
+    public SidecarRouteSnapshot SidecarRoute => shell.IsConnected
+        ? SidecarRouteSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : SidecarRouteSnapshot.Unavailable;
+    public TargetStasisSnapshot TargetStasis => shell.IsConnected
+        ? TargetStasisSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : TargetStasisSnapshot.Unavailable;
+    public LaserBarrageSnapshot LaserBarrage(LaserBarrageKind kind) => shell.IsConnected
+        ? LaserBarrageSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount), kind) : LaserBarrageSnapshot.Unavailable;
+    public GummiDrainSnapshot GummiDrain => shell.IsConnected
+        ? GummiDrainSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : GummiDrainSnapshot.Unavailable;
+    public MissionGaugePauseSnapshot MissionGaugePause => shell.IsConnected
+        ? MissionGaugePauseSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : MissionGaugePauseSnapshot.Unavailable;
+    public ContactWindowSnapshot ContactWindow => shell.IsConnected
+        ? ContactWindowSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount)) : ContactWindowSnapshot.Unavailable;
+    public MechanicsSnapshot Mechanics(MechanicKind kind) => shell.IsConnected
+        ? MechanicsSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount), kind) : MechanicsSnapshot.Unavailable;
+    public NativeRequestSnapshot NativeRequest(NativeRequestKind kind) => shell.IsConnected
+        ? NativeRequestSnapshot.FromSnapshot(Current, unchecked((uint)Environment.TickCount), kind) : NativeRequestSnapshot.Unavailable;
     public MovementOperationHandle? PendingMovement => (shell as ITwitchMovementHost)?.PendingMovement;
     public int BridgeStatus => shell.IsConnected && Current is { Connected: true } current ? current.Status : -1;
     public bool Supports(int capabilitySlot) => Current.Supports(capabilitySlot);
@@ -850,7 +903,7 @@ public sealed class RewardVm : Observable
         get => RewardResolver.Duration(Effect, owner.Settings);
         set
         {
-            value = Math.Clamp(value, 1, owner.Settings.MaxDurationSeconds);
+            value = Math.Clamp(value, 1, Math.Max(1, Math.Min(owner.Settings.MaxDurationSeconds, Effect.MaxDurationSeconds)));
             int? stored = value == Effect.DurationSeconds ? null : value;
             if (stored == Reward.DurationSeconds) { Changed(); return; }
             Reward.DurationSeconds = stored;

@@ -1,0 +1,35 @@
+<UserControl x:Class="KH2Trainer.AbilityPlannerView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
+ <UserControl.Resources>
+  <Style TargetType="TextBlock" x:Key="Detail">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+   <Setter Property="Margin" Value="0,3,0,1"/>
+   <Style.Triggers>
+    <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+   </Style.Triggers>
+  </Style>
+ </UserControl.Resources>
+ <StackPanel Margin="8,4,8,7">
+  <DockPanel>
+   <ComboBox DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" SelectedIndex="{Binding Language,Mode=TwoWay}" AutomationProperties.Name="Language">
+    <ComboBoxItem>Deutsch</ComboBoxItem><ComboBoxItem>English</ComboBoxItem>
+   </ComboBox>
+   <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+  </DockPanel>
+  <TextBlock Text="{Binding Breakdown}" Style="{StaticResource Detail}"/>
+  <TextBlock Text="{Binding Forecast}" Style="{StaticResource Detail}" Foreground="{DynamicResource TextBrush}"/>
+  <TextBlock Text="{Binding Warning}" Style="{StaticResource Detail}" Foreground="{DynamicResource WarningBrush}"/>
+  <Grid Margin="0,10,0,5">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="145"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <ComboBox ItemsSource="{Binding Filters}" SelectedIndex="{Binding Filter,Mode=TwoWay}" IsEnabled="{Binding Live}" AutomationProperties.Name="Filter"/>
+   <TextBlock Grid.Column="1" Text="{Binding SearchLabel}" VerticalAlignment="Center" Margin="12,0,8,0"/>
+   <TextBox Grid.Column="2" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Ability search"/>
+  </Grid>
+  <ComboBox ItemsSource="{Binding Labels}" SelectedIndex="{Binding ChoiceIndex,Mode=TwoWay}"
+            MaxDropDownHeight="300" AutomationProperties.Name="Ability"/>
+  <TextBlock Text="{Binding Detail}" Style="{StaticResource Detail}"/>
+ </StackPanel>
+</UserControl>

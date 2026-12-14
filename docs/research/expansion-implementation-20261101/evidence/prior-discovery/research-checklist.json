@@ -1,0 +1,224 @@
+{
+  "date": "2026-11-01",
+  "purpose": "Zusätzliche REA-Analyse für konkrete neue KH2-Mods und Twitch-Rewards",
+  "scope": "Statische Untersuchung; keine Ausführung, Injection, Twitch-Aktion oder Produktänderung",
+  "originalSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "notExhaustive": true,
+  "questions": [
+    {
+      "id": "native_import",
+      "question": "Wird tatsächlich der native Spielcode analysiert?",
+      "status": "answered",
+      "finding": "Gemischter PE-Import zunächst nur verwaltet; private Headeransicht aktiviert native Analyse, Code/Daten identisch.",
+      "evidence": [
+        "input/provenance.json",
+        "original-byte-verification.json"
+      ]
+    },
+    {
+      "id": "summon",
+      "question": "Beschwörung selbst anfordern statt nur Zeit/EXP ändern?",
+      "status": "partially_answered",
+      "finding": "Native Setup/Task/Cleanup-Kette und Nullteilerfall nachgewiesen.",
+      "remaining": [
+        "konkrete Tabellennamen",
+        "normale Zulässigkeit",
+        "Unterbrechung während Ressourcenladen"
+      ],
+      "evidence": [
+        "combat/report.txt"
+      ]
+    },
+    {
+      "id": "limits",
+      "question": "Partner-Limits und ihre echten Voraussetzungen?",
+      "status": "partially_answered",
+      "finding": "Tabellen, Teilnehmer/Welt/Ability/Resource-Prüfungen geschlossen; Preloader von Execute unterschieden.",
+      "remaining": [
+        "befehlspezifische endgültige Ausführung"
+      ],
+      "evidence": [
+        "combat/report.txt"
+      ]
+    },
+    {
+      "id": "ai",
+      "question": "Ist Ziel-Setter ein isolierter Taunt?",
+      "status": "answered_with_new_open_path",
+      "finding": "Nein. +3384 hat Todes-/Belohnungsverbraucher, +3392 echte Zielauswahl.",
+      "remaining": [
+        "aktive AI-Aufrufer",
+        "isolierte Richtlinienänderung je Gegnertyp"
+      ],
+      "evidence": [
+        "combat/report.txt",
+        "combat/field-consumer-seeds.json"
+      ]
+    },
+    {
+      "id": "reaction",
+      "question": "Aktuell angebotene Reaktionsaktion assistieren?",
+      "status": "partially_answered",
+      "finding": "Aktueller Kontext samt normaler Admission belegt.",
+      "remaining": [
+        "Kampfallowlist",
+        "Prompt-/Ziel-Lebenszeit"
+      ],
+      "evidence": [
+        "functions/0x1403b2340.json",
+        "combat/report.txt"
+      ]
+    },
+    {
+      "id": "attack_retirement",
+      "question": "Aktuelle gegnerische Angriffsfelder entfernen?",
+      "status": "partially_answered",
+      "finding": "Deferred Retirement nachgewiesen, Besitzerzell-Reuse verhindert pauschale Löschlösung.",
+      "remaining": [
+        "exakte Auswahl",
+        "Destruktor-/Zellbesitzkonflikte"
+      ],
+      "evidence": [
+        "functions/0x1403cff40.json",
+        "combat/report.txt"
+      ]
+    },
+    {
+      "id": "named_actions",
+      "question": "Geprüfte Gegneraktionen gezielt anfordern?",
+      "status": "partially_answered",
+      "finding": "Benannte Queue, Busy-Abfrage und reale Scriptfolgen belegt.",
+      "remaining": [
+        "pro Gegnertyp sichere Phasen/Ressourcen",
+        "Side-Effect- und Folgeaktionsprüfung"
+      ],
+      "evidence": [
+        "scripts/report.txt",
+        "scripts/action-seed-script-context.json"
+      ]
+    },
+    {
+      "id": "spawns",
+      "question": "Existiert Scriptzugang für Trainingswellen?",
+      "status": "partially_answered",
+      "finding": "Typisierte Objektfabrik und BDX1:0 verbunden.",
+      "remaining": [
+        "vorhandene Ressourcen",
+        "Position und Budget",
+        "Native Entfernung",
+        "Missions-/Reward-Nebenwirkungen"
+      ],
+      "evidence": [
+        "scripts/report.txt",
+        "functions/0x1403df930.json"
+      ]
+    },
+    {
+      "id": "orbit",
+      "question": "Echter Orbit/Dolly statt vorhandener Free-Camera-Rotation?",
+      "status": "answered_static_mechanism",
+      "finding": "Auge dreht um Ziel; Abstand separat skalierbar.",
+      "remaining": [
+        "Taskintegration und Szenenende",
+        "kein Kollisionsbeweis"
+      ],
+      "evidence": [
+        "world/findings.txt"
+      ]
+    },
+    {
+      "id": "follow_zoom",
+      "question": "Distanzänderung bei normaler Verfolgung?",
+      "status": "partially_answered",
+      "finding": "Native Distanzgrenzen und Höhenkurve belegt.",
+      "remaining": [
+        "ganzer Kollisions-/Hindernispfad",
+        "aktive Preset-Zuständigkeit"
+      ],
+      "evidence": [
+        "world/findings.txt"
+      ]
+    },
+    {
+      "id": "mission_combo",
+      "question": "Missionscombo verändern?",
+      "status": "answered_static_mechanism",
+      "finding": "Reset behält Peak; Add besitzt weitere Callback-/Schwellenfolgen; nicht Soras Angriffskette.",
+      "remaining": [
+        "konkret registrierte Mission",
+        "Add-Callback-Kette"
+      ],
+      "evidence": [
+        "world/findings.txt"
+      ]
+    },
+    {
+      "id": "gummi_turbulence",
+      "question": "Echter seitlicher Stoß statt HP-/Munitionsvariante?",
+      "status": "answered_static_mechanism",
+      "finding": "Impuls, Spin, Ablauf und fehlende Vibrationsressourcen als Crash-Voraussetzung belegt.",
+      "remaining": [
+        "gültige Ressourcen und Zeitkontrakte",
+        "PRNG-Nebenwirkung akzeptabel behandeln"
+      ],
+      "evidence": [
+        "world/findings.txt"
+      ]
+    },
+    {
+      "id": "fades",
+      "question": "Separate echte Weiß-/Schwarzblende?",
+      "status": "partially_answered",
+      "finding": "Native RGB/Alpha-Zustandsfolge und zusätzliche Renderanforderung verfolgt.",
+      "remaining": [
+        "Textur/Owner und native Fadekonflikte",
+        "Abbruch/Raumwechsel"
+      ],
+      "evidence": [
+        "scripts/report.txt",
+        "functions/0x14014e380.json"
+      ]
+    },
+    {
+      "id": "sound",
+      "question": "Gezielter Soundaufruf für neue Rewards?",
+      "status": "partially_answered",
+      "finding": "Frisch bestätigter Adapter Bank2/ID0; vorhandene Mechanik, neue Produktlücke.",
+      "remaining": [
+        "Bank-/Soundfreigabeliste",
+        "Handle-Lebenszeit"
+      ],
+      "evidence": [
+        "scripts/report.txt"
+      ]
+    },
+    {
+      "id": "movement_impulse",
+      "question": "BDX1:2 reine Distanzabfrage?",
+      "status": "answered_with_new_open_path",
+      "finding": "Nein; setzt horizontale Richtung und weiteren Float, gibt Entfernung zurück.",
+      "remaining": [
+        "Verbraucher Actor+16/+28",
+        "sichtbare Wirkung"
+      ],
+      "evidence": [
+        "scripts/report.txt"
+      ]
+    },
+    {
+      "id": "debug_flags",
+      "question": "Beweisen Debuglabels zusätzliche aktivierbare Cheats?",
+      "status": "not_established",
+      "finding": "28 Labels und Setter nachgewiesen; für interessante niedrige Bits kein Gameplay-Leser in untersuchten direkten Referenzen.",
+      "remaining": [
+        "indirekte Verbraucher nicht vollständig ausgeschlossen"
+      ],
+      "evidence": [
+        "functions/0x14039ee10.json",
+        "functions/0x14039f270.json",
+        "xrefs/0x140749804.json",
+        "original-byte-verification.json"
+      ]
+    }
+  ]
+}

@@ -7,6 +7,16 @@ using KH2Trainer.Core;
 int passed = 0, failed = 0;
 void Check(bool condition, string name) { Console.WriteLine((condition ? "PASS " : "FAIL ") + name); if (condition) passed++; else failed++; }
 void Reject(Action action, string name) { try { action(); Check(false, name); } catch { Check(true, name); } }
+PartyLevelChecks.Run(Check);
+EnemyExperienceChecks.Run(Check);
+MovementGrowthTests.Run(Check);
+MagicPlannerTests.Run(Check);
+ShortcutCatalogTests.Run(Check);
+ShortcutLoadoutTests.Run(Check);
+GlidePreviewTests.Run(Check);
+AbilityLoadoutTests.Run(Check);
+AccessoryApChecks.Run(Check);
+ElementScanChecks.Run(Check);
 string workspace = Path.Combine(Path.GetTempPath(), "KH2TrainerTests", Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(workspace);
 var feature = new FeatureDefinition { Id = "time.test", Category = "Time", Name = "Test setting", Description = "Fixture", Kind = FeatureKind.Number, CommandId = 1048, ValueSlot = 48, CapabilitySlot = 48, Minimum = .1, Maximum = 3, DefaultValue = 1, CanSaveInProfile = true, Evidence = [new Evidence("fixture", "Test fixture only", "test")] };
@@ -89,18 +99,24 @@ using (var mapping = MemoryMappedFile.CreateNew(BridgeProtocol.MappingPrefix + E
 using (var view = mapping.CreateViewAccessor())
 {
     Reject(() => { using var unpublished = new BridgeConnection(Environment.ProcessId); }, "unpublished mapping is not accepted");
-    view.Write(4, BridgeProtocol.Version); view.Write(12, 1); view.Write(0, BridgeProtocol.Magic);
+    view.Write(4, 4); view.Write(12, 1); view.Write(0, BridgeProtocol.Magic);
+    Reject(() => { using var oldLayout = new BridgeConnection(Environment.ProcessId); }, "old 512-slot bridge requires a game restart before using expanded layout");
+    view.Write(4, BridgeProtocol.Version);
     view.Write(BridgeProtocol.SceneReady, 1); view.Write(BridgeProtocol.ValidBits, 1UL << 48); view.Write(BridgeProtocol.SupportedBits, 1UL << 48); view.Write(BridgeProtocol.Values + 48 * 8, .5);
     using var bridge = new BridgeConnection(Environment.ProcessId);
     var snapshot = bridge.ReadSnapshot();
     Check(snapshot.Connected && snapshot.SceneReady && snapshot.HasValue(48) && snapshot.Supports(48) && snapshot.Values[48] == .5, "snapshot fields, masks and doubles agree with protocol layout");
     // Independent wire offsets from the native SharedState static assertions.
-    view.Write(2072, 1UL); view.Write(2136, 1UL); view.Write(3208, 128.25);
-    view.Write(2112, 1UL << 63); view.Write(2176, 1UL << 63); view.Write(6272, 511.75);
+    view.Write(2072, 1UL); view.Write(2200, 1UL); view.Write(3336, 128.25);
+    view.Write(2112, 1UL << 63); view.Write(2240, 1UL << 63); view.Write(6400, 511.75);
+    view.Write(2120, 1UL); view.Write(2248, 1UL); view.Write(6408, 512.25);
+    view.Write(2176, 1UL << 63); view.Write(2304, 1UL << 63); view.Write(10496, 1023.75);
     snapshot = bridge.ReadSnapshot();
     Check(snapshot.HasValue(128) && snapshot.Supports(128) && snapshot.Values[128] == 128.25 &&
         snapshot.HasValue(511) && snapshot.Supports(511) && snapshot.Values[511] == 511.75 &&
-        !snapshot.HasValue(127) && !snapshot.HasValue(512), "extended native wire masks and final value slot are read without aliasing");
+        snapshot.HasValue(512) && snapshot.Supports(512) && snapshot.Values[512] == 512.25 &&
+        snapshot.HasValue(1023) && snapshot.Supports(1023) && snapshot.Values[1023] == 1023.75 &&
+        !snapshot.HasValue(127) && !snapshot.HasValue(1024), "expanded native wire masks cross slot511 and preserve final slot without aliasing");
     Check(view.ReadUInt32(BridgeProtocol.Heartbeat) != 0, "snapshot poll publishes host heartbeat");
     view.Write(BridgeProtocol.SnapshotSequence, 1);
     Reject(() => bridge.ReadSnapshot(), "in-progress snapshot is not returned as coherent"); view.Write(BridgeProtocol.SnapshotSequence, 2);
@@ -209,6 +225,13 @@ if (args.Length > 0)
     Console.WriteLine($"Validated {real.Count} real feature definitions.");
 }
 GameplayStateTests.Run(Check);
+NativeRequestSnapshotTests.Run(Check);
+MechanicsSnapshotTests.Run(Check);
+ContactWindowSnapshotTests.Run(Check);
+MissionGaugePauseSnapshotTests.Run(Check);
+StasisAndLaserSnapshotTests.Run(Check);
+GummiDrainSnapshotTests.Run(Check);
+ReinforcementSnapshotTests.Run(Check);
 MotionPayloadTests.Run(Check);
 await MovementProtocolTests.RunAsync(Check);
 await AssetExplorerTests.RunAsync(workspace, Check);

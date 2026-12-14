@@ -1,0 +1,201 @@
+KH2: zusätzliche Gegnerinitialisierungen und zwei getrennte Flag-Systeme
+Forschungsstand: 2026-11-02. Ausschließlich neue statische Forschung.
+
+Die vier zuvor offenen Event0-Modelle M_EX020, M_EX060, M_EX500 und M_EX950
+lassen sich jetzt bis zur normalen Skriptrückkehr nachvollziehen. Neu sind die
+korrekten Work-Layouts, zwei unterschiedliche native Bit-14-Nebenwirkungen und
+die Verbindung der M_EX500-Initialisierung zur originalen Trefferreaktionstabelle.
+Das erweitert die Grundlage für spätere Mods; die vier Typen wurden dadurch
+weder im Trainer freigeschaltet noch im laufenden Spiel getestet. Für diese IDs
+liegen in dieser Untersuchung keine verifizierten Anzeigenamen vor.
+
+1. Material und Nachweisgrenze
+
+Original-EXE SHA256:
+9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed
+
+REA lief zentral über die native-view-Kopie, deren SHA256 lautet:
+9db0eb1344f04711b48940e098d92f46c00890df4c8a02f3080f0f26ec9be3dc
+
+Die vollständigen Payloads von 00battle.bin sowie M_EX010/020/050/060/500/950.mdlx
+wurden neu aus den originalen HED/PKG-Dateien gelesen und mit den verwendeten
+losen Dateien verglichen: alle sieben identisch. Gespeichert wurden Hashes,
+Indexzeilen und Offsets, keine weiteren vollständigen Spielassets. Damit ist
+belegt, dass die Skripte und patn-Daten dieser Untersuchung den lokal vorhandenen
+Originalpaketen entsprechen, nicht nur einer möglicherweise bearbeiteten Kopie.
+
+Für zehn neue REA-Dossiers prüft native-byte-verification.json separat, dass die
+Inventarbereiche in Original und native-view bytegleich sind und die gelieferten
+Listingköpfe auf originalen x64-Instruktionsgrenzen liegen. Dies ist keine Zusage
+vollständiger Funktionskörper: REA meldet ausdrücklich procedure.body.available
+= false. Fehlende Chunks, indirekte Laufzeitpfade und leere, vom Adapter nicht
+unterstützte Facetten gelten weiterhin als unbekannt. Die Wortlaute der nativen
+Operationen wurden aus ASM/Pseudocode manuell eingeordnet; der Byteprüfer beweist
+nicht selbständig jede semantische Aussage.
+
+Es gab keine Änderungen an Produktcode, Paketen, Spielständen oder Assets, keine
+Injektion und keine Ausführung von KH2, Twitch-Rewards oder Spielskripten. Der
+isolierte Paketleser baut nur unter dem neuen Forschungsordner.
+
+2. Vier Event0-Verträge
+
+Typ       Objekt-ID STATUS-ID Workgröße Wrapper Actorlink Motiontabelle Aktionen
+M_EX020   302       34        4224      +8      +12       +116          26
+M_EX060   1         53        4224      +4      +8        +116          22
+M_EX500   2         54        4224      +0      +4        +112          27
+M_EX950   314       50        4656      +428    +432      +548          34
+
+Alle vier Header verwenden Stack-/Temp-Größe 512. Die Wrapper-Adressen stammen
+direkt aus den Originalskripten, nicht aus einer pauschalen Annahme Work+0. Genau
+diese Annahme hätte 020, 060 und 950 zuvor falsch abgewiesen.
+
+Das beschränkte Datenflussmodell prüft 10.496 Kombinationen: alle 256 Werte des
+gelesenen externen Bytes, repräsentative Spawnparameter und bei 950 die beiden
+Float32-Schwellen einschließlich ihrer unmittelbaren Nachbarn. Es zählt 2/4/2/18
+unterschiedliche Instruktionspfade je Typ. In jedem Fall erreicht Event0 die
+normale Rückkehr mit leerem Operandenstack, Frame 16, genau einem modellierten
+STATUS-Binder, intaktem Actor-Rückverweis sowie der Motionassoziation über
+Actor+1176/+1184. Native Allokation, Poolbesitz und Synchronisation werden dabei
+nicht ausgeführt oder als erfolgreich vorausgesetzt: die Binderwirkung ist eine
+explizite Datenflusszusammenfassung und kein Nachweis eines sicheren Spawns.
+
+Negative Prüfungen weisen falsche Wrapper-, Motion- und STATUS-Verträge zurück.
+Unbekannte symbolische Bedingungen oder Floatarithmetik werden nicht still als
+Boolean interpretiert. Die erreichten Float-Immediates treffen keine der zuvor
+erfassten nativen PC/Wert-Kompatibilitätssonderfälle des Interpreters.
+
+3. M_EX500: spezifische Trefferreaktionen über patn
+
+Event0 ruft bei PC 3019 Native 1:211 mit [Work+0,14] auf. Frisches Dossier
+42BA50 zeigt: Wrapper decodieren, Actor aus Wrapper+4 lesen, Actor+3344 mit
+1<<14 verodern. Dies ist kein direkter Schadens- oder Unverwundbarkeitsschalter.
+
+Der nachverfolgte Verbraucher 3D5370 übergibt (Actor+3344 | Actor+3348) &
+~Actor+3352 an 3EE9B0. Der Tabellenlader 3F4C30 sucht im Battle-BAR den Eintrag
+Typ 2, Tag patn, und übergibt ihn über 3EEAE0 an global 2AE59D0. Das schließt die
+Kette bis zur originalen Datei 00battle.bin; ein bloß ähnlich benanntes Asset
+wurde nicht als Beweis verwendet.
+
+patn liegt dort bei Offset 200320, Länge 584: Version 2, 18 Zeilen zu 32 Bytes,
+8 Byte Header. Zeile 6 trägt Bit-ID 14. Innerhalb der ausdrücklich untersuchten
+Eingangsspalten 0..18 gilt: Spalte 5 ersetzt hit+38 durch 3; die übrigen 18
+Spalten enthalten FF und lassen den bisherigen Wert bestehen. Die native
+Routine verwendet hit+39 als Spaltenindex und hat hier keinen Bounds-Check.
+Die letzten zwölf Zeilenbytes sind null; ohne Beweis des erlaubten Indexbereichs
+dürfen sie deshalb nicht als wirkungsloses Padding interpretiert werden.
+
+Mehrere aktive Bits werden in Tabellenreihenfolge verarbeitet. Spätere passende
+Zeilen überschreiben frühere Ergebnisse. Beispiel: zusätzliches Bit 20 in Zeile 7
+überschreibt Spalte 5 von 3 auf 0. Außerdem überspringt hit+24 & 4 die Routine;
+einzelne andere Bit-IDs besitzen weitere native Sonderbedingungen.
+
+Modmöglichkeit: gezielte Änderung bestimmter Trefferreaktionen und ein Werkzeug,
+das die tatsächlich wirksame Kombination der drei Actor-Flagwörter anzeigt.
+Offen bleiben die vollständigen erlaubten Eingangsklassen und ihre Spielnamen,
+die Bedeutung jedes Ausgangswerts sowie die sichere Rücknahme im Laufzeitkontext.
+Eine Aussage wie „M_EX500 ist dadurch unverwundbar“ wäre nicht belegt.
+
+4. M_EX060: anderer Bit-14-Schalter und parameterabhängige Initialisierung
+
+Event0 liest über Native 1:39, Index 1, Actor+2552. Nur wenn der Wert ungleich 1
+ist, ruft es bei PC 2843 Native 1:53 mit [Work+4,14] auf. Die Richtung dieses
+Vergleichs ist durch Subtraktion, !=0 und den Sprung geprüft; Wert 1 überspringt
+den Aufruf. 42EDE0 -> 3F1F80 setzt dabei Actor+1452, nicht Actor+3344.
+
+3F1FC0 testet dieses zweite Wort; 3F1FE0 testet das erste Wort derselben Struktur.
+3BA550 wertet die Override-Bänke in bestimmter Priorität aus: erstes Wort der
+Bank Actor+1448 setzt, zweites Wort löscht, dann folgt dieselbe Prüfung für
+Actor+1440, danach ein Ressourcenstandard. Ein Set-Bit der ersten Bank kann
+deren Clear-Bit in diesem Getter überstimmen.
+
+Der bereits früher belegte Attackpfad 40F610 fragt das zweite Wort für den Kanal
+aus ATTACK_OBJ+200 ab und kann den Kontakt daraufhin nativ abmelden. Der Actor
+stammt dort aus ATTACK_OBJ+20, dem separat gehaltenen Geometrie-Quellactor; er ist
+nicht automatisch das Opfer oder der Callbackempfänger. Deshalb ist die enge
+Aussage „Filter für einen Geometrie-/Angriffskanal“ angemessen, nicht allgemeine
+Immunität des anvisierten Gegners. Die Spielbedeutung von Kanal 14 ist offen.
+
+Modmöglichkeit: getrennte Anzeige/Analyse dieser Kanal-Overrides und eine gezielte
+Variante der Initialisierung. Ein zukünftiger Spawn muss Actor+2552 bewusst
+behandeln; das Kopieren allein von Objekt-ID und Position bildet die Variante
+nicht nach. Die Funktion einer Änderung während eines aktiven Angriffs und deren
+Rücknahme sind noch nicht geschlossen.
+
+5. M_EX020 und M_EX950: Zufall, Verhalten und offene Folgezustände
+
+020 ruft den nativen skalierten Zufallsgenerator mit 360 auf, schreibt das Ergebnis
+nach Work+4, setzt Work+0 auf null und kehrt zurück. Das Modell lässt den gesamten
+Bereich [0,360] symbolisch; nach diesem Aufruf wird er in Event0 nicht weiter
+verglichen oder verrechnet. Der native Generator verändert den gemeinsamen RNG-
+Zustand. Eine solche Initialisierung ist deshalb nicht als folgenloser kosmetischer
+Wert zu behandeln. Die spätere Verwendung von Work+4 bleibt offen.
+
+950 verwendet einen größeren, vorangestellten Workbereich. Event0 schreibt nach
+Wrapper+24 = Work+452 die Auswahl 0/1/2: unter Float32(.35), von .35 bis unter
+Float32(.7), ab .7. Die Grenzwerte und jeweils benachbarten Float32-Wörter sind
+geprüft. Bei Actor+2552 gleich 1 oder 5 wird Work+536 null, sonst eins. Work+540
+und +544 starten ebenfalls bei null.
+
+34 registrierte Aktionsnamen umfassen tatsächlich btl_brush, btl_dice, btl_card,
+rc_card_gamestart, rc_dice_success/failure und capture_form_end. Im inventarisierten
+mode_battle-Abschnitt ist die Auswahl 0 -> btl_brush, 1 -> btl_dice, 2 -> btl_card
+nachvollziehbar. Vor dieser Auswahl kann jedoch Helper 10080 aufgerufen werden:
+dessen Helper 10098 beginnt mit Native 1:206 und hängt an weiterem externen Zustand.
+Er kann zuvor leave anfordern und anhalten. Die Zufallswahl allein garantiert
+deshalb nicht, dass die gewünschte Kampfaktion überhaupt erreicht wird.
+
+Die Verbindung zur früher untersuchten Nachricht 74 wird nun konkreter: Event10
+fordert bei Work+540 == 0 leave an, andernfalls setzt es Work+544. Event0 beweist
+den Anfangswert null und registriert leave; die vollständige Abwicklung des
+Minispiels, der Spielerform und des späteren Ruhestands ist damit noch nicht
+geschlossen. Die Event1-Bereiche aller vier Typen wurden separat inventarisiert,
+nicht als vollständiger Cleanupvertrag ausgegeben.
+
+Modmöglichkeit: für 950 eine kontrollierte Auswahl bzw. Gewichtung von Karten-,
+Würfel- und btl_brush-Verhalten. Dafür sind die vorgelagerten Zulassungsprüfungen,
+Reaktions-/Minispielzustände und das Ende des Eingriffs noch nachzuweisen. Die
+Aktionsnamen belegen eine technische Ansatzstelle, keine fertige sichere Reward-
+Funktion. Bei 020 sind die Shadow-/Kurz-/Lang-Aktionsgruppen und bei 500 die
+btl_hook/unhook- und change-Gruppen weitere belegte Auswahlpunkte, deren spätere
+Laufzeitvoraussetzungen in dieser Runde nicht untersucht wurden.
+
+6. Reproduktion und Dateien
+
+Vom Repository-Stamm C:\Users\shinz\source\repos\KH2Trainer aus:
+
+  py -3 -B artifacts/rea-followup-20261102/world/verify_followup.py
+
+Das regeneriert Event0-Modelle, prüft alle Fälle und erzeugt verification.json,
+native-byte-verification.json, patn-analysis.json und later-ai-boundaries.json.
+Es setzt die beschriebenen lokalen Originaldateien und capstone voraus.
+Abgeschlossener Lauf: PASS, 71.770 Assertions, 10.496 modellierte Fälle,
+10 native Inventarbereiche. Diese Zahlen bezeichnen Offline-Prüfungen.
+
+Originale Paketgleichheit separat erneut prüfen:
+
+  dotnet run --project artifacts/rea-followup-20261102/world/retail-probe -- "E:/SteamLibrary/steamapps/common/KINGDOM HEARTS -HD 1.5+2.5 ReMIX-" artifacts/rea-followup-20261102/world/retail-witnesses.json
+
+Die eigenständigen Offsetscans lassen sich mit scan_enemy_flags.py sowie
+--offset 1452 und --offset 1448 wiederholen. Sie liefern 35/8/129 Displacement-
+Kandidaten in inventarisierten Originalbereichen. Ein gleicher Zahlenoffset
+beweist bei anderen Funktionen noch keinen Actor oder dieselbe Feldbedeutung.
+
+Quellen der neuen REA-Verknüpfungen:
+artifacts/rea-followup-20261102/functions/0x14042BA50.json
+artifacts/rea-followup-20261102/functions/0x14042EDE0-session2.json
+artifacts/rea-followup-20261102/functions/0x1403F1F80.json
+artifacts/rea-followup-20261102/functions/0x1403F1FC0.json
+artifacts/rea-followup-20261102/functions/0x1403F1FE0.json
+artifacts/rea-followup-20261102/functions/0x1403BA550.json
+artifacts/rea-followup-20261102/functions/0x1403D53E7.json (kanonisch 3D5370)
+artifacts/rea-followup-20261102/functions/0x1403EE9B0.json
+artifacts/rea-followup-20261102/functions/0x1403EEAE0.json
+artifacts/rea-followup-20261102/functions/0x1403F5479.json (kanonisch 3F4C30)
+
+Wiederverwendete Belege: bdx-rebind-operands-20261008/trace_model.py,
+bdx-bank-inventory-implementation-20261008/catalog-data.json,
+bdx-inspection-20261008/interpreter-reading.txt, timer-message74-handlers-20261008
+und attack-object-ownership-20261011 unter docs/research; dazu die eingefrorenen
+Spawn-Skriptzeugen der vorherigen Runde. Die neuen Ergebnisdateien protokollieren
+die verwendeten Quellen und Hashes. verification.json enthält die tatsächliche
+Prüfsumme der erfolgreich abgeschlossenen Assertions, nicht eine Spieltestzahl.

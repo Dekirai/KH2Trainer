@@ -1,0 +1,105 @@
+{
+  "scope": "Read-only original-bound prize mechanics; no production, package, game, asset, save, UI or Twitch changes.",
+  "originalPeSha256": "9002b2de6a1f91a790bd0673de125d1cf833f7942bfec827cdcf6ba64d5849ed",
+  "findings": [
+    {
+      "id": "world.prize2179.carried_transfer",
+      "novelty": "New semantic closure of previously unclassified 3F8310/3F8770 plus original object row.",
+      "observed": "3F8310 limits a signed request by Actor3360 and attempts factory object2179 for positive units, then debits the carried counter. Object2179 is original type18, model PRIZE_BOX_NM. 3F8770 increments recipient3360 for that object; ordinary objects take the separate item-grant branch.",
+      "evidence": [
+        "artifacts/rea-mechanics-20261102/functions/0x1403F8310.json",
+        "artifacts/rea-mechanics-20261102/functions/0x1403F8770.json",
+        "artifacts/rea-mechanics-20261102/world/prize-assets.json",
+        "artifacts/rea-mechanics-20261102/world/original-regions.json",
+        "artifacts/rea-mechanics-20261102/world/retail-witnesses.json"
+      ],
+      "limitations": [
+        "Factory result ignored: stock and loss notification can advance even when object creation fails.",
+        "Negative arguments are unsafe public semantics; no arbitrary integer feature is justified.",
+        "Native calls and script callbacks may change Actor state/lifetime.",
+        "No localized display name inferred solely from the model name."
+      ]
+    },
+    {
+      "id": "world.prize2179.world_parameter",
+      "novelty": "New field-level identification of the world14 branch in previously unclassified actor binder.",
+      "observed": "3B4BD0 copies a nonzero spawn binding byte+49 to Actor3360 only for world14; world16 uses different destinations. The same binder stores arg3 atActor2544 and arg3+32/+36 atActor2552/2556, adding a bounded source witness for earlier appearance analysis.",
+      "evidence": [
+        "artifacts/rea-mechanics-20261102/functions/0x1403B4BD0.json",
+        "artifacts/rea-mechanics-20261102/world/original-regions.json"
+      ],
+      "limitations": [
+        "No complete reconstruction of room spawn entry construction or all binder callers.",
+        "A zero parameter leaves the counter untouched in this binder.",
+        "A universal byte49 drop-count edit is not justified."
+      ]
+    },
+    {
+      "id": "world.prize2179.mission_counter",
+      "novelty": "New original-script connection between loss/pickup messages and a concrete mission counter.",
+      "observed": "Original US NM00_MS202 Event10 turns message80 into bank4:41(-amount,0) and81 into bank4:41(+amount,0). Original dispatch tables put both messages in the synchronous broadcast branch. Existing bank4:41 semantics add to mission counter0 under mission/widget gates.",
+      "evidence": [
+        "artifacts/rea-mechanics-20261102/world/prize-assets.json",
+        "artifacts/rea-mechanics-20261102/world/prize-model.json",
+        "artifacts/rea-mechanics-20261102/world/verification.json",
+        "docs/research/bdx-bank4-calls-20261008/evidence.json",
+        "docs/research/app-timer-dispatch-20261008/evidence.json"
+      ],
+      "limitations": [
+        "11 direct NM US mission scripts scanned; not an exhaustive global message-consumer search.",
+        "No assertion that every localized variant is identical.",
+        "Pickup message81 occurs before recipient counter increment; callbacks are not modeled as side-effect-free.",
+        "Offline model proves the selected script operands, not a live counter update or mission completion."
+      ]
+    },
+    {
+      "id": "world.prize2179.recipient_competition",
+      "novelty": "New connection of an existing pickup predicate and actor iterator to the carried-counter mechanism.",
+      "observed": "3F8400 first checks valid player/non-Mickey/not-already-collecting and its further predicate, then player proximity. Object2179 skips normal automatic collection fallback and instead spatially tests additional active actors selected by category0x10 through3DB9D0.",
+      "evidence": [
+        "artifacts/rea-deepening-20261102/functions/0x1403DB9D0.json",
+        "artifacts/rea-mechanics-20261102/world/original-regions.json",
+        "artifacts/rea-mechanics-20261102/world/prize-model.json"
+      ],
+      "limitations": [
+        "No general claim about every enemy/party type or arbitrary object allocation.",
+        "Player validity gates additional recipients as well.",
+        "Native collection/retirement lifecycle not fully closed for a new feature."
+      ]
+    }
+  ],
+  "alreadyKnownNotNew": [
+    "Nine ordinary orb kinds and24-byte PrizeTable rows",
+    "Generic3DC3D0/413F00 orb generation",
+    "Draw, Jackpot, Lucky, radius and party quantity/luck",
+    "STATUS580 retention changes Munny-versus-Drive distribution, not Actor3360",
+    "Rescue-Mickey alternate prize mode"
+  ],
+  "possibleMods": [
+    "Actor-lifetime-aware carried-box readout",
+    "Scene-bound, positive bounded carried-box loss reward with explicit mission consequences, only after resource/creation/lifetime closure",
+    "Mission-specific collection competition built on observed actual pickups"
+  ],
+  "notReady": [
+    "Unrestricted HP/MP/Drive orb shower from3F8310",
+    "Neutral cosmetic box rain that claims no mission effect",
+    "Direct repeated3F8770 invocation",
+    "Unrestricted byte49 or Actor3360 edits"
+  ],
+  "verification": {
+    "checks": 16283,
+    "modelChecks": 16221,
+    "spillCases": 3840,
+    "event10Cases": 514,
+    "recipientCases": 67,
+    "originalInventoryIntervals": 20,
+    "originalInstructionHeads": 1607,
+    "comparedListings": 17,
+    "freshDossiers": 3,
+    "freshHeads": 153,
+    "fullOriginalPayloads": 3,
+    "bodyMetadata": "REA procedure.body.available=false; no complete function/chunk coverage claimed.",
+    "repro": "py -3 -B artifacts/rea-mechanics-20261102/world/verify.py",
+    "packageRepro": "dotnet run --project artifacts/rea-mechanics-20261102/world/retail-probe/RetailProbe.csproj -c Release -- \"E:\\SteamLibrary\\steamapps\\common\\KINGDOM HEARTS -HD 1.5+2.5 ReMIX-\" artifacts/rea-mechanics-20261102/world/retail-witnesses.json"
+  }
+}
